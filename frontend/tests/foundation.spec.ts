@@ -3,9 +3,9 @@ import { expect, test } from "@playwright/test";
 test("browse the API catalog and inspect attribution", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("API online")).toBeVisible();
-  await expect(page.locator(".card")).toHaveCount(3);
+  await expect(page.locator("#registry .card")).toHaveCount(3);
   await page.getByLabel("Domain").selectOption("environment");
-  await expect(page.locator(".card")).toHaveCount(1);
+  await expect(page.locator("#registry .card")).toHaveCount(1);
   await page.locator("summary").click();
   await expect(page.getByText("Awaiting first run")).toBeVisible();
   await expect(
@@ -45,6 +45,11 @@ test("overview displays the backend snapshot", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("API online")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bengaluru." })).toBeVisible();
+  if (process.env.URBANTWIN_SPATIAL_TESTS === "1") {
+    const network = page.getByRole("region", { name: "Study network" });
+    await expect(network.getByText("synthetic geometry")).toHaveCount(2);
+    await expect(network.getByText(/3 road segments/)).toHaveCount(2);
+  }
   if (process.env.URBANTWIN_SCREENSHOT) {
     await page.screenshot({
       path: process.env.URBANTWIN_SCREENSHOT,

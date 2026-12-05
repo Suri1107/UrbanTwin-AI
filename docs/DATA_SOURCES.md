@@ -1,6 +1,6 @@
 # Data sources
 
-The version-controlled [catalog](../backend/app/catalog.json) drives the API and the visible registry. All three entries are planned inputs. Their last-ingestion timestamps are empty. The running app uses this metadata offline.
+The version-controlled [catalog](../backend/app/catalog.json) seeds the database registry. All three external inputs await their first ingestion. The additional spatial dataset `blr-demo-v1` is a hand-defined synthetic test network at Bengaluru coordinates. It has two rectangular cells and four straight directed segments, with assumed 35 km/h speeds and 600 vehicles/hour capacity. Reproduce it with `python -m app.seed` from the backend directory. The geometry does not represent surveyed streets or administrative boundaries.
 
 | Input | Intended use and coverage | Access and credit |
 | --- | --- | --- |

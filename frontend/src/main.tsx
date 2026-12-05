@@ -31,8 +31,20 @@ type Source = {
   description: string;
   last_ingested_at: string | null;
 };
-type Health = { checked_at: string; environment: string; version: string };
-type Snapshot = { health: Health; sources: Source[] };
+type Health = {
+  checked_at: string;
+  environment: string;
+  version: string;
+  spatial_database_configured: boolean;
+};
+type Zone = {
+  id: string;
+  name: string;
+  provenance: string;
+  road_count: number;
+  road_length_m: number;
+};
+type Snapshot = { health: Health; sources: Source[]; zones: Zone[] };
 const icons = { geography: Network, weather: CloudSun, environment: Wind };
 const formatTime = (value: string) =>
   new Intl.DateTimeFormat("en-IN", {
@@ -97,8 +109,11 @@ function App() {
     setLoading(true);
     setFailed(false);
     Promise.all([get("health"), get("sources")])
-      .then(([health, sources]) => {
-        if (active) setSnapshot({ health, sources });
+      .then(async ([health, sources]) => {
+        const zones = health.spatial_database_configured
+          ? await get("zones")
+          : [];
+        if (active) setSnapshot({ health, sources, zones });
       })
       .catch(() => {
         if (active) {
@@ -227,6 +242,39 @@ function App() {
               ))}
           </div>
         </section>
+        {snapshot?.health.spatial_database_configured && (
+          <section aria-labelledby="network-title">
+            <div className="section-head">
+              <div>
+                <div className="eyebrow">POSTGIS</div>
+                <h2 id="network-title">Study network</h2>
+              </div>
+            </div>
+            <p className="provenance">
+              Road lengths are clipped to each cell. A crossing road counts in
+              both cells.
+            </p>
+            <div className="cards">
+              {snapshot.zones.map((zone) => (
+                <article
+                  className="card"
+                  style={{ padding: "18px" }}
+                  key={zone.id}
+                >
+                  <span className="provider">{zone.provenance} geometry</span>
+                  <h3>{zone.name}</h3>
+                  <span className="provenance">
+                    {zone.road_count} road segments ·{" "}
+                    {(zone.road_length_m / 1000).toFixed(2)} km
+                  </span>
+                </article>
+              ))}
+            </div>
+            {snapshot.zones.length === 0 && (
+              <p>No study cells have been loaded.</p>
+            )}
+          </section>
+        )}
         <footer>
           <span>
             {snapshot

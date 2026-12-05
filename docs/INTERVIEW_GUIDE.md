@@ -10,4 +10,6 @@
 
 **Explain upcoming work.** Use the architecture diagram to trace a future provider response from raw Bronze through cleaned Silver to indexed spatial aggregates. Refer to the model card for temporal split boundaries and leakage prevention, and to the simulator design for unreachable trips and capacity assumptions. Present those as planned milestones until the matching acceptance checks pass.
 
-**Resume wording for this milestone:** Built a React/TypeScript and FastAPI foundation for a Bengaluru digital twin with a validated geospatial and environmental source registry, offline metadata access, five API tests and four browser integration tests.
+**Demonstrate spatial persistence.** Explain why a crossing road counts in two cells and why its length is clipped before summing. Open the zone-network view, show the EPSG:32643 measurement in metres and identify the synthetic dataset version. Describe the restart and backup/restore check that compares both stored geometries and derived totals.
+
+**Resume wording:** Built a Bengaluru digital twin foundation with a 24-table PostgreSQL/PostGIS schema, versioned migrations, spatially indexed network queries and backup/restore verification. Tested the integrated FastAPI and React workspace with 17 backend and four browser checks.

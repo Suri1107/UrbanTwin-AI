@@ -38,3 +38,20 @@ def test_unknown_category_is_rejected():
 def test_openapi_and_docs():
     assert client.get("/api/docs").status_code == 200
     assert "/api/v1/sources" in client.get("/api/openapi.json").json()["paths"]
+
+
+def test_catalog_only_mode(monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    monkeypatch.delenv("PGHOST", raising=False)
+    with TestClient(create_app()) as offline:
+        assert offline.get("/api/v1/sources").status_code == 200
+        assert offline.get("/api/v1/zones").status_code == 503
+        assert not offline.get("/api/v1/health").json()["spatial_database_configured"]
+
+
+def test_database_outage_keeps_liveness_independent(monkeypatch):
+    monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost:1/urbantwin")
+    with TestClient(create_app()) as unavailable:
+        assert unavailable.get("/api/v1/health").status_code == 200
+        assert unavailable.get("/api/v1/sources").status_code == 503
+        assert unavailable.get("/api/v1/zones").status_code == 503

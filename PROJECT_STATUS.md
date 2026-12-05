@@ -1,6 +1,6 @@
 # Project status
 
-Updated 5 December 2026. The first milestone implements the repository and development foundation. Milestones 2–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
+Updated 5 December 2026. Milestones 1 and 2 implement the foundation and spatial persistence. Milestones 3–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -16,6 +16,14 @@ Updated 5 December 2026. The first milestone implements the repository and devel
 
 ## Next milestone
 
-Introduce a local PostGIS database, Alembic migration, schema constraints and spatial indexes. Seed a small reproducible study area. Check clean migration, spatial join correctness, idempotent seed, restart persistence and isolated backup/restore before moving on to ETL.
+Implement Bronze/Silver/Gold ingestion, validation, idempotent incremental loads, quarantine and execution logs.
+
+## Milestone 2 evidence
+
+- Migrated a fresh PostgreSQL 17.12 database with PostGIS 3.7 to revision `0001_spatial`. The `urban` schema has 24 tables and one zone-network view.
+- Seeded two synthetic study cells, four nodes and four directed roads. East contains 2,006.20 m of road and West contains 2,006.19 m. Crossing segments contribute clipped lengths to each cell.
+- Passed 17 backend tests and four Edge browser tests. Checks cover storage constraints, read-only grants, index eligibility, spatial join correctness, outage behavior and frontend/backend integration.
+- Replayed migration and seeding, restarted the local PostgreSQL process, and restored a custom-format backup into a new database. The schema revision, fixture data and derived summaries matched throughout.
+- Compose provides a named data volume and a separate migration service. [Database setup and recovery](docs/DATABASE.md).
 
 Use the [latest foundation workflow](../../actions/workflows/foundation.yml) for remote CI evidence. See [setup](docs/SETUP.md) for local commands and [limitations](docs/KNOWN_LIMITATIONS.md) for feature boundaries.

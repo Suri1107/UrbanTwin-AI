@@ -33,13 +33,13 @@ In a second terminal run `cd frontend`, `npm ci`, then `npm run dev`. Visit <htt
 
 ## Compose
 
-Install Docker Engine or Desktop with Compose v2. From the root run `docker compose up --build -d --wait`. Check the web view on port 5173, the API on port 8000, and service logs with `docker compose logs`. Stop with `docker compose down`.
+From the root run `python scripts/configure_database.py`, then `docker compose up --build -d --wait`. The spatial service persists data on a named volume. Check the web view on port 5173 and the API on port 8000. Stop with `docker compose down`. See the [database guide](DATABASE.md) for the native database connection, migration, backup and restore commands.
 
 Compose reads the root `.env` if present. Copy `.env.example` to `.env` to override published ports or the environment label. Native startup reads `URBANTWIN_ENV` from the shell. Swagger UI loads its assets from a CDN. The catalog, workspace, and raw OpenAPI schema use local assets.
 
 ## Verification
 
-Stop any development servers before the browser tests. Playwright starts an API and a production preview and closes them when it exits. Use the project virtual environment on PATH so it finds the correct Python executable.
+Playwright starts separate services on ports 8110 and 5180 and closes them when it exits. Keep the project virtual environment on PATH so Playwright finds the correct Python executable. Without database settings, the native API serves the local catalog. Use the database guide to enable the study network and spatial tests.
 
 ```powershell
 # From the repository root in PowerShell

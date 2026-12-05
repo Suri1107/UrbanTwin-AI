@@ -1,14 +1,15 @@
 # UrbanTwin-AI
 
-**UrbanTwin AI** is an educational geospatial digital twin for Bengaluru, India, developed by Suraj K. The first milestone delivers a runnable workspace for inspecting the sources that will feed the city model.
+**UrbanTwin AI** is an educational geospatial digital twin for Bengaluru, India, developed by Suraj K. Its workspace exposes source provenance and PostGIS road-network summaries for two synthetic study cells.
 
 ![Bengaluru workspace showing the API connection and source registry](docs/images/workspace.png)
 
 ## Try the foundation
 
-From a checkout with Docker Compose v2:
+From a checkout with Python 3 and Docker Compose v2:
 
 ```sh
+python scripts/configure_database.py
 docker compose up --build -d --wait
 ```
 
@@ -23,8 +24,9 @@ Windows and Linux/macOS native startup, dependency installation and test command
 | API liveness | FastAPI reports an actual request timestamp, environment and version |
 | Dataset discovery | Pydantic-validated metadata for OpenStreetMap streets, Open-Meteo weather and CAMS air quality |
 | Frontend | React, TypeScript and Vite with category filtering, expandable provenance, mobile layout and retry |
-| Local operation | Both services run on loopback without credentials. The registry works offline after installation. |
-| Verification | Five Pytest API checks and four Playwright browser checks passed locally. ESLint, Prettier and the production build are part of CI. |
+| Spatial persistence | PostgreSQL 17, PostGIS 3.7, Alembic, pooled connections and a read-only API login |
+| Study network | Two synthetic zones, four nodes and four directed road segments. The zone view clips roads and measures lengths in metres. |
+| Verification | 17 Pytest checks and four browser tests passed locally. A real restart and fresh-database restore reproduced the seeded spatial fingerprint. |
 
 The city illustration uses procedural concept geometry. Geographic measurements, ingestion runs and city indicators arrive in later milestones. The source registry records this distinction explicitly.
 
@@ -34,7 +36,8 @@ The city illustration uses procedural concept geometry. Geographic measurements,
 flowchart LR
     Browser[React workspace] --> Proxy[Vite or Nginx]
     Proxy --> API[FastAPI modular monolith]
-    API --> Catalog[Validated source registry]
+    API --> DB[(PostgreSQL and PostGIS)]
+    DB --> Catalog[Source registry and zone summaries]
     Inputs[OSM and atmospheric models] -. planned ingestion .-> Bronze[Bronze raw snapshots]
     Bronze -.-> Silver[Silver normalized records]
     Silver -.-> Gold[Gold spatial aggregates]
@@ -46,7 +49,7 @@ The proposed data plane uses PostgreSQL/PostGIS for spatial joins and durable ap
 ## Project records
 
 - [Milestone status](PROJECT_STATUS.md), [15-day roadmap](ROADMAP.md) and [changelog](CHANGELOG.md)
-- [Dataset credits and access conditions](docs/DATA_SOURCES.md) and [API data dictionary](docs/DATA_DICTIONARY.md)
+- [Database setup, backup and restoration](docs/DATABASE.md), [dataset credits](docs/DATA_SOURCES.md) and [data dictionary](docs/DATA_DICTIONARY.md)
 - [Limitations and security scope](docs/KNOWN_LIMITATIONS.md) and [interview guide](docs/INTERVIEW_GUIDE.md)
 
 The repository contains sample configuration only. Local environment files, raw datasets, generated model weights and dependency directories are ignored.

@@ -2,16 +2,21 @@
 import json
 import logging
 import os
+from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from enum import StrEnum
 from pathlib import Path
 from time import perf_counter
 from typing import Literal
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from pydantic import BaseModel, HttpUrl, TypeAdapter
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
-VERSION = "0.1.0"
+from app.database import database_engine
+
+VERSION = "0.2.0"
 logger = logging.getLogger("uvicorn.error")
 
 
@@ -41,6 +46,16 @@ class Health(BaseModel):
     version: str
     environment: str
     checked_at: datetime
+    spatial_database_configured: bool
+
+
+class ZoneNetwork(BaseModel):
+    id: str
+    name: str
+    dataset_id: str
+    provenance: str
+    road_count: int
+    road_length_m: float
 
 
 def create_app() -> FastAPI:
@@ -50,7 +65,15 @@ def create_app() -> FastAPI:
     if len({source.id for source in sources}) != len(sources):
         raise ValueError("Source IDs must be unique")
     environment = os.getenv("URBANTWIN_ENV", "development")
-    app = FastAPI(title="UrbanTwin AI", version=VERSION, docs_url="/api/docs",
+    engine = database_engine()
+
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI):
+        yield
+        if engine is not None:
+            engine.dispose()
+
+    app = FastAPI(title="UrbanTwin AI", version=VERSION, lifespan=lifespan, docs_url="/api/docs",
                   redoc_url=None, openapi_url="/api/openapi.json")
 
     @app.middleware("http")
@@ -68,12 +91,38 @@ def create_app() -> FastAPI:
     def health() -> Health:
         """Process liveness. External providers are checked by ingestion jobs."""
         return Health(status="ok", version=VERSION, environment=environment,
+                      spatial_database_configured=engine is not None,
                       checked_at=datetime.now(UTC))
+
+    def query(sql: str, params: dict | None = None) -> list[dict]:
+        if engine is None:
+            raise HTTPException(503, "Spatial database is not configured.")
+        try:
+            with engine.connect() as connection:
+                rows = connection.execute(text(sql), params or {}).mappings()
+                return [dict(row) for row in rows]
+        except SQLAlchemyError:
+            logger.warning("Database read failed")
+            raise HTTPException(503, "Spatial database is unavailable.") from None
 
     @app.get("/api/v1/sources", tags=["catalog"])
     def list_sources(category: Category | None = None) -> list[Source]:
         """Return registered source metadata; ingestion timestamps start empty."""
-        return [source for source in sources if category is None or source.category == category]
+        if engine is None:
+            return [source for source in sources if category is None or source.category == category]
+        sql = "SELECT * FROM urban.data_sources"
+        if category is not None:
+            sql += " WHERE category = :category"
+        sql += " ORDER BY array_position(CAST(:registry_ids AS text[]), id), id"
+        params = {"category": category, "registry_ids": [source.id for source in sources]}
+        return [Source.model_validate(row) for row in query(sql, params)]
+
+    @app.get("/api/v1/zones", tags=["spatial"])
+    def zones() -> list[ZoneNetwork]:
+        """Road segment count and clipped road length per versioned study cell."""
+        return [ZoneNetwork.model_validate(row) for row in query(
+            "SELECT * FROM urban.zone_network ORDER BY dataset_id, id"
+        )]
 
     return app
 

@@ -1,0 +1,11 @@
+-- Snapshot the migrated revision, complete fixture geometries, metadata and computed joins.
+WITH records AS (
+    SELECT 'revision' AS kind, to_jsonb(t)::text AS payload FROM public.alembic_version t
+    UNION ALL SELECT 'source', to_jsonb(t)::text FROM urban.data_sources t
+    UNION ALL SELECT 'dataset', to_jsonb(t)::text FROM urban.spatial_datasets t
+    UNION ALL SELECT 'zone', to_jsonb(t)::text FROM urban.zones t
+    UNION ALL SELECT 'node', to_jsonb(t)::text FROM urban.road_nodes t
+    UNION ALL SELECT 'road', to_jsonb(t)::text FROM urban.road_segments t
+    UNION ALL SELECT 'summary', to_jsonb(t)::text FROM urban.zone_network t
+)
+SELECT md5(string_agg(kind || payload, E'\n' ORDER BY kind, payload)) FROM records;

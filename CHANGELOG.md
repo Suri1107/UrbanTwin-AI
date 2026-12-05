@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.0 · Spatial persistence · 2026-12-05
+
+- Added PostgreSQL/PostGIS, a versioned relational and spatial schema, a reproducible synthetic seed and a read-only API role.
+- Connected the source registry and study network to persistent storage and added measured per-zone road lengths.
+- Added database integration, restart, backup/restore and database-backed browser checks.
+
 ## 0.1.0 · Foundation · 2026-12-05
 
 - Added the FastAPI liveness endpoint and typed dataset registry.

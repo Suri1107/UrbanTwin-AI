@@ -3,4 +3,7 @@
 !app/**
 !requirements.in
 !constraints.txt
+!alembic.ini
+!migrations/
+!migrations/**
 **/__pycache__

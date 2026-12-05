@@ -1,6 +1,6 @@
 # System architecture
 
-The foundation has two processes. React fetches service liveness and a read-only dataset catalog over the same origin. Vite provides the local proxy. The Compose frontend uses Nginx and service DNS. FastAPI validates its versioned registry on startup and exits on invalid metadata or duplicate IDs. Each request emits a structured method, path, status and duration log. Raw query strings and request bodies are excluded.
+React fetches liveness, source metadata and spatial summaries over the same origin. Vite or Nginx proxies API requests. In Compose, a one-shot Alembic and seed service initializes PostgreSQL/PostGIS before the API starts. FastAPI uses a pooled read-only connection. Native startup without database configuration serves the version-controlled catalog. A configured database outage returns HTTP 503 for data routes. Process liveness stays independent. Each request logs its method, path, status and duration.
 
 | Path | Responsibility |
 | --- | --- |
@@ -31,7 +31,7 @@ flowchart TD
 
 ## Planned implementation boundaries
 
-Milestone 2 introduces SQLAlchemy, Alembic, spatial indexes and PostgreSQL transaction tests. Milestone 3 adds a data_engineering package and ignored Bronze/Silver/Gold output directories. Preserve original source payloads and record checksums and fetch times. Give each normalized observation a stable source/entity/event-time key. Commit each successful batch with its watermark so retries cannot advance over failed work.
+Milestone 2 implements SQLAlchemy pooling, Alembic, spatial indexes and transactional tests. Milestone 3 introduces Bronze/Silver/Gold processing. Preserve original source payloads, checksums and fetch times. Give observations stable source/entity/event-time keys. Commit a successful batch and its watermark together. See the [database guide](DATABASE.md) for schema relationships and startup order.
 
 Persist user-owned simulations, predictions, alerts, reports and preferences in the database. Execute ingestion, simulation and forecasting through explicit service functions. A single scheduler can call the same functions as a CLI. Introduce a queue only when measured workloads justify it.
 
