@@ -1,0 +1,44 @@
+[
+  {
+    "id": "osm-roads",
+    "name": "Street network",
+    "provider": "OpenStreetMap",
+    "category": "geography",
+    "provenance": "Community-mapped geometry",
+    "license": "ODbL 1.0",
+    "source_url": "https://www.openstreetmap.org/copyright",
+    "coverage": "Bengaluru study area",
+    "planned_frequency": "Versioned extract",
+    "description": "Road geometry and connectivity for routing and the digital twin.",
+    "ingestion_status": "planned",
+    "last_ingested_at": null
+  },
+  {
+    "id": "open-meteo-weather",
+    "name": "Weather fields",
+    "provider": "Open-Meteo",
+    "category": "weather",
+    "provenance": "Numerical weather model",
+    "license": "CC BY 4.0",
+    "source_url": "https://open-meteo.com/en/docs",
+    "coverage": "Model grid over Bengaluru",
+    "planned_frequency": "Hourly, cached",
+    "description": "Temperature, humidity, wind and precipitation for weather analysis.",
+    "ingestion_status": "planned",
+    "last_ingested_at": null
+  },
+  {
+    "id": "cams-air",
+    "name": "Air quality fields",
+    "provider": "Open-Meteo / CAMS",
+    "category": "environment",
+    "provenance": "Atmospheric model",
+    "license": "CC BY 4.0",
+    "source_url": "https://open-meteo.com/en/docs/air-quality-api",
+    "coverage": "CAMS global grid over Bengaluru",
+    "planned_frequency": "Hourly, cached",
+    "description": "Modelled pollutant concentrations and US AQI for the environment view.",
+    "ingestion_status": "planned",
+    "last_ingested_at": null
+  }
+]

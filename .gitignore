@@ -1,0 +1,40 @@
+# Machine-local settings and credentials
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+.pgpass
+*.log
+# Development environments and compiled output
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.coverage*
+htmlcov/
+node_modules/
+dist/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Rebuild data and models from source
+/data/bronze/
+/data/silver/
+/data/gold/
+/machine_learning/models/
+*.parquet
+*.joblib
+*.pkl
+*.db
+*.sqlite*
+/backups/
