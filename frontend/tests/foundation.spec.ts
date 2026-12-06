@@ -110,33 +110,31 @@ test("overview displays the backend snapshot", async ({ page }) => {
   }
 });
 
-test("city rotates on entry and responds to pause, camera buttons and drag", async ({
+test("city orbits freely, follows a drag and resumes on release without a toolbar", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/");
-  const canvas = page.locator("canvas");
+  const stage = page.locator(".city-stage");
+  await expect(stage.getByRole("button")).toHaveCount(0);
+  await expect(stage.getByText("Drag to rotate")).toHaveCount(0);
+  const canvas = stage.locator("canvas");
   const pixels = () => canvas.evaluate((c) => c.toDataURL());
-  await page.getByRole("button", { name: "Pause rotation" }).waitFor();
+  const bounds = (await canvas.boundingBox())!;
+  const x = bounds.x + bounds.width / 2,
+    y = bounds.y + bounds.height / 2;
   const first = await pixels();
   await expect.poll(async () => (await pixels()) !== first).toBe(true);
-  await page.getByRole("button", { name: "Pause rotation" }).click();
-  const stopped = await pixels();
-  await page.waitForTimeout(150);
-  expect((await pixels()) === stopped).toBe(true);
-  await page.getByRole("button", { name: "Turn model right" }).click();
-  const turned = await pixels();
-  expect(turned !== stopped).toBe(true);
-  const box = (await canvas.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.move(x, y);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 50, box.y + box.height / 2);
+  const held = await pixels();
+  await page.waitForTimeout(150);
+  expect((await pixels()) === held).toBe(true);
+  await page.mouse.move(x + 50, y);
+  const turned = await pixels();
+  expect(turned !== held).toBe(true);
   await page.mouse.up();
-  expect((await pixels()) !== turned).toBe(true);
-  await page.getByRole("button", { name: "Resume rotation" }).click();
-  await expect(
-    page.getByRole("button", { name: "Pause rotation" }),
-  ).toBeVisible();
+  await expect.poll(async () => (await pixels()) !== turned).toBe(true);
 });
 
 test("mobile reduced-motion view starts still and links to the street map", async ({
@@ -145,14 +143,17 @@ test("mobile reduced-motion view starts still and links to the street map", asyn
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
-  await expect(
-    page.getByRole("button", { name: "Resume rotation" }),
-  ).toBeVisible();
+  await expect(page.locator("canvas")).toBeVisible();
   const canvas = page.locator("canvas");
   const before = await canvas.evaluate((c) => c.toDataURL());
   await page.waitForTimeout(150);
   expect(
     await canvas.evaluate((c, prior) => c.toDataURL() === prior, before),
+  ).toBe(true);
+  await canvas.focus();
+  await canvas.press("ArrowRight");
+  expect(
+    await canvas.evaluate((c, prior) => c.toDataURL() !== prior, before),
   ).toBe(true);
   await page.getByRole("link", { name: "Street map", exact: true }).click();
   await expect(page).toHaveURL(/#street-map$/);

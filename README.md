@@ -13,7 +13,7 @@ python scripts/configure_database.py
 docker compose up --build -d --wait
 ```
 
-Open [the workspace](http://127.0.0.1:5173). Drag the city model or use its pause and turn controls. Reduced-motion settings start the model paused. Select **Street map** to explore Bengaluru or **Explore sources** to inspect a provider’s licence and refresh interval. The footer shows the timestamp of the last API check in Bengaluru time. Explore [Swagger UI](http://127.0.0.1:5173/api/docs) or [the OpenAPI contract](http://127.0.0.1:5173/api/openapi.json). Stop with `docker compose down`.
+Open [the workspace](http://127.0.0.1:5173). The coloured skyline rotates automatically. Drag to turn it and release to resume the orbit. With the model focused, the arrow keys turn it and Space toggles motion. Reduced-motion settings keep it still until you turn it manually. Select **Street map** to explore Bengaluru or **Explore sources** to inspect a provider’s licence and refresh interval. The footer shows the timestamp of the last API check in Bengaluru time. Explore [Swagger UI](http://127.0.0.1:5173/api/docs) or [the OpenAPI contract](http://127.0.0.1:5173/api/openapi.json). Stop with `docker compose down`.
 
 Windows and Linux/macOS native startup, dependency installation and test commands are in the [setup guide](docs/SETUP.md).
 

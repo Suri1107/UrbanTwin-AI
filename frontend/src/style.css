@@ -173,7 +173,7 @@ h1 span {
   min-height: 290px;
   position: relative;
   display: grid;
-  grid-template-rows: auto 1fr auto;
+  grid-template-rows: auto 1fr;
   padding: 19px 22px 15px;
   background: radial-gradient(#a4cfe631 0.9px, transparent 1px) 0 0 / 15px 15px;
   border-left: 1px solid #c5e8ff12;
@@ -211,38 +211,10 @@ h1 span {
 .city-stage canvas:active {
   cursor: grabbing;
 }
-.camera-bar {
-  grid-row: 3;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.camera-bar > span {
-  color: #b3c7d7;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.camera-bar [role="group"] {
-  display: flex;
-  padding: 2px;
-  border-radius: 22px;
-  border: 1px solid #526477;
-  background: #0e1829e0;
-}
-.camera-bar button {
-  background: transparent;
-  border: 0;
-  border-radius: 50%;
-  width: 32px;
-  height: 32px;
-  display: grid;
-  place-items: center;
-}
-.camera-bar button:hover {
-  background: #30455b;
-  color: var(--mint);
+.city-stage canvas:focus-visible {
+  outline: 2px solid var(--mint);
+  outline-offset: 2px;
+  border-radius: 6px;
 }
 .metrics {
   display: grid;
@@ -708,8 +680,7 @@ button:disabled {
   }
   .primary,
   .summary-card,
-  .card,
-  .camera-bar button {
+  .card {
     transition:
       background-color 0.18s,
       border-color 0.18s,

@@ -1,26 +1,121 @@
-import { useEffect, useRef, useState } from "react";
-import {
-  ChevronLeft,
-  ChevronRight,
-  MoveHorizontal,
-  Pause,
-  Play,
-} from "lucide-react";
+import { useEffect, useRef } from "react";
 
 type Point = [number, number];
 const motionQuery = "(prefers-reduced-motion: reduce)";
-const blocks = Array.from({ length: 15 * 13 }, (_, index) => {
-  const x = (index % 15) - 7;
-  const y = Math.floor(index / 15) - 6;
-  const seed = Math.abs(Math.sin(x * 72.1 + y * 17.2));
-  const center = Math.max(0, 1 - Math.hypot((x + 1) / 6, y / 5));
+// Glass, masonry and metal façades in evening light.
+const materials = [
+  { wall: "#377bab", glass: "#205079", roof: "#87afce", glint: "#b6dfed" },
+  { wall: "#32978c", glass: "#145e63", roof: "#80c6b5", glint: "#a2e3d6" },
+  { wall: "#cb7854", glass: "#674954", roof: "#e8ad84", glint: "#ffd3a6" },
+  { wall: "#d0a65e", glass: "#776350", roof: "#eccc8c", glint: "#ffe5ad" },
+  { wall: "#8773ab", glass: "#49486e", roof: "#b5a4c9", glint: "#dcd0ed" },
+  { wall: "#b0bbc5", glass: "#4d6278", roof: "#d2d6d7", glint: "#e7e6d9" },
+];
+function noise(x: number, y: number, salt: number) {
+  const n = Math.sin(x * 127.1 + y * 311.7 + salt * 43.9) * 43758.5453;
+  return n - Math.floor(n);
+}
+type Section = { base: number; top: number; footprint: Point[] };
+function floorPlan(
+  x: number,
+  y: number,
+  w: number,
+  d: number,
+  bevel: number,
+): Point[] {
+  return bevel
+    ? [
+        [x + bevel, y],
+        [x + w - bevel, y],
+        [x + w, y + bevel],
+        [x + w, y + d - bevel],
+        [x + w - bevel, y + d],
+        [x + bevel, y + d],
+        [x, y + d - bevel],
+        [x, y + bevel],
+      ]
+    : [
+        [x, y],
+        [x + w, y],
+        [x + w, y + d],
+        [x, y + d],
+      ];
+}
+const blocks = Array.from({ length: 15 * 13 }, (_, i) => {
+  const x = (i % 15) - 7,
+    y = Math.floor(i / 15) - 6;
+  const seed = noise(x, y, 1);
+  const w = 0.6 + 0.28 * noise(x, y, 2),
+    d = 0.56 + 0.32 * noise(x, y, 3);
+  const core = Math.max(0, 1 - Math.hypot(x / 6.8, (y + 0.6) / 5.8));
+  const h = 7 + seed * 17 + core ** 1.4 * (26 + seed ** 2 * 122);
+  const stepped = h > 48 && seed > 0.59;
+  const bevel = h > 55 && noise(x, y, 5) > 0.48 ? 0.11 : 0;
+  const sections: Section[] = [
+    {
+      base: 0,
+      top: stepped ? h * 0.78 : h,
+      footprint: floorPlan(x, y, w, d, bevel),
+    },
+  ];
+  if (stepped)
+    sections.push({
+      base: h * 0.78,
+      top: h,
+      footprint: floorPlan(
+        x + w * 0.09,
+        y + d * 0.09,
+        w * 0.82,
+        d * 0.82,
+        bevel * 0.8,
+      ),
+    });
+  if (h > 30 && noise(x, y, 9) > 0.4)
+    sections.push({
+      base: h,
+      top: h + 3 + seed * 5,
+      footprint: floorPlan(x + w * 0.25, y + d * 0.24, w * 0.5, d * 0.52, 0),
+    });
   return {
-    x,
-    y,
-    size: 0.46 + seed * 0.32,
-    height: 4 + seed * 16 + center ** 2 * seed * 114,
+    x: x + w / 2,
+    y: y + d / 2,
+    sections,
+    material: Math.floor(noise(x, y, 6) * materials.length),
+    style: Math.floor(noise(x, y, 7) * 3),
   };
-}).filter(({ x, y }) => x !== 2 && y !== 1 && (x - y) % 9 !== 0);
+}).filter((_, i) => i % 15 !== 9 && Math.floor(i / 15) !== 7);
+
+// Cache the window patterns so orbiting never regenerates individual panes.
+function facadeTextures() {
+  return materials.map((m) =>
+    Array.from({ length: 3 }, (_, style) => {
+      const tile = document.createElement("canvas");
+      tile.width = 48;
+      tile.height = 256;
+      const g = tile.getContext("2d")!;
+      const light = g.createLinearGradient(0, 0, 32, 256);
+      light.addColorStop(0, m.wall);
+      light.addColorStop(0.4, m.wall);
+      light.addColorStop(1, m.glass);
+      g.fillStyle = light;
+      g.fillRect(0, 0, 48, 256);
+      for (let row = 0; row < 32; row++) {
+        for (let col = 0; col < 6; col++) {
+          const n = noise(col, row, style + 3);
+          g.fillStyle = n > 0.91 ? "#ffd897" : n > 0.42 ? m.glass : m.glint;
+          g.globalAlpha = n > 0.91 ? 0.84 : 0.25 + 0.35 * n;
+          g.fillRect(
+            col * 8 + 1,
+            row * 8 + 1,
+            style === 1 ? 4 : 6,
+            style === 2 ? 4 : 6,
+          );
+        }
+      }
+      return tile;
+    }),
+  );
+}
 
 // Concept geometry. Rotation changes both the projection and the drawing order.
 function drawCity(
@@ -29,11 +124,12 @@ function drawCity(
   height: number,
   ratio: number,
   angle: number,
+  textures: HTMLCanvasElement[][],
 ) {
-  const scale = Math.min(width / 498, height / 285);
+  const scale = Math.min(width / 498, height / 305);
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  ctx.translate(width / 2, height * 0.55);
+  ctx.translate(width / 2, height * 0.59);
   ctx.scale(scale, scale);
   const c = Math.cos(angle),
     s = Math.sin(angle);
@@ -95,58 +191,38 @@ function drawCity(
       project(7.9, y - 0.12),
       y === 1 ? "#f0bd7f" : "#467587",
     );
-  const depth = (b: (typeof blocks)[number]) =>
-    (b.x + b.size / 2) * s + (b.y + b.size / 2) * c;
-  const ordered = [...blocks].sort((a, b) => depth(a) - depth(b));
-  for (const { x, y, size, height: h } of ordered) {
-    const xx = x + size,
-      yy = y + size;
-    const frontX = s >= 0 ? xx : x,
-      frontY = c >= 0 ? yy : y;
-    const tower = h > 31;
-    const outline = tower ? "#7eaccc" : "#598399";
-    face(
-      [
-        project(frontX, y),
-        project(frontX, yy),
-        project(frontX, yy, h),
-        project(frontX, y, h),
-      ],
-      tower ? "#315379" : "#30465d",
-      outline,
-    );
-    face(
-      [
-        project(x, frontY),
-        project(xx, frontY),
-        project(xx, frontY, h),
-        project(x, frontY, h),
-      ],
-      tower ? "#447e8f" : "#416a75",
-      outline,
-    );
-    for (let z = 5; tower && z < h - 2; z += 6) {
-      line(
-        project(x + 0.04, frontY, z),
-        project(xx - 0.04, frontY, z),
-        "#9de8db",
-      );
-      line(
-        project(frontX, y + 0.04, z),
-        project(frontX, yy - 0.04, z),
-        "#87afe0",
-      );
+  const ordered = [...blocks].sort((a, b) => (a.x - b.x) * s + (a.y - b.y) * c);
+  for (const block of ordered) {
+    const m = materials[block.material];
+    const texture = textures[block.material][block.style];
+    for (const { base, top, footprint } of block.sections) {
+      const roof = footprint.map(([x, y]) => project(x, y, top));
+      for (let i = 0; i < footprint.length; i++) {
+        const [x, y] = footprint[i],
+          [xx, yy] = footprint[(i + 1) % footprint.length];
+        const dx = xx - x,
+          dy = yy - y;
+        if (dy * s - dx * c <= 0) continue;
+        const a = roof[i],
+          b = roof[(i + 1) % roof.length];
+        const length = Math.hypot(dx, dy),
+          h = top - base;
+        ctx.save();
+        ctx.transform(b[0] - a[0], b[1] - a[1], 0, h, a[0], a[1]);
+        const sourceHeight = Math.min(256, Math.max(8, Math.round(h / 3) * 8));
+        const sourceWidth = Math.min(
+          48,
+          Math.max(4, Math.round(length * 6) * 8),
+        );
+        ctx.drawImage(texture, 0, 0, sourceWidth, sourceHeight, 0, 0, 1, 1);
+        // Fixed sunlight gives corners and setbacks depth as the view turns.
+        ctx.fillStyle =
+          "rgba(13,23,47," + (0.19 + (0.15 * (dy + 0.6 * dx)) / length) + ")";
+        ctx.fillRect(0, 0, 1, 1);
+        ctx.restore();
+      }
+      face(roof, m.roof, m.glint);
     }
-    face(
-      [
-        project(x, y, h),
-        project(xx, y, h),
-        project(xx, yy, h),
-        project(x, yy, h),
-      ],
-      tower ? "#b3f6e4" : "#84aeb4",
-      "#c4e7e7",
-    );
   }
 }
 
@@ -155,26 +231,22 @@ export function CityStudy() {
   const angle = useRef(0.72);
   const render = useRef<() => void>(() => {});
   const drag = useRef<number | null>(null);
-  const [playing, setPlaying] = useState(
-    () => !window.matchMedia(motionQuery).matches,
-  );
-  useEffect(() => {
-    const media = window.matchMedia(motionQuery);
-    const change = () => setPlaying(!media.matches);
-    media.addEventListener("change", change);
-    return () => media.removeEventListener("change", change);
-  }, []);
+  const orbit = useRef<() => void>(() => {});
+  const keyboardPaused = useRef(false);
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
+    const textures = facadeTextures();
+    const media = window.matchMedia(motionQuery);
     let frame = 0,
       previous = 0,
       visible = false;
     let width = 0,
       height = 0,
       ratio = 1;
-    const paint = () => drawCity(ctx, width, height, ratio, angle.current);
+    const paint = () =>
+      drawCity(ctx, width, height, ratio, angle.current, textures);
     render.current = paint;
     const resize = () => {
       ({ width, height } = canvas.getBoundingClientRect());
@@ -196,9 +268,17 @@ export function CityStudy() {
     const sync = () => {
       cancelAnimationFrame(frame);
       previous = 0;
-      if (playing && visible && !document.hidden)
+      if (
+        !media.matches &&
+        !keyboardPaused.current &&
+        drag.current === null &&
+        visible &&
+        !document.hidden
+      )
         frame = requestAnimationFrame(tick);
     };
+    orbit.current = sync;
+    media.addEventListener("change", sync);
     const intersection = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       sync();
@@ -210,13 +290,13 @@ export function CityStudy() {
     resize();
     return () => {
       cancelAnimationFrame(frame);
+      media.removeEventListener("change", sync);
       intersection.disconnect();
       size.disconnect();
       document.removeEventListener("visibilitychange", sync);
     };
-  }, [playing]);
+  }, []);
   const turn = (delta: number) => {
-    setPlaying(false);
     angle.current += delta;
     render.current();
   };
@@ -230,12 +310,25 @@ export function CityStudy() {
         <canvas
           ref={canvasRef}
           role="img"
-          aria-label="Rotatable architectural illustration of city blocks"
+          tabIndex={0}
+          aria-label="Colourful concept skyline. Drag or use the left and right arrow keys to rotate. Space pauses or resumes the orbit."
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+              e.preventDefault();
+              turn(e.key === "ArrowLeft" ? -Math.PI / 16 : Math.PI / 16);
+            } else if (e.key === " ") {
+              e.preventDefault();
+              if (!e.repeat) {
+                keyboardPaused.current = !keyboardPaused.current;
+                orbit.current();
+              }
+            }
+          }}
           onPointerDown={(e) => {
             if (!e.isPrimary || e.button !== 0) return;
             e.currentTarget.setPointerCapture(e.pointerId);
             drag.current = e.clientX;
-            setPlaying(false);
+            orbit.current();
           }}
           onPointerMove={(e) => {
             if (drag.current === null || !e.isPrimary) return;
@@ -243,35 +336,12 @@ export function CityStudy() {
             drag.current = e.clientX;
           }}
           onLostPointerCapture={(e) => {
-            if (e.isPrimary) drag.current = null;
+            if (e.isPrimary) {
+              drag.current = null;
+              orbit.current();
+            }
           }}
         />
-      </div>
-      <div className="camera-bar">
-        <span>
-          <MoveHorizontal size={15} />
-          Drag to rotate
-        </span>
-        <div role="group" aria-label="Model controls">
-          <button
-            aria-label="Turn model left"
-            onClick={() => turn(-Math.PI / 12)}
-          >
-            <ChevronLeft size={17} />
-          </button>
-          <button
-            aria-label={playing ? "Pause rotation" : "Resume rotation"}
-            onClick={() => setPlaying(!playing)}
-          >
-            {playing ? <Pause size={15} /> : <Play size={15} />}
-          </button>
-          <button
-            aria-label="Turn model right"
-            onClick={() => turn(Math.PI / 12)}
-          >
-            <ChevronRight size={17} />
-          </button>
-        </div>
       </div>
     </figure>
   );

@@ -2,7 +2,7 @@
 
 ## Dashboard update · 2026-12-06
 
-- Added a rotating concept city with drag, pause and keyboard controls. The dashboard respects reduced-motion preferences and suspends rotation while the model is offscreen.
+- Added a rotating concept city with coloured façades, stepped towers and patterned windows. Drag the skyline directly and release to resume its orbit. The dashboard respects reduced-motion preferences and suspends rotation while the model is offscreen.
 - Added an interactive hourly profile to the temperature and PM2.5 drill-downs and a direct street-map link from the overview.
 
 ## 0.3.0 · Traceable environmental data · 2026-12-06
