@@ -17,9 +17,11 @@ Open [the workspace](http://127.0.0.1:5173). The coloured skyline rotates automa
 
 Windows and Linux/macOS native startup, dependency installation and test commands are in the [setup guide](docs/SETUP.md).
 
-## Personal workspace
+## Bengaluru command centre
 
-Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try an isolated demo. Choose temperature or PM2.5 and save a 7-, 14- or 30-day history window. Select **Line**, **Scatter**, **Bar** or **Area** to explore values by date. **Pie** shows complete, partial and missing days. The same controls appear in each hourly pipeline drill-down, where the pie counts accepted hourly records by six-hour interval and shows any missing hours.
+![Signed-in command centre with daily temperature and observation coverage](docs/images/command-centre.png)
+
+Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try an isolated demo. Use **City map** for the street map and study cells, and **Data engineering** for original downloads and run checks. The latest mean on **Overview** links directly to its date and source. In **Preferences**, choose temperature or PM2.5 and save a 7-, 14- or 30-day history window. Select **Line**, **Scatter**, **Bar** or **Area** to explore values by date. **Pie** shows complete, partial and missing days. The same controls appear in each hourly pipeline drill-down, where the pie counts accepted hourly records by six-hour interval and shows any missing hours.
 
 ## Trace a number
 
@@ -38,7 +40,7 @@ Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 20
 | Study network | Two synthetic zones, four nodes and four directed road segments. The zone view clips roads and measures lengths in metres. |
 | Ingestion | PostgreSQL Bronze downloads, validated Silver observations, daily Gold views, quarantine and execution history |
 | Accounts | Cookie sessions, per-user preferences and daily environmental history for the West study cell |
-| Verification | 27 Pytest checks and eight browser tests passed locally, including concurrent replay and tracing a displayed mean to its original bytes. |
+| Verification | 27 Pytest checks and ten browser tests passed locally, including concurrent replay and tracing a displayed mean to its original bytes. |
 
 The city illustration and study network use synthetic geometry. The environmental pipeline uses real provider downloads containing modelled fields for one Bengaluru reference point.
 

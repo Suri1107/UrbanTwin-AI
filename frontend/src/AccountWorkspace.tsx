@@ -1,5 +1,19 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { ArrowLeft, Box, LogOut } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Box,
+  ChartNoAxesCombined,
+  Clock3,
+  Database,
+  LayoutDashboard,
+  LogOut,
+  Map as MapIcon,
+  RefreshCw,
+  Settings2,
+} from "lucide-react";
+import { PipelinePanel } from "./PipelinePanel";
+import { StreetMap, StudyNetwork, type Zone } from "./CityMap";
 import { CityStudy } from "./CityStudy";
 
 import { SeriesChart } from "./SeriesChart";
@@ -9,6 +23,7 @@ type Settings = { metric: Metric; days: number };
 type Profile = { display_name: string; settings: Settings; demo: boolean };
 type Reading = { day: string; mean_value: number; hours: number };
 type History = {
+  source_id: string;
   unit: string;
   days: number;
   series: Reading[];
@@ -28,9 +43,10 @@ async function request(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<Response> {
+  const timeout = AbortSignal.timeout(12000);
   const response = await fetch("/api/v1/" + path, {
     method,
-    signal,
+    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     cache: "no-store",
     credentials: "same-origin",
     headers:
@@ -92,10 +108,10 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
   return (
     <section className="account-welcome">
       <div className="account-entry">
-        <h1>{signup ? "Create an account" : "Welcome back"}</h1>
+        <h1>{signup ? "Create an account" : "Welcome to UrbanTwin"}</h1>
         <p>
-          Save a metric and explore Bengaluru’s daily weather and air-quality
-          history.
+          Open your Bengaluru command centre to explore the city map, track
+          environmental data and trace each reading to its source.
         </p>
         <form onSubmit={submit} key={String(signup)}>
           {signup && (
@@ -157,6 +173,13 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
   );
 }
 
+function evidenceUrl(day: string, source: string) {
+  return (
+    "/workspace?" +
+    new URLSearchParams({ view: "pipeline", day, source }).toString()
+  );
+}
+
 function DailyHistory({ data, metric }: { data: History; metric: Metric }) {
   const label =
     metric === "temperature" ? "Daily mean temperature" : "Daily mean PM2.5";
@@ -187,13 +210,171 @@ function DailyHistory({ data, metric }: { data: History; metric: Metric }) {
         <p>No accepted days for this metric yet.</p>
       )}
       <p>
-        <a href="/#pipeline">Inspect pipeline evidence ↗</a>
+        <a href="/workspace?view=pipeline">Inspect pipeline evidence ↗</a>
       </p>
     </section>
   );
 }
 
-function PrivateView({
+const sections = [
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
+  { id: "map", label: "City map", icon: MapIcon },
+  { id: "pipeline", label: "Data engineering", icon: Database },
+  { id: "settings", label: "Preferences", icon: Settings2 },
+] as const;
+const section =
+  sections.find(
+    (item) => item.id === new URLSearchParams(location.search).get("view"),
+  ) ?? sections[0];
+
+function LoadingPanel({ label }: { label: string }) {
+  return (
+    <div className="loading-panel" role="status">
+      <span>{label}</span>
+      <div aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </div>
+    </div>
+  );
+}
+
+function LoadError({ error, retry }: { error: string; retry: () => void }) {
+  return (
+    <div className="load-error" role="alert">
+      <p>{error}</p>
+      <button onClick={retry}>
+        <RefreshCw size={14} /> Retry
+      </button>
+    </div>
+  );
+}
+
+function usePanelData<T>(path: string, onExit: () => void) {
+  const [data, setData] = useState<T | null>(null),
+    [error, setError] = useState(""),
+    [revision, setRevision] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setData(null);
+    setError("");
+    api<T>(path, "GET", undefined, controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) setData(result);
+      })
+      .catch((e) => {
+        if (controller.signal.aborted) return;
+        if (e instanceof ApiError && e.status === 401) onExit();
+        else setError(message(e));
+      });
+    return () => controller.abort();
+  }, [path, revision, onExit]);
+  return { data, error, retry: () => setRevision((n) => n + 1) };
+}
+
+function CityMapView({ onExit }: { onExit: () => void }) {
+  const { data, error, retry } = usePanelData<Zone[]>("zones", onExit);
+  return (
+    <>
+      <StreetMap />
+      {error ? (
+        <LoadError error={error} retry={retry} />
+      ) : data ? (
+        <StudyNetwork zones={data} />
+      ) : (
+        <LoadingPanel label="Loading study cells…" />
+      )}
+    </>
+  );
+}
+
+function Overview({ user, onExit }: { user: Profile; onExit: () => void }) {
+  const { data, error, retry } = usePanelData<History>(
+    "analytics/history",
+    onExit,
+  );
+  const latest = data?.series.at(-1);
+  const metric =
+    user.settings.metric === "temperature" ? "temperature" : "PM2.5";
+  return (
+    <>
+      <section className="command-hero">
+        <div>
+          <div className="eyebrow">BENGALURU · KARNATAKA</div>
+          <h2>City overview</h2>
+          <p>
+            Explore the streets and environmental records behind the West study
+            cell.
+          </p>
+          <a className="primary" href="/workspace?view=map">
+            Explore city map <ArrowUpRight size={15} />
+          </a>
+        </div>
+        <CityStudy />
+      </section>
+      {error ? (
+        <LoadError error={error} retry={retry} />
+      ) : !data ? (
+        <LoadingPanel label="Loading daily history…" />
+      ) : (
+        <>
+          {latest && (
+            <dl className="command-metrics">
+              <div>
+                <dt>
+                  <ChartNoAxesCombined size={16} />
+                  Latest mean {metric}
+                </dt>
+                <dd>
+                  <a
+                    aria-label={
+                      "Trace latest mean " + metric + " for " + latest.day
+                    }
+                    href={evidenceUrl(latest.day, data.source_id)}
+                  >
+                    {latest.mean_value.toLocaleString("en-IN", {
+                      maximumFractionDigits: 2,
+                    })}{" "}
+                    <small>{data.unit}</small> <ArrowUpRight size={15} />
+                  </a>
+                </dd>
+                <span>
+                  {latest.day} UTC · {data.provenance}
+                </span>
+              </div>
+              <div>
+                <dt>
+                  <Clock3 size={16} />
+                  Hourly coverage
+                </dt>
+                <dd>
+                  {latest.hours}
+                  <small> / 24 hours</small>
+                </dd>
+                <span>Accepted on the latest day</span>
+              </div>
+              <div>
+                <dt>
+                  <Database size={16} />
+                  History coverage
+                </dt>
+                <dd>
+                  {data.series.length}
+                  <small> / {data.days} days</small>
+                </dd>
+                <span>Days with a daily mean</span>
+              </div>
+            </dl>
+          )}
+          <DailyHistory data={data} metric={user.settings.metric} />
+        </>
+      )}
+    </>
+  );
+}
+
+function PreferencesPanel({
   user,
   onProfile,
   onExit,
@@ -202,25 +383,9 @@ function PrivateView({
   onProfile: (p: Profile) => void;
   onExit: () => void;
 }) {
-  const [data, setData] = useState<History | null>(null),
-    [error, setError] = useState(""),
-    [chartError, setChartError] = useState("");
   const [busy, setBusy] = useState(false),
     [saved, setSaved] = useState(false),
-    [revision, retry] = useState(0);
-  useEffect(() => {
-    const controller = new AbortController();
-    setData(null);
-    setChartError("");
-    api<History>("analytics/history", "GET", undefined, controller.signal)
-      .then(setData)
-      .catch((e) => {
-        if (controller.signal.aborted) return;
-        if (e instanceof ApiError && e.status === 401) onExit();
-        else setChartError(message(e));
-      });
-    return () => controller.abort();
-  }, [user, revision, onExit]);
+    [error, setError] = useState("");
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const fields = new FormData(e.currentTarget);
@@ -235,7 +400,6 @@ function PrivateView({
           days: Number(fields.get("days")),
         },
       });
-      setData(null);
       onProfile(updated);
       setSaved(true);
     } catch (e) {
@@ -245,12 +409,82 @@ function PrivateView({
       setBusy(false);
     }
   }
+
+  return (
+    <section className="account-settings">
+      <h2>Preferences</h2>
+      <form onSubmit={save} onChange={() => setSaved(false)}>
+        <label>
+          Display name
+          <input
+            name="display_name"
+            defaultValue={user.display_name}
+            required
+            maxLength={60}
+          />
+        </label>
+        <label>
+          Metric
+          <select
+            aria-label="Metric"
+            name="metric"
+            defaultValue={user.settings.metric}
+          >
+            <option value="temperature">Temperature</option>
+            <option value="pm25">PM2.5</option>
+          </select>
+        </label>
+        <label>
+          History window
+          <select
+            aria-label="History window"
+            name="days"
+            defaultValue={user.settings.days}
+          >
+            {[7, 14, 30].map((n) => (
+              <option key={n} value={n}>
+                {n} days
+              </option>
+            ))}
+          </select>
+        </label>
+        <button disabled={busy} className="primary">
+          Save preferences
+        </button>
+      </form>
+      {saved && (
+        <p role="status">
+          Preferences saved. <a href="/workspace">View updated overview ↗</a>
+        </p>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  );
+}
+
+function PrivateView({
+  user,
+  onProfile,
+  onExit,
+}: {
+  user: Profile;
+  onProfile: (p: Profile) => void;
+  onExit: () => void;
+}) {
+  const [busy, setBusy] = useState(false),
+    [error, setError] = useState(""),
+    [revision, refresh] = useState(0);
   async function signout() {
     setBusy(true);
     setError("");
     try {
       await request("auth/signout", "POST");
       onExit();
+      if ("BroadcastChannel" in window) {
+        const channel = new BroadcastChannel("urbantwin-session");
+        channel.postMessage("signed-out");
+        channel.close();
+      }
     } catch (e) {
       setError(message(e));
     } finally {
@@ -258,82 +492,65 @@ function PrivateView({
     }
   }
   return (
-    <>
-      <div className="workspace-title">
-        <div>
-          <h1>My workspace</h1>
-          <p>
-            {user.display_name}
-            {user.demo ? " · Temporary demo account" : ""}
-          </p>
+    <div className="command-layout">
+      <aside className="command-rail">
+        <div className="rail-city">
+          <Box size={22} />
+          <span>Bengaluru</span>
         </div>
-        <button disabled={busy} onClick={signout}>
-          <LogOut size={15} /> Sign out
-        </button>
-      </div>
-      <div className="private-grid">
-        <div>
-          {data ? (
-            <DailyHistory
-              key={user.settings.metric + "-" + user.settings.days}
-              data={data}
-              metric={user.settings.metric}
-            />
-          ) : chartError ? (
-            <div role="alert">
-              {chartError}{" "}
-              <button onClick={() => retry((n) => n + 1)}>Retry</button>
-            </div>
-          ) : (
-            <p role="status">Loading daily history…</p>
-          )}
+        <nav className="command-nav" aria-label="Workspace sections">
+          {sections.map(({ id, label, icon: Icon }) => (
+            <a
+              key={id}
+              href={id === "overview" ? "/workspace" : "/workspace?view=" + id}
+              aria-current={id === section.id ? "page" : undefined}
+            >
+              <Icon size={17} />
+              {label}
+            </a>
+          ))}
+        </nav>
+      </aside>
+      <div className="command-main">
+        <div className="workspace-title">
+          <div>
+            <h1>
+              {section.id === "overview" ? "Command centre" : section.label}
+            </h1>
+            <p>
+              {user.display_name}
+              {user.demo ? " · Temporary demo account" : ""}
+            </p>
+          </div>
+          <button disabled={busy} onClick={signout}>
+            <LogOut size={15} /> Sign out
+          </button>
         </div>
-        <section className="account-settings">
-          <h2>Preferences</h2>
-          <form onSubmit={save} onChange={() => setSaved(false)}>
-            <label>
-              Display name
-              <input
-                name="display_name"
-                defaultValue={user.display_name}
-                required
-                maxLength={60}
-              />
-            </label>
-            <label>
-              Metric
-              <select
-                aria-label="Metric"
-                name="metric"
-                defaultValue={user.settings.metric}
-              >
-                <option value="temperature">Temperature</option>
-                <option value="pm25">PM2.5</option>
-              </select>
-            </label>
-            <label>
-              History window
-              <select
-                aria-label="History window"
-                name="days"
-                defaultValue={user.settings.days}
-              >
-                {[7, 14, 30].map((n) => (
-                  <option key={n} value={n}>
-                    {n} days
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button disabled={busy} className="primary">
-              Save preferences
+        {error && <p role="alert">{error}</p>}
+        {section.id === "overview" && <Overview user={user} onExit={onExit} />}
+        {section.id === "map" && <CityMapView onExit={onExit} />}
+        {section.id === "pipeline" && (
+          <>
+            <button
+              className="refresh-pipeline"
+              onClick={() => refresh((n) => n + 1)}
+            >
+              <RefreshCw size={14} /> Refresh pipeline
             </button>
-          </form>
-          {saved && <p role="status">Preferences saved.</p>}
-          {error && <p role="alert">{error}</p>}
-        </section>
+            <PipelinePanel
+              key={revision}
+              initialDay={new URLSearchParams(location.search).get("day") ?? ""}
+              initialSource={
+                new URLSearchParams(location.search).get("source") ?? ""
+              }
+            />
+          </>
+        )}
+        {section.id === "settings" && (
+          <PreferencesPanel user={user} onProfile={onProfile} onExit={onExit} />
+        )}
       </div>
-    </>
+    </div>
   );
 }
 
@@ -347,19 +564,43 @@ export function AccountWorkspace() {
     setLoading(true);
     setError("");
     api<Profile>("users/me", "GET", undefined, controller.signal)
-      .then(setUser)
+      .then((result) => {
+        if (!controller.signal.aborted) setUser(result);
+      })
       .catch((e) => {
-        if (
-          !controller.signal.aborted &&
-          !(e instanceof ApiError && e.status === 401)
-        )
-          setError(message(e));
+        if (controller.signal.aborted) return;
+        setUser(null);
+        if (!(e instanceof ApiError && e.status === 401)) setError(message(e));
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
   }, [revision]);
+  useEffect(() => {
+    const restore = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        setLoading(true);
+        retry((n) => n + 1);
+      }
+    };
+    const channel =
+      "BroadcastChannel" in window
+        ? new BroadcastChannel("urbantwin-session")
+        : null;
+    if (channel)
+      channel.onmessage = ({ data }) => {
+        if (data === "signed-out") {
+          setLoading(true);
+          retry((n) => n + 1);
+        }
+      };
+    window.addEventListener("pageshow", restore);
+    return () => {
+      channel?.close();
+      window.removeEventListener("pageshow", restore);
+    };
+  }, []);
   return (
     <>
       <header>
@@ -375,11 +616,9 @@ export function AccountWorkspace() {
       </header>
       <main className="account-page">
         {loading ? (
-          <p role="status">Opening workspace…</p>
+          <LoadingPanel label="Opening workspace…" />
         ) : error ? (
-          <div role="alert">
-            {error} <button onClick={() => retry((n) => n + 1)}>Retry</button>
-          </div>
+          <LoadError error={error} retry={() => retry((n) => n + 1)} />
         ) : user ? (
           <PrivateView user={user} onProfile={setUser} onExit={clearSession} />
         ) : (

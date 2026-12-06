@@ -71,12 +71,13 @@ def routes(query: Callable) -> APIRouter:
 
     @router.get("/summaries")
     def summaries(
-        limit: int = Query(28, ge=1, le=100), offset: int = Query(0, ge=0)
+        limit: int = Query(28, ge=1, le=100), offset: int = Query(0, ge=0), day: date | None = None
     ) -> list[DailyMean]:
         return query(
-            """SELECT * FROM gold.daily_means ORDER BY day DESC,source_id,zone_id
+            """SELECT * FROM gold.daily_means WHERE (CAST(:day AS date) IS NULL OR day = CAST(:day AS date))
+                        ORDER BY day DESC,source_id,zone_id
                         LIMIT :limit OFFSET :offset""",
-            {"limit": limit, "offset": offset},
+            {"limit": limit, "offset": offset, "day": day},
         )
 
     @router.get("/lineage")

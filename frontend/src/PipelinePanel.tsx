@@ -58,7 +58,7 @@ const checks: Record<string, string> = {
   outside_range: "Plausible range",
   conflicting_value: "Conflicting hourly values",
 };
-function useData<T>(path: string) {
+function useData<T>(path: string | null) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState(false);
   useEffect(() => {
@@ -66,6 +66,7 @@ function useData<T>(path: string) {
     let active = true;
     setData(null);
     setError(false);
+    if (!path) return;
     const timer = window.setTimeout(() => controller.abort(), 10000);
     fetch("/api/v1/pipelines/" + path, {
       signal: controller.signal,
@@ -234,15 +235,29 @@ function Lineage({ summary: s }: { summary: Summary }) {
   );
 }
 
-export function PipelinePanel() {
+export function PipelinePanel({
+  initialDay = "",
+  initialSource = "",
+}: { initialDay?: string; initialSource?: string } = {}) {
   const summaries = useData<Summary[]>("summaries");
+  const bookmarked = useData<Summary[]>(
+    initialDay ? "summaries?" + new URLSearchParams({ day: initialDay }) : null,
+  );
   const history = useData<Run[]>("runs");
-  const [selectedDay, setDay] = useState("");
-  const [selectedSource, setSource] = useState("");
+  const [selectedDay, setDay] = useState(initialDay);
+  const [selectedSource, setSource] = useState(initialSource);
   const [audit, setAudit] = useState<number | null>(null);
-  const days = [...new Set(summaries.data?.map((s) => s.day))];
+  const days = [
+    ...new Set(
+      [...(summaries.data ?? []), ...(bookmarked.data ?? [])].map((s) => s.day),
+    ),
+  ]
+    .sort()
+    .reverse();
   const day = selectedDay || days[0] || "";
-  const items = summaries.data?.filter((s) => s.day === day) || [];
+  const usingBookmark = !!initialDay && day === initialDay;
+  const displayed = usingBookmark ? bookmarked : summaries;
+  const items = displayed.data?.filter((s) => s.day === day) || [];
   const selected = items.find((s) => s.source_id === selectedSource);
   return (
     <section id="pipeline" aria-labelledby="pipeline-title">
@@ -261,6 +276,9 @@ export function PipelinePanel() {
                 setSource("");
               }}
             >
+              {selectedDay && !days.includes(selectedDay) && (
+                <option value={selectedDay}>{selectedDay}</option>
+              )}
               {days.map((d) => (
                 <option key={d}>{d}</option>
               ))}
@@ -268,12 +286,16 @@ export function PipelinePanel() {
           </label>
         )}
       </div>
-      {summaries.error ? (
+      {displayed.error ? (
         <p>Daily summaries unavailable. Refresh to retry.</p>
-      ) : !summaries.data ? (
+      ) : !displayed.data ? (
         <p>Loading daily summaries…</p>
       ) : items.length === 0 ? (
-        <p>Awaiting the first validated batch.</p>
+        <p>
+          {days.length
+            ? "No validated summaries for this day. Choose another day."
+            : "Awaiting the first validated batch."}
+        </p>
       ) : (
         <>
           <p className="provenance">

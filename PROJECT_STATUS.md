@@ -1,6 +1,6 @@
 # Project status
 
-Updated 6 December 2026. Milestones 1–4 deliver the application foundation, spatial persistence, data pipeline and accounts. Milestones 5–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
+Updated 6 December 2026. Milestones 1–5 deliver the application foundation, spatial persistence, data pipeline, accounts and signed-in command centre. Milestones 6–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -18,7 +18,13 @@ Updated 6 December 2026. Milestones 1–4 deliver the application foundation, sp
 
 On 6 December 2026 the workspace gained an interactive OpenStreetMap street map of central Bengaluru. The browser loads the hosted map without a key. The PostGIS study network remains a separately labelled synthetic dataset.
 
-Milestone 5 extends the authenticated command centre and its navigation.
+Milestone 6 adds the interactive geospatial twin with selectable roads and zones.
+
+## Milestone 5 evidence
+
+- The signed-in command centre has four bookmarkable sections. Desktop uses a sidebar and narrow screens show labelled navigation above the content. Signing in from a section link opens that section.
+- The overview links its latest daily mean to the matching pipeline date and source. Coverage cards count accepted hours and available days within the saved history window.
+- Browser checks covered mobile preferences, cross-tab sign-out, protected page history, unavailable data, retry, empty history and expired sessions. The checked local desktop and mobile layouts use the burgundy and cream theme.
 
 ## Milestone 4 evidence
 

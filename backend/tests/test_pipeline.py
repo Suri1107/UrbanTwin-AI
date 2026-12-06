@@ -105,6 +105,8 @@ def test_pipeline_replay_lineage_quarantine_and_failure(monkeypatch):
         ]
         assert sorted(writes) == [0, 2]
         (row,) = client.get("/api/v1/pipelines/summaries").json()
+        assert client.get("/api/v1/pipelines/summaries", params={"day":row["day"]}).json() == [row]
+        assert client.get("/api/v1/pipelines/summaries?day=1999-01-01").json() == []
         assert row["hours"] == 24 and row["provenance"] == "modelled"
         detail = client.get(
             "/api/v1/pipelines/lineage", params={k: row[k] for k in ("source_id", "zone_id", "day")}

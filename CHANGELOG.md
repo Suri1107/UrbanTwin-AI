@@ -1,5 +1,10 @@
 # Changelog
 
+## Command centre · 2026-12-06
+
+- Added protected overview, map, data engineering and preferences sections with desktop and mobile navigation.
+- Added daily coverage metrics, links to the selected day’s pipeline evidence, loading states and recovery after a data request fails.
+
 ## 0.4.0 · Accounts and interactive charts · 2026-12-06
 
 - Added private accounts, isolated demos, persistent profile preferences and a daily history API backed by Gold summaries.
