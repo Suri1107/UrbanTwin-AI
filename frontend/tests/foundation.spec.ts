@@ -58,6 +58,20 @@ test("trace a Gold mean to hourly values and original bytes", async ({
   await expect(profile).toHaveAttribute("aria-valuetext", /23:00 UTC · .+ °C/);
   await profile.press("ArrowLeft");
   await expect(profile).toHaveAttribute("aria-valuetext", /22:00 UTC · .+ °C/);
+  for (const view of ["Line", "Scatter", "Area", "Bar"]) {
+    await panel.getByRole("button", { name: view, exact: true }).click();
+    await expect(
+      panel.getByRole("img", { name: view + " chart in °C" }),
+    ).toBeVisible();
+    await expect(profile).toHaveAttribute("aria-valuetext", /22:00 UTC/);
+  }
+  await panel.getByRole("button", { name: "Pie", exact: true }).click();
+  await expect(
+    panel.getByRole("button", { name: /00–05 UTC.*6 · 25%/ }),
+  ).toBeVisible();
+  await expect(
+    panel.getByRole("button", { name: /Missing hours.*0 · 0%/ }),
+  ).toBeVisible();
   await panel.getByText("Silver hourly records (24)").click();
   await expect(panel.getByText("23:00", { exact: true })).toBeVisible();
   const url = await panel

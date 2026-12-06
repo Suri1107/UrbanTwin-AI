@@ -17,6 +17,10 @@ Open [the workspace](http://127.0.0.1:5173). The coloured skyline rotates automa
 
 Windows and Linux/macOS native startup, dependency installation and test commands are in the [setup guide](docs/SETUP.md).
 
+## Personal workspace
+
+Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try an isolated demo. Choose temperature or PM2.5 and save a 7-, 14- or 30-day history window. Select **Line**, **Scatter**, **Bar** or **Area** to explore values by date. **Pie** shows complete, partial and missing days. The same controls appear in each hourly pipeline drill-down, where the pie counts accepted hourly records by six-hour interval and shows any missing hours.
+
 ## Trace a number
 
 Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 2026 and click **Mean temperature**. The displayed 22.84 °C comes from 24 hourly model values. Move across the hourly chart or focus it and use the arrow keys to read each value. Inspect the sum, expand the hourly rows and download the original JSON to reproduce the result. Compose loads that day from two small archived provider responses. [Pipeline commands, checks and source credits](docs/PIPELINE.md)
@@ -30,10 +34,11 @@ Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 20
 | API liveness | FastAPI reports an actual request timestamp, environment and version |
 | Dataset discovery | Pydantic-validated metadata for OpenStreetMap streets, Open-Meteo weather and CAMS air quality |
 | Frontend | React, TypeScript and Vite with category filtering, expandable provenance, mobile layout and retry |
-| Spatial persistence | PostgreSQL 17, PostGIS 3.7, Alembic, pooled connections and a read-only API login |
+| Spatial persistence | PostgreSQL 17, PostGIS 3.7, Alembic, pooled connections and a restricted web login |
 | Study network | Two synthetic zones, four nodes and four directed road segments. The zone view clips roads and measures lengths in metres. |
 | Ingestion | PostgreSQL Bronze downloads, validated Silver observations, daily Gold views, quarantine and execution history |
-| Verification | 25 Pytest checks and seven browser tests passed locally, including concurrent replay and tracing a displayed mean to its original bytes. |
+| Accounts | Cookie sessions, per-user preferences and daily environmental history for the West study cell |
+| Verification | 27 Pytest checks and eight browser tests passed locally, including concurrent replay and tracing a displayed mean to its original bytes. |
 
 The city illustration and study network use synthetic geometry. The environmental pipeline uses real provider downloads containing modelled fields for one Bengaluru reference point.
 

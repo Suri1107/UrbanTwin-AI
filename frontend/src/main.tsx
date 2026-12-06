@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Wind,
 } from "lucide-react";
+import { AccountWorkspace } from "./AccountWorkspace";
 import { CityStudy } from "./CityStudy";
 import { PipelinePanel } from "./PipelinePanel";
 import "./style.css";
@@ -154,6 +155,9 @@ function App() {
           )}
           <a className="nav-link" href="#registry">
             Source registry
+          </a>
+          <a className="account-link" href="/workspace">
+            My workspace
           </a>
           <a className="api" href="/api/docs">
             API docs <ArrowUpRight size={15} />
@@ -333,4 +337,10 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById("root")!).render(<App />);
+createRoot(document.getElementById("root")!).render(
+  window.location.pathname.replace(/\/$/, "") === "/workspace" ? (
+    <AccountWorkspace />
+  ) : (
+    <App />
+  ),
+);

@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { ArrowDownToLine, ChevronRight } from "lucide-react";
 
+import { SeriesChart } from "./SeriesChart";
+
 type Summary = {
   source_id: string;
   zone_id: string;
@@ -142,68 +144,15 @@ function HourlyProfile({ hours, unit }: { hours: Hour[]; unit: string }) {
   const byHour = new Map(
     hours.map((row) => [new Date(row.observed_at).getUTCHours(), row.value]),
   );
-  const [hour, setHour] = useState(() => Math.min(...byHour.keys()));
-  const values = hours.map((row) => row.value);
-  const low = Math.min(0, ...values),
-    high = Math.max(0, ...values);
-  const span = high - low || 1;
-  const time = String(hour).padStart(2, "0") + ":00 UTC";
-  const reading = byHour.get(hour);
-  const label =
-    time +
-    " · " +
-    (reading === undefined
-      ? "No accepted record"
-      : format(reading) + " " + unit);
+  const slots = Array.from({ length: 24 }, (_, hour) => ({
+    label: String(hour).padStart(2, "0") + ":00 UTC",
+    value: byHour.get(hour) ?? null,
+    hours: byHour.has(hour) ? 1 : 0,
+  }));
   return (
     <div className="profile">
-      <header>
-        <h4>Hourly profile</h4>
-        <output htmlFor="profile-hour">{label}</output>
-      </header>
-      <div className="hour-plot">
-        {[...byHour].map(([h, v]) => (
-          <span
-            key={h}
-            aria-hidden="true"
-            className={h === hour ? "current-hour" : undefined}
-            style={{
-              left: ((h + 0.12) / 24) * 100 + "%",
-              bottom: ((Math.min(v, 0) - low) / span) * 100 + "%",
-              height: "max(2px, " + (Math.abs(v) / span) * 100 + "%)",
-            }}
-          />
-        ))}
-        <input
-          id="profile-hour"
-          type="range"
-          min="0"
-          max="23"
-          value={hour}
-          aria-label="Explore hourly values"
-          aria-valuetext={label}
-          onChange={(e) => setHour(Number(e.target.value))}
-          onPointerMove={(e) => {
-            if (e.pointerType === "mouse" && !e.buttons) {
-              const box = e.currentTarget.getBoundingClientRect();
-              setHour(
-                Math.max(
-                  0,
-                  Math.min(
-                    23,
-                    Math.floor((24 * (e.clientX - box.left)) / box.width),
-                  ),
-                ),
-              );
-            }
-          }}
-        />
-      </div>
-      <div className="profile-axis" aria-hidden="true">
-        <span>00:00</span>
-        <span>12:00</span>
-        <span>23:00 UTC</span>
-      </div>
+      <h4>Hourly profile</h4>
+      <SeriesChart slots={slots} unit={unit} hourly />
     </div>
   );
 }

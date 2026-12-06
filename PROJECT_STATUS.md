@@ -1,6 +1,6 @@
 # Project status
 
-Updated 6 December 2026. Milestones 1–3 deliver the application foundation, spatial persistence and data pipeline. Milestones 4–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
+Updated 6 December 2026. Milestones 1–4 deliver the application foundation, spatial persistence, data pipeline and accounts. Milestones 5–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -18,7 +18,14 @@ Updated 6 December 2026. Milestones 1–3 deliver the application foundation, sp
 
 On 6 December 2026 the workspace gained an interactive OpenStreetMap street map of central Bengaluru. The browser loads the hosted map without a key. The PostGIS study network remains a separately labelled synthetic dataset.
 
-Milestone 4 adds authentication and protected user analytics.
+Milestone 5 extends the authenticated command centre and its navigation.
+
+## Milestone 4 evidence
+
+- The account page supports registration, sign-in, sign-out and isolated one-day demos. The web login executes scoped account operations. Account tables have no direct grants to the web login.
+- Database-backed tests exercised password hashing, expired and revoked sessions, account isolation, saved preferences after an API restart and rate limits across app instances.
+- The daily analytics API reads the user’s saved metric and date window. The dashboard and account pages use cream text on burgundy surfaces. Hourly and daily charts support line, scatter, bar, area and coverage pie views.
+- 27 backend tests and eight Edge browser tests passed locally, including chart switching, keyboard selection and mobile navigation.
 
 ## Dashboard interaction checks
 

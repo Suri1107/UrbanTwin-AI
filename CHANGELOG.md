@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 · Accounts and interactive charts · 2026-12-06
+
+- Added private accounts, isolated demos, persistent profile preferences and a daily history API backed by Gold summaries.
+- Applied a burgundy and cream theme to the overview, account pages and pipeline. Added five chart views, a six-colour plotting palette and keyboard-accessible time selection.
+
 ## Dashboard update · 2026-12-06
 
 - Added a rotating concept city with coloured façades, stepped towers and patterned windows. Drag the skyline directly and release to resume its orbit. The dashboard respects reduced-motion preferences and suspends rotation while the model is offscreen.
