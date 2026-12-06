@@ -1,0 +1,5 @@
+{
+  "url": "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=12.975&longitude=77.585&hourly=pm2_5&timezone=GMT&start_date=2026-12-04&end_date=2026-12-04",
+  "sha256": "573e53d40facfefedf6f64cfd7c9114e0700f213dbdfc7c04754825eabd12651",
+  "fetched_at": "2026-12-06T05:09:57.3016522+00:00"
+}

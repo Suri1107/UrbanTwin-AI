@@ -15,8 +15,9 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.database import database_engine
+from app.pipeline.api import routes as pipeline_routes
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 logger = logging.getLogger("uvicorn.error")
 
 
@@ -37,7 +38,7 @@ class Source(BaseModel):
     coverage: str
     planned_frequency: str
     description: str
-    ingestion_status: Literal["planned"]
+    ingestion_status: Literal["planned", "ingested"]
     last_ingested_at: datetime | None
 
 
@@ -124,6 +125,7 @@ def create_app() -> FastAPI:
             "SELECT * FROM urban.zone_network ORDER BY dataset_id, id"
         )]
 
+    app.include_router(pipeline_routes(query))
     return app
 
 

@@ -1,0 +1,5 @@
+{
+  "url": "https://api.open-meteo.com/v1/forecast?latitude=12.975&longitude=77.585&hourly=temperature_2m&timezone=GMT&start_date=2026-12-04&end_date=2026-12-04",
+  "sha256": "64c410fc993f36ff0f49309c7c6a6711608a6f7b7f50452ca3eca3d4747b729d",
+  "fetched_at": "2026-12-06T05:09:56.2337214+00:00"
+}

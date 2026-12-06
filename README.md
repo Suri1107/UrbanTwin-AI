@@ -17,7 +17,13 @@ Open [the workspace](http://127.0.0.1:5173), expand a source, and inspect its pr
 
 Windows and Linux/macOS native startup, dependency installation and test commands are in the [setup guide](docs/SETUP.md).
 
+## Trace a number
+
+Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 2026 and click **Mean temperature**. The displayed 22.84 °C comes from 24 hourly model values. Inspect the sum, expand the hourly rows and download the original JSON to reproduce the result. Compose loads that day from two small archived provider responses. [Pipeline commands, checks and source credits](docs/PIPELINE.md)
+
 ## What runs today
+
+![Tracing the December 4 mean temperature through its source and checks](docs/images/pipeline-evidence.png)
 
 | Capability | Implementation |
 | --- | --- |
@@ -26,9 +32,10 @@ Windows and Linux/macOS native startup, dependency installation and test command
 | Frontend | React, TypeScript and Vite with category filtering, expandable provenance, mobile layout and retry |
 | Spatial persistence | PostgreSQL 17, PostGIS 3.7, Alembic, pooled connections and a read-only API login |
 | Study network | Two synthetic zones, four nodes and four directed road segments. The zone view clips roads and measures lengths in metres. |
-| Verification | 17 Pytest checks and four browser tests passed locally. A real restart and fresh-database restore reproduced the seeded spatial fingerprint. |
+| Ingestion | PostgreSQL Bronze downloads, validated Silver observations, daily Gold views, quarantine and execution history |
+| Verification | 25 Pytest checks and five browser tests passed locally, including concurrent replay and tracing a displayed mean to its original bytes. |
 
-The city illustration uses procedural concept geometry. Geographic measurements, ingestion runs and city indicators arrive in later milestones. The source registry records this distinction explicitly.
+The city illustration and study network use synthetic geometry. The environmental pipeline uses real provider downloads containing modelled fields for one Bengaluru reference point.
 
 ## Architecture
 
@@ -38,10 +45,10 @@ flowchart LR
     Proxy --> API[FastAPI modular monolith]
     API --> DB[(PostgreSQL and PostGIS)]
     DB --> Catalog[Source registry and zone summaries]
-    Inputs[OSM and atmospheric models] -. planned ingestion .-> Bronze[Bronze raw snapshots]
-    Bronze -.-> Silver[Silver normalized records]
-    Silver -.-> Gold[Gold spatial aggregates]
-    Gold -.-> API
+    Inputs[Open-Meteo and CAMS] --> Bronze[Original model downloads]
+    Bronze --> Silver[Validated hourly values]
+    Silver --> Gold[Daily means with lineage]
+    Gold --> API
 ```
 
 The proposed data plane uses PostgreSQL/PostGIS for spatial joins and durable application state, with Parquet for reproducible analytical snapshots. The graph simulator and forecasting model will consume versioned inputs. Implementation boundaries and evidence requirements are in the [architecture](docs/ARCHITECTURE.md), [model card](docs/MODEL_CARD.md) and [simulation methodology](docs/SIMULATION_METHODOLOGY.md).

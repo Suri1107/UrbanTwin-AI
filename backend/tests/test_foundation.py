@@ -22,7 +22,7 @@ def test_catalog_has_unique_ids_and_attribution():
     assert len(sources) == len({s["id"] for s in sources}) == 3
     for source in sources:
         assert source["source_url"].startswith("https://") and source["license"]
-        assert source["ingestion_status"] == "planned" and source["last_ingested_at"] is None
+        assert (source["ingestion_status"] == "planned") == (source["last_ingested_at"] is None)
 
 
 def test_category_filter():

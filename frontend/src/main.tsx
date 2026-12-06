@@ -16,6 +16,7 @@ import {
   Wind,
 } from "lucide-react";
 import { CityStudy } from "./CityStudy";
+import { PipelinePanel } from "./PipelinePanel";
 import "./style.css";
 
 type Source = {
@@ -202,11 +203,23 @@ function App() {
           </div>
           <div>
             <span>
-              <Radio size={15} /> Ingestion
+              <Radio size={15} />{" "}
+              {snapshot?.health.spatial_database_configured ? (
+                <a href="#pipeline">Ingestion evidence ↓</a>
+              ) : (
+                "Ingestion"
+              )}
             </span>
-            <strong>{snapshot ? "Planned" : "—"}</strong>
+            <strong>
+              {snapshot
+                ? `${sources.filter((s) => s.last_ingested_at).length}/${sources.length} sources`
+                : "—"}
+            </strong>
           </div>
         </div>
+        {snapshot?.health.spatial_database_configured && (
+          <PipelinePanel key={revision} />
+        )}
         <section id="street-map" aria-labelledby="street-map-title">
           <div className="section-head">
             <h2 id="street-map-title">Bengaluru street map</h2>

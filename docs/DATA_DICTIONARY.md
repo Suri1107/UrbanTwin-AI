@@ -14,8 +14,10 @@
 | coverage | Intended geographic extent or model grid |
 | planned_frequency | Intended ingestion cadence |
 | description | Intended analytic use |
-| ingestion_status | Currently “planned” |
-| last_ingested_at | Nullable UTC timestamp, empty until successful ingestion |
+| ingestion_status | “planned” until a run writes values, then “ingested” |
+| last_ingested_at | Database timestamp of the most recent batch that added accepted hours. An identical replay leaves it unchanged. |
+
+See the [pipeline dictionary and read-only API](PIPELINE.md) for Bronze content hashes, Silver row indexes, Gold coverage, run statistics and quarantine reasons.
 
 ## PostGIS and relational storage
 

@@ -1,6 +1,6 @@
 # Project status
 
-Updated 5 December 2026. Milestones 1 and 2 implement the foundation and spatial persistence. Milestones 3–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
+Updated 6 December 2026. Milestones 1–3 deliver the application foundation, spatial persistence and data pipeline. Milestones 4–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -18,7 +18,13 @@ Updated 5 December 2026. Milestones 1 and 2 implement the foundation and spatial
 
 On 6 December 2026 the workspace gained an interactive OpenStreetMap street map of central Bengaluru. The browser loads the hosted map without a key. The PostGIS study network remains a separately labelled synthetic dataset.
 
-Implement Bronze/Silver/Gold ingestion, validation, idempotent incremental loads, quarantine and execution logs.
+Milestone 4 adds authentication and protected user analytics.
+
+## Milestone 3 evidence
+
+- Archived the original December 4 Open-Meteo temperature and CAMS PM2.5 responses alongside their request metadata and hashes. The local December 5 fetch brought the total to 96 accepted hourly values and four daily means.
+- Replaying the December 4 inputs produced 48 duplicates and zero new Silver rows. Separate integration checks exercised missing values, conflicting revisions, concurrent replays, backfilling a partial day, malformed JSON and provider failure.
+- The dashboard links each daily mean to accepted hours, original array positions, validation counts and downloadable original bytes. The web API uses its read-only role. See the [pipeline walkthrough](docs/PIPELINE.md).
 
 ## Milestone 2 evidence
 

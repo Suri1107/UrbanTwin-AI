@@ -26,6 +26,7 @@ For the native Python API on Windows, install the locked dependencies as describ
 .\.venv\Scripts\python -m alembic -c backend/alembic.ini upgrade head
 Push-Location backend
 ..\.venv\Scripts\python -m app.seed
+..\.venv\Scripts\python -m app.pipeline demo
 Pop-Location
 . ./scripts/Use-LocalDatabase.ps1 -Role reader
 .\.venv\Scripts\python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000

@@ -19,7 +19,7 @@ test("browse the API catalog and inspect attribution", async ({ page }) => {
   await page.getByLabel("Domain").selectOption("environment");
   await expect(page.locator("#registry .card")).toHaveCount(1);
   await page.locator("summary").click();
-  await expect(page.getByText("Awaiting first run")).toBeVisible();
+  await expect(page.getByText("Last ingestion", { exact: true })).toBeVisible();
   await expect(
     page.getByRole("link", { name: /Source and licence/ }),
   ).toHaveAttribute("href", /air-quality-api$/);
@@ -35,6 +35,32 @@ test("recover after an unavailable API", async ({ page }) => {
   await page.unroute("**/api/v1/health");
   await page.getByRole("button", { name: "Refresh" }).click();
   await expect(page.getByText("API online")).toBeVisible();
+});
+
+test("trace a Gold mean to hourly values and original bytes", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.URBANTWIN_SPATIAL_TESTS !== "1",
+    "Requires the seeded PostGIS pipeline",
+  );
+  await page.goto("/");
+  const panel = page.getByRole("region", { name: "Pipeline evidence" });
+  await panel.getByLabel("Day (UTC)").selectOption("2026-12-04");
+  await panel.getByRole("button", { name: /Mean temperature/ }).click();
+  await expect(
+    panel.getByRole("heading", { name: "How this mean was calculated" }),
+  ).toBeVisible();
+  await expect(panel.getByText(/÷ 24 = 22.84 °C/)).toBeVisible();
+  await panel.getByText("Silver hourly records (24)").click();
+  await expect(panel.getByText("23:00", { exact: true })).toBeVisible();
+  const url = await panel
+    .getByRole("link", { name: "Original JSON" })
+    .getAttribute("href");
+  const original = await page.request.get(url!);
+  expect(original.ok()).toBeTruthy();
+  expect((await original.json()).hourly.temperature_2m).toHaveLength(24);
+  await expect(panel.getByText("Missing values: 0 flagged")).toBeVisible();
 });
 
 test("mobile layout fits and source navigation works", async ({ page }) => {

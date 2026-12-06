@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.0 · Traceable environmental data · 2026-12-06
+
+- Added live and offline ingestion for hourly temperature and PM2.5, exact Bronze snapshots, normalized Silver rows and SQL Gold summaries.
+- Added run history, per-rule quarantine, incremental backfill, concurrent replay tests and a dashboard drill-down to source bytes.
+
 ## 0.2.0 · Spatial persistence · 2026-12-05
 
 - Added PostgreSQL/PostGIS, a versioned relational and spatial schema, a reproducible synthetic seed and a read-only API role.

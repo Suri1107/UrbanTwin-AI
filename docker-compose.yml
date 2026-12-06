@@ -25,7 +25,7 @@ services:
       PGDATABASE: urbantwin
       PGUSER: postgres
       PGPASSWORD: ${DB_ADMIN_PASSWORD}
-    command: ["sh", "-ec", "python -m alembic upgrade head && python -m app.seed"]
+    command: ["sh", "-ec", "python -m alembic upgrade head && python -m app.seed && python -m app.pipeline demo"]
   api:
     build: ./backend
     depends_on:

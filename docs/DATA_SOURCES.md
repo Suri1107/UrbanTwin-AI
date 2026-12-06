@@ -1,6 +1,6 @@
 # Data sources
 
-The version-controlled [catalog](../backend/app/catalog.json) seeds the database registry. All three external inputs await their first ingestion. The additional spatial dataset `blr-demo-v1` is a hand-defined synthetic test network at Bengaluru coordinates. It has two rectangular cells and four straight directed segments, with assumed 35 km/h speeds and 600 vehicles/hour capacity. Reproduce it with `python -m app.seed` from the backend directory. The geometry does not represent surveyed streets or administrative boundaries.
+The [catalog](../backend/app/catalog.json) seeds the registry. The [pipeline](PIPELINE.md) ingests Open-Meteo hourly temperature and CAMS PM2.5. The source registry reports ingestion independently of the OpenStreetMap display. The spatial fixture `blr-demo-v1` has two rectangular cells and four synthetic directed segments, with assumed 35 km/h speeds and 600 vehicles/hour capacity. Reproduce it using `python -m app.seed`.
 
 | Input | Intended use and coverage | Access and credit |
 | --- | --- | --- |

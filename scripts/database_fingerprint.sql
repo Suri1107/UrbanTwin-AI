@@ -7,5 +7,8 @@ WITH records AS (
     UNION ALL SELECT 'node', to_jsonb(t)::text FROM urban.road_nodes t
     UNION ALL SELECT 'road', to_jsonb(t)::text FROM urban.road_segments t
     UNION ALL SELECT 'summary', to_jsonb(t)::text FROM urban.zone_network t
+    UNION ALL SELECT 'bronze', to_jsonb(t)::text FROM bronze.downloads t
+    UNION ALL SELECT 'silver', to_jsonb(t)::text FROM silver.hourly_values t
+    UNION ALL SELECT 'gold', to_jsonb(t)::text FROM gold.daily_means t
 )
 SELECT md5(string_agg(kind || payload, E'\n' ORDER BY kind, payload)) FROM records;

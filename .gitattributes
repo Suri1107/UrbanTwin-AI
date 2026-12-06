@@ -1,3 +1,5 @@
 * text=auto eol=lf
 *.png binary
 *.webp binary
+backend/app/pipeline/samples/air.json -text
+backend/app/pipeline/samples/weather.json -text

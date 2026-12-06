@@ -8,8 +8,8 @@
 
 **Show where the design changed.** The Windows browser smoke test initially timed out because the preview server and test client used different loopback addresses. Explicitly binding both to IPv4 made the integration reproducible.
 
-**Explain upcoming work.** Use the architecture diagram to trace a future provider response from raw Bronze through cleaned Silver to indexed spatial aggregates. Refer to the model card for temporal split boundaries and leakage prevention, and to the simulator design for unreachable trips and capacity assumptions. Present those as planned milestones until the matching acceptance checks pass.
+**Trace a real calculation.** Open the December 4 temperature mean, verify 548.2 ÷ 24 and find one contributing value in the original download by its array index. Explain how duplicate and conflicting hours get different dispositions. In tests, a partial day was completed by two concurrent replays with exactly two additional accepted hours overall. Forecasting and simulation are future milestones.
 
 **Demonstrate spatial persistence.** Explain why a crossing road counts in two cells and why its length is clipped before summing. Open the zone-network view, show the EPSG:32643 measurement in metres and identify the synthetic dataset version. Describe the restart and backup/restore check that compares both stored geometries and derived totals.
 
-**Resume wording:** Built a Bengaluru digital twin foundation with a 24-table PostgreSQL/PostGIS schema, versioned migrations, spatially indexed network queries and backup/restore verification. Tested the integrated FastAPI and React workspace with 17 backend and four browser checks.
+**Resume wording:** Built a PostgreSQL/PostGIS Bronze–Silver–Gold pipeline for two Bengaluru environmental model feeds, with SHA-256 source lineage, row-level quarantine, incremental backfill and clickable daily aggregates. Verified replay and concurrency against a real database.

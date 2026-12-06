@@ -222,6 +222,105 @@ figcaption {
 #street-map {
   margin-bottom: 36px;
 }
+#pipeline {
+  margin-bottom: 36px;
+}
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+.data-credit {
+  font-size: 12px;
+  color: var(--muted);
+}
+.data-credit a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.summary-card {
+  padding: 20px;
+  text-align: left;
+  border-radius: 9px;
+  background: #11262c;
+}
+.summary-card[aria-expanded="true"],
+.summary-card:hover {
+  border-color: var(--mint);
+}
+.summary-card span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.summary-card strong {
+  display: block;
+  margin: 8px 0;
+  font-size: 30px;
+  color: var(--mint);
+}
+.summary-card small {
+  font-size: 16px;
+}
+.lineage,
+.audit-box {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 16px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.lineage p,
+.audit-box p {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+.raw-input a,
+.audit-box a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mint);
+  margin-right: 16px;
+}
+.raw-input code {
+  font-size: 12px;
+}
+.check-result {
+  display: inline-block;
+  padding: 5px 9px;
+  background: #193338;
+  margin: 3px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.audit-box a {
+  display: block;
+  margin-top: 10px;
+}
+.table-scroll {
+  overflow-x: auto;
+}
+.table-scroll table {
+  border-collapse: collapse;
+  text-align: left;
+  width: 100%;
+  font-size: 14px;
+}
+.table-scroll th,
+.table-scroll td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px;
+  white-space: nowrap;
+}
+.table-scroll th {
+  color: var(--muted);
+  font-weight: 500;
+}
 .street-map-frame {
   display: block;
   width: 100%;

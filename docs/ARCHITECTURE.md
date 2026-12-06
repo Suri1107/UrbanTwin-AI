@@ -5,7 +5,8 @@ React fetches liveness, source metadata and spatial summaries over the same orig
 | Path | Responsibility |
 | --- | --- |
 | backend/app | REST endpoints, response contracts and source catalog |
-| backend/tests | API integration tests |
+| backend/tests | API and PostGIS integration tests |
+| backend/app/pipeline | Provider acquisition, offline captures, validation, transactional loading and lineage API |
 | frontend/src | City workspace, source inspection and conceptual city illustration |
 | frontend/tests | Browser acceptance against the actual backend |
 | docs | Setup, evidence, data and methodology |
@@ -29,7 +30,7 @@ flowchart TD
   API --> UI[React city workspace]
 ```
 
-## Planned implementation boundaries
+## Data processing boundaries
 
 Milestone 2 implements SQLAlchemy pooling, Alembic, spatial indexes and transactional tests. Milestone 3 introduces Bronze/Silver/Gold processing. Preserve original source payloads, checksums and fetch times. Give observations stable source/entity/event-time keys. Commit a successful batch and its watermark together. See the [database guide](DATABASE.md) for schema relationships and startup order.
 
