@@ -16,6 +16,8 @@ Updated 5 December 2026. Milestones 1 and 2 implement the foundation and spatial
 
 ## Next milestone
 
+On 6 December 2026 the workspace gained an interactive OpenStreetMap street map of central Bengaluru. The browser loads the hosted map without a key. The PostGIS study network remains a separately labelled synthetic dataset.
+
 Implement Bronze/Silver/Gold ingestion, validation, idempotent incremental loads, quarantine and execution logs.
 
 ## Milestone 2 evidence

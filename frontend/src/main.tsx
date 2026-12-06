@@ -207,6 +207,32 @@ function App() {
             <strong>{snapshot ? "Planned" : "—"}</strong>
           </div>
         </div>
+        <section id="street-map" aria-labelledby="street-map-title">
+          <div className="section-head">
+            <h2 id="street-map-title">Bengaluru street map</h2>
+            <a
+              className="api"
+              href="https://www.openstreetmap.org/#map=14/12.975/77.595"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Open larger map <ArrowUpRight size={15} />
+            </a>
+          </div>
+          <iframe
+            className="street-map-frame"
+            title="Interactive OpenStreetMap of central Bengaluru"
+            src="https://www.openstreetmap.org/export/embed.html?bbox=77.570,12.963,77.620,12.987&layer=mapnik"
+            loading="lazy"
+            referrerPolicy="strict-origin-when-cross-origin"
+          />
+          <p className="provenance">
+            Online street map ·{" "}
+            <a href="https://www.openstreetmap.org/copyright">
+              © OpenStreetMap contributors
+            </a>
+          </p>
+        </section>
         <section id="registry">
           <div className="section-head">
             <div>

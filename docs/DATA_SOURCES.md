@@ -10,6 +10,8 @@ The version-controlled [catalog](../backend/app/catalog.json) seeds the database
 
 ## Acquisition work
 
+The dashboard embeds the standard OpenStreetMap street map for central Bengaluru. The browser loads the online map directly from OpenStreetMap, including its pan and zoom controls. This display makes no changes to the source registry's ingestion timestamp. [Map embedding](https://wiki.openstreetmap.org/wiki/Export#Embeddable_HTML) · [tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
+
 At ingestion time record query parameters, provider issue time when available, access time, original response, licence and checksum. Cache per grid cell and requested interval. Verify terms again before distributing extracts or publishing the application.
 
 The [Indian open-data catalog](https://www.data.gov.in/) is a discovery candidate. Verify a particular dataset's coverage, publisher, terms, timestamp and access before registration. Bengaluru boundary, elevation and historical traffic sources still require dataset-level review. If traffic observations cannot be licensed, use reproducible synthetic demand derived from road attributes and time of day. Persist the generator version and seed. Virtual sensors must use the same explicit synthetic provenance.

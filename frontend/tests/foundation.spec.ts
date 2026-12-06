@@ -1,5 +1,17 @@
 import { expect, test } from "@playwright/test";
 
+// Exercise the host UI independently of the public map service in CI.
+test.beforeEach(async ({ page }) => {
+  await page.route(
+    "https://www.openstreetmap.org/export/embed.html?**",
+    (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: "<title>Map provider</title>",
+      }),
+  );
+});
+
 test("browse the API catalog and inspect attribution", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("API online")).toBeVisible();
@@ -45,6 +57,14 @@ test("overview displays the backend snapshot", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("API online")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bengaluru." })).toBeVisible();
+  const map = page.getByRole("region", { name: "Bengaluru street map" });
+  await expect(map.locator("iframe")).toHaveAttribute(
+    "src",
+    /export\/embed\.html\?bbox=77\.570,12\.963,77\.620,12\.987&layer=mapnik$/,
+  );
+  await expect(
+    map.getByRole("link", { name: "Open larger map" }),
+  ).toHaveAttribute("href", /#map=14\/12\.975\/77\.595$/);
   if (process.env.URBANTWIN_SPATIAL_TESTS === "1") {
     const network = page.getByRole("region", { name: "Study network" });
     await expect(network.getByText("synthetic geometry")).toHaveCount(2);

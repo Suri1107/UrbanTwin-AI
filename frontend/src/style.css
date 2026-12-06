@@ -219,6 +219,18 @@ figcaption {
   gap: 15px;
   margin-bottom: 16px;
 }
+#street-map {
+  margin-bottom: 36px;
+}
+.street-map-frame {
+  display: block;
+  width: 100%;
+  height: clamp(300px, 45vh, 520px);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #14272c;
+  color-scheme: light;
+}
 h2 {
   font-size: 29px;
   font-weight: 550;
