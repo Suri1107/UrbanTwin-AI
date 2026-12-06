@@ -1,4 +1,4 @@
-"""Read-only foundation API. Source registration is independent of ingestion."""
+"""UrbanTwin workspace API."""
 import json
 import logging
 import os
@@ -10,14 +10,18 @@ from time import perf_counter
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel, HttpUrl, TypeAdapter
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.accounts import routes as account_routes
 from app.database import database_engine
 from app.pipeline.api import routes as pipeline_routes
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 logger = logging.getLogger("uvicorn.error")
 
 
@@ -77,10 +81,20 @@ def create_app() -> FastAPI:
     app = FastAPI(title="UrbanTwin AI", version=VERSION, lifespan=lifespan, docs_url="/api/docs",
                   redoc_url=None, openapi_url="/api/openapi.json")
 
+    private_prefixes = ("/api/v1/auth/", "/api/v1/users/", "/api/v1/analytics/")
+
+    @app.exception_handler(RequestValidationError)
+    async def validation_error(request: Request, error: RequestValidationError):
+        if request.url.path.startswith(private_prefixes):
+            return JSONResponse({"detail": "Check the fields and try again."}, status_code=422)
+        return await request_validation_exception_handler(request, error)
+
     @app.middleware("http")
     async def log_request(request: Request, call_next):
         start = perf_counter()
         response = await call_next(request)
+        if request.url.path.startswith(private_prefixes):
+            response.headers["Cache-Control"] = "no-store"
         logger.info(json.dumps({
             "event": "http_request", "method": request.method,
             "path": request.url.path, "status": response.status_code,
@@ -125,6 +139,7 @@ def create_app() -> FastAPI:
             "SELECT * FROM urban.zone_network ORDER BY dataset_id, id"
         )]
 
+    app.include_router(account_routes(engine, environment))
     app.include_router(pipeline_routes(query))
     return app
 

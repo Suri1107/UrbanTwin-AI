@@ -1,0 +1,262 @@
+"""Cookie sessions, account-owned settings and modelled environmental history."""
+
+import hashlib
+import re
+import secrets
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi.security import APIKeyCookie
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
+from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
+
+COOKIE = "urbantwin_session"
+cookie = APIKeyCookie(name=COOKIE, auto_error=False)
+LIFETIME = 86400
+Metric = Literal["temperature", "pm25"]
+SOURCES = {"temperature": "open-meteo-weather", "pm25": "cams-air"}
+
+
+class Input(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Credentials(Input):
+    email: str = Field(max_length=254)
+    password: SecretStr
+
+    @field_validator("email")
+    @classmethod
+    def email_address(cls, value):
+        email = value.strip().lower()
+        if not re.fullmatch(r"[^\s@\x00]+@[^\s@\x00]+\.[^\s@\x00]+", email):
+            raise ValueError("Enter an email address.")
+        return email
+
+    @field_validator("password")
+    @classmethod
+    def password_length(cls, value):
+        password = value.get_secret_value()
+        if (
+            len(password) < 12
+            or len(password.encode("utf-8")) > 72
+            or "\x00" in password
+        ):
+            raise ValueError("Use at least 12 characters and at most 72 UTF-8 bytes.")
+        return value
+
+
+class Name(Input):
+    display_name: str = Field(min_length=1, max_length=60)
+
+    @field_validator("display_name")
+    @classmethod
+    def clean_name(cls, value):
+        if not value.strip() or not value.isprintable():
+            raise ValueError("Enter a display name.")
+        return value.strip()
+
+
+class Registration(Credentials, Name):
+    pass
+
+
+class Preferences(Input):
+    metric: Metric = "temperature"
+    days: Literal[7, 14, 30] = 7
+
+
+class Settings(Name):
+    settings: Preferences
+
+
+class Profile(Settings):
+    demo: bool
+
+
+class Day(BaseModel):
+    day: date
+    mean_value: float
+    hours: int
+
+
+class History(BaseModel):
+    source_id: str
+    zone_id: str
+    unit: str
+    provenance: str
+    days: int
+    series: list[Day]
+
+
+def digest(value: str) -> str:
+    return hashlib.sha256(value.encode()).hexdigest()
+
+
+def require_write_header(x_urbantwin_request: str = Header(default="")):
+    if x_urbantwin_request != "workspace":
+        raise HTTPException(403, "A workspace request header is required.")
+
+
+def routes(engine, environment: str):
+    router = APIRouter(prefix="/api/v1", tags=["accounts"])
+    writes = [Depends(require_write_header)]
+
+    def execute(sql, **params):
+        if engine is None:
+            raise HTTPException(503, "The account database is unavailable.")
+        try:
+            with engine.begin() as conn:
+                return conn.execute(text(sql), params).mappings().first()
+        except SQLAlchemyError:
+            raise HTTPException(503, "The account database is unavailable.") from None
+
+    def budget(key, limit):
+        # Independent transaction keeps failed attempts across workers and restarts.
+        row = execute(
+            "SELECT accounts.attempt(:key,:limit) AS ok", key=digest(key), limit=limit
+        )
+        if not row["ok"]:
+            raise HTTPException(
+                429,
+                "Too many attempts. Try again in ten minutes.",
+                headers={"Retry-After": "600"},
+            )
+
+    def throttle(request, email=None):
+        budget("client:" + (request.client.host if request.client else "unknown"), 60)
+        if email:
+            budget("email:" + email, 8)
+
+    def token_hash(raw: str | None = Depends(cookie)):
+        if not raw or len(raw) != 43:
+            raise HTTPException(401, "Sign in to open your workspace.")
+        return digest(raw)
+
+    def profile(key: str = Depends(token_hash)) -> Profile:
+        row = execute("SELECT * FROM accounts.profile(:key)", key=key)
+        if not row:
+            raise HTTPException(401, "Your session has ended. Sign in again.")
+        return Profile.model_validate(row)
+
+    def signed_in(request, response, raw):
+        response.set_cookie(
+            COOKIE,
+            raw,
+            max_age=LIFETIME,
+            path="/api/v1",
+            secure=environment == "production" or request.url.scheme == "https",
+            httponly=True,
+            samesite="strict",
+        )
+        return profile(digest(raw))
+
+    def enrol(request, response, email, password, name, demo):
+        raw = secrets.token_urlsafe(32)
+        row = execute(
+            "SELECT accounts.enrol(:email,:password,:name,:key,:demo) AS ok",
+            email=email,
+            password=password,
+            name=name,
+            key=digest(raw),
+            demo=demo,
+        )
+        if not row["ok"]:
+            raise HTTPException(409, "Unable to create this account. Try signing in.")
+        return signed_in(request, response, raw)
+
+    @router.post("/auth/signup", dependencies=writes, status_code=201)
+    def signup(body: Registration, request: Request, response: Response) -> Profile:
+        throttle(request, body.email)
+        return enrol(
+            request,
+            response,
+            body.email,
+            body.password.get_secret_value(),
+            body.display_name,
+            False,
+        )
+
+    @router.post("/auth/demo", dependencies=writes, status_code=201)
+    def demo(request: Request, response: Response) -> Profile:
+        throttle(request)
+        return enrol(
+            request,
+            response,
+            secrets.token_hex(16) + "@demo.invalid",
+            secrets.token_urlsafe(32),
+            "Demo explorer",
+            True,
+        )
+
+    @router.post("/auth/signin", dependencies=writes)
+    def signin(body: Credentials, request: Request, response: Response) -> Profile:
+        throttle(request, body.email)
+        raw = secrets.token_urlsafe(32)
+        row = execute(
+            "SELECT accounts.sign_in(:email,:password,:key) AS ok",
+            email=body.email,
+            password=body.password.get_secret_value(),
+            key=digest(raw),
+        )
+        if not row["ok"]:
+            raise HTTPException(401, "Email or password is incorrect.")
+        return signed_in(request, response, raw)
+
+    @router.post("/auth/signout", dependencies=writes, status_code=204)
+    def signout(response: Response, raw: str | None = Depends(cookie)):
+        if raw and len(raw) == 43:
+            execute("SELECT accounts.sign_out(:key)", key=digest(raw))
+        response.delete_cookie(
+            COOKIE,
+            path="/api/v1",
+            httponly=True,
+            samesite="strict",
+            secure=environment == "production",
+        )
+
+    @router.get("/users/me")
+    def me(user: Profile = Depends(profile)) -> Profile:
+        return user
+
+    @router.put("/users/me", dependencies=writes)
+    def save(body: Settings, key: str = Depends(token_hash)) -> Profile:
+        row = execute(
+            "SELECT accounts.save_profile(:key,:name,CAST(:prefs AS jsonb)) AS ok",
+            key=key,
+            name=body.display_name,
+            prefs=body.settings.model_dump_json(),
+        )
+        if not row["ok"]:
+            raise HTTPException(401, "Your session has ended. Sign in again.")
+        return profile(key)
+
+    @router.get("/analytics/history", tags=["analytics"])
+    def history(user: Profile = Depends(profile)) -> History:
+        """Daily Gold values for the saved metric, ending on its latest available UTC day."""
+        settings = user.settings
+        source = SOURCES[settings.metric]
+        row = execute(
+            """
+            WITH daily AS (
+                SELECT day,mean_value,hours FROM gold.daily_means
+                WHERE source_id=:source AND zone_id='demo-west'
+            )
+            SELECT coalesce(jsonb_agg(to_jsonb(daily) ORDER BY day),'[]'::jsonb) AS series
+            FROM daily WHERE day > (SELECT max(day) FROM daily) - CAST(:days AS integer)
+        """,
+            source=source,
+            days=settings.days,
+        )
+        return History(
+            source_id=source,
+            zone_id="demo-west",
+            days=settings.days,
+            provenance="modelled",
+            unit="°C" if settings.metric == "temperature" else "µg/m³",
+            series=row["series"],
+        )
+
+    return router

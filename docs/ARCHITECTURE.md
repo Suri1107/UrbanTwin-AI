@@ -1,6 +1,6 @@
 # System architecture
 
-React fetches liveness, source metadata and spatial summaries over the same origin. Vite or Nginx proxies API requests. In Compose, a one-shot Alembic and seed service initializes PostgreSQL/PostGIS before the API starts. FastAPI uses a pooled read-only connection. Native startup without database configuration serves the version-controlled catalog. A configured database outage returns HTTP 503 for data routes. Process liveness stays independent. Each request logs its method, path, status and duration.
+React fetches liveness, source metadata and spatial summaries over the same origin. Vite or Nginx proxies API requests. In Compose, a one-shot Alembic and seed service initializes PostgreSQL/PostGIS before the API starts. FastAPI reads city data through a restricted connection. Account writes use scoped PostgreSQL functions. Native startup without database configuration serves the version-controlled catalog. A configured database outage returns HTTP 503 for data routes. Process liveness stays independent. Each request logs its method, path, status and duration.
 
 | Path | Responsibility |
 | --- | --- |
@@ -11,6 +11,14 @@ React fetches liveness, source metadata and spatial summaries over the same orig
 | frontend/tests | Browser acceptance against the actual backend |
 | docs | Setup, evidence, data and methodology |
 | .github/workflows | Dependency installation, checks and container smoke test |
+
+## Account flow
+
+The public city overview links to `/workspace`. FastAPI uses an HTTP-only, SameSite=Strict cookie scoped to `/api/v1`. Opaque tokens expire after 24 hours. PostgreSQL stores their SHA-256 digests. Sign-out revokes the session. Mutating requests require the `X-UrbanTwin-Request: workspace` header. The app serves browser requests through its same-origin proxy and enables Secure cookies in production.
+
+PostgreSQL pgcrypto hashes passwords with salted bcrypt at cost 12. Authentication attempts share persistent ten-minute budgets of eight per normalized email and sixty per connecting client. Clients behind the same proxy share its budget. Every demo receives its own account. Sign-up and demo creation remove expired demo accounts.
+
+Authenticated `GET /api/v1/users/me` and `PUT /api/v1/users/me` read and update the session owner. `GET /api/v1/analytics/history` returns available daily means for the chosen metric, counting back from its latest available UTC day. The graph preserves missing days and reports each daily mean’s accepted hour count.
 
 ## Target data flow
 
