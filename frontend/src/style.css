@@ -2,11 +2,15 @@
   color-scheme: dark;
   font-family: Inter, "Segoe UI", sans-serif;
   color: #e8f1f2;
-  background: #0b1418;
+  background: #0a101c;
   font-synthesis: none;
-  --muted: #aac0c3;
-  --mint: #6be6cf;
-  --line: #2a4046;
+  --muted: #b1c2d1;
+  --mint: #88edd6;
+  --line: #2b3d50;
+}
+body {
+  margin: 0;
+  background: radial-gradient(ellipse 70% 500px at 70% 0, #19263d, transparent);
 }
 * {
   box-sizing: border-box;
@@ -31,11 +35,11 @@ select:focus-visible {
 }
 header {
   border-bottom: 1px solid var(--line);
-  background: #0d181c;
+  background: #0c1422;
 }
 nav,
 main {
-  max-width: 1240px;
+  max-width: 1440px;
   margin: auto;
   padding: 0 5%;
 }
@@ -60,8 +64,10 @@ nav {
 .brand b {
   font-weight: 500;
 }
+.brand {
+  margin-right: auto;
+}
 .nav-link {
-  margin-left: auto;
   color: var(--muted);
   font-size: 14px;
 }
@@ -74,36 +80,42 @@ nav {
   align-items: center;
   font-size: 13px;
 }
-.crumb {
-  color: #95aeb1;
-  font-size: 13px;
-  margin: 26px 0 20px;
-}
-.crumb span {
-  margin: 0 10px;
-  color: #668185;
-}
-.crumb strong {
-  color: #d2dedf;
-  font-weight: 500;
-}
 .hero {
-  border: 1px solid #315156;
-  border-radius: 12px;
-  position: relative;
+  margin-top: 28px;
+  border: 1px solid #3c546a;
+  border-radius: 20px;
   overflow: hidden;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 0.96fr 1.04fr;
   background: radial-gradient(
-    ellipse at 84% 52%,
-    #204447 0%,
-    #122a31 45%,
-    #102026 76%
+    ellipse at 79% 40%,
+    #264454 0,
+    #172a40 37%,
+    #111d30 70%
   );
+  box-shadow: 0 18px 60px #02091144;
 }
 .intro {
-  padding: 45px 0 42px 40px;
-  z-index: 1;
+  align-self: center;
+  padding: clamp(28px, 4vw, 65px);
+}
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+.map-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.map-link:hover,
+.nav-link:hover,
+.metrics a:hover {
+  color: var(--mint);
 }
 .eyebrow,
 figcaption {
@@ -155,40 +167,103 @@ h1 span {
   font-weight: 650;
   font-size: 14px;
 }
-figure {
-  min-width: 0;
-  position: relative;
+.city-stage {
   margin: 0;
-  background-image: radial-gradient(#719d9c55 0.8px, transparent 0.8px);
-  background-size: 15px 15px;
+  min-width: 0;
+  min-height: 290px;
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  padding: 19px 22px 15px;
+  background: radial-gradient(#a4cfe631 0.9px, transparent 1px) 0 0 / 15px 15px;
+  border-left: 1px solid #c5e8ff12;
 }
-canvas {
+.city-stage figcaption {
+  color: #c7dae4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-transform: uppercase;
+}
+.model-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #8eeee0;
+  box-shadow: 0 0 10px #6cedde88;
+}
+.model-viewport {
+  position: relative;
+  min-height: 0;
+}
+.city-stage canvas {
+  display: block;
   width: 100%;
   height: 100%;
+  min-height: 0;
+  min-width: 0;
   position: absolute;
   inset: 0;
+
+  cursor: grab;
+  touch-action: pan-y;
 }
-figcaption {
-  position: absolute;
-  right: 16px;
-  bottom: 13px;
-  color: #aacccb;
-  font-size: 9px;
+.city-stage canvas:active {
+  cursor: grabbing;
+}
+.camera-bar {
+  grid-row: 3;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.camera-bar > span {
+  color: #b3c7d7;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.camera-bar [role="group"] {
+  display: flex;
+  padding: 2px;
+  border-radius: 22px;
+  border: 1px solid #526477;
+  background: #0e1829e0;
+}
+.camera-bar button {
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+}
+.camera-bar button:hover {
+  background: #30455b;
+  color: var(--mint);
 }
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  margin: 16px 0 38px;
-  background: #101d22;
+  gap: 12px;
+  margin: 16px 0 42px;
 }
 .metrics > div {
   padding: 19px 22px;
-  border-right: 1px solid var(--line);
+  background: linear-gradient(115deg, #172839, #121e30);
+  border: 1px solid var(--line);
+  border-radius: 12px;
 }
-.metrics > div:last-child {
-  border: 0;
+.metrics > div:nth-child(2) svg {
+  color: #b7aaff;
+}
+.metrics > div:nth-child(3) svg {
+  color: #fabf84;
+}
+.metrics > div:nth-child(4) svg {
+  color: #8dc2ff;
 }
 .metrics span,
 .provenance {
@@ -243,7 +318,7 @@ figcaption {
   padding: 20px;
   text-align: left;
   border-radius: 9px;
-  background: #11262c;
+  background: linear-gradient(115deg, #17353f, #132331);
 }
 .summary-card[aria-expanded="true"],
 .summary-card:hover {
@@ -261,6 +336,12 @@ figcaption {
   margin: 8px 0;
   font-size: 30px;
   color: var(--mint);
+}
+.summary-card:nth-child(2) {
+  background: linear-gradient(115deg, #282d49, #182538);
+}
+.summary-card:nth-child(2) strong {
+  color: #c0bcff;
 }
 .summary-card small {
   font-size: 16px;
@@ -343,7 +424,7 @@ h2 {
 select,
 button {
   border: 1px solid var(--line);
-  background: #13242a;
+  background: #172739;
   color: #d5e7e7;
   border-radius: 5px;
   padding: 8px;
@@ -360,7 +441,7 @@ select {
 }
 .card {
   border: 1px solid var(--line);
-  background: #101e23;
+  background: #132031;
   border-radius: 9px;
 }
 .card:hover {
@@ -477,6 +558,9 @@ button:disabled {
   .section-head select {
     margin: 0;
   }
+  .metrics {
+    gap: 8px;
+  }
   .metrics strong {
     font-size: 19px;
   }
@@ -485,11 +569,15 @@ button:disabled {
   .hero {
     grid-template-columns: 1fr;
   }
-  .intro {
-    padding: 25px 24px 0;
+  .hero {
+    margin-top: 16px;
   }
-  figure {
-    height: 170px;
+  .intro {
+    padding: 25px 24px 12px;
+  }
+  .city-stage {
+    min-height: 245px;
+    border-left: 0;
   }
   .sub {
     margin: 10px 0 16px;
@@ -513,5 +601,122 @@ button:disabled {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+#registry,
+#pipeline,
+#street-map {
+  scroll-margin-top: 18px;
+}
+#registry {
+  margin-bottom: 36px;
+}
+.profile {
+  margin: 20px 0;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  padding: 16px;
+  background: #132336;
+}
+.profile h4 {
+  margin: 0;
+}
+.profile header {
+  background: none;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+}
+.profile output {
+  color: var(--mint);
+  font: 600 13px monospace;
+}
+.hour-plot {
+  position: relative;
+  height: 96px;
+  margin: 18px 0 8px;
+  background: repeating-linear-gradient(
+    to top,
+    #7392a33d 0 1px,
+    transparent 1px 25%
+  );
+}
+.hour-plot > span {
+  position: absolute;
+  width: 3.2%;
+  border-radius: 2px;
+  background: #679aac;
+  pointer-events: none;
+}
+.hour-plot > .current-hour {
+  background: #88edd6;
+  box-shadow: 0 0 8px #64c5ae55;
+}
+.hour-plot input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  margin: 0;
+  cursor: ew-resize;
+}
+.hour-plot:focus-within {
+  outline: 2px solid var(--mint);
+  outline-offset: 3px;
+}
+.profile-axis {
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  font: 12px monospace;
+}
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .intro > *,
+  .city-stage,
+  .metrics > div,
+  .lineage,
+  .card[open] .details {
+    animation: enter 0.55s ease-out both;
+  }
+  .intro h1,
+  .metrics > div:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  .intro .lead,
+  .metrics > div:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  .intro .sub,
+  .metrics > div:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  .intro .hero-actions {
+    animation-delay: 0.22s;
+  }
+  .primary,
+  .summary-card,
+  .card,
+  .camera-bar button {
+    transition:
+      background-color 0.18s,
+      border-color 0.18s,
+      transform 0.18s;
+  }
+  .primary:hover,
+  .summary-card:hover {
+    transform: translateY(-2px);
   }
 }

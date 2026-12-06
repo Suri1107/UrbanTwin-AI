@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import {
   Activity,
   ArrowDown,
+  Map,
   ArrowUpRight,
   Box,
   ChevronDown,
@@ -146,6 +147,11 @@ function App() {
           <a className="brand" href="#overview">
             <Box size={28} /> UrbanTwin <b>AI</b>
           </a>
+          {snapshot?.health.spatial_database_configured && (
+            <a className="nav-link" href="#pipeline">
+              Pipeline
+            </a>
+          )}
           <a className="nav-link" href="#registry">
             Source registry
           </a>
@@ -155,30 +161,29 @@ function App() {
         </nav>
       </header>
       <main id="overview">
-        <div className="crumb">
-          Workspace <span>/</span> <strong>City overview</strong>
-        </div>
         <section className="hero">
           <div className="intro">
             <div className="eyebrow">
-              <span /> CITY WORKSPACE
+              <span /> BENGALURU CITY WORKSPACE
             </div>
             <h1>
               Bengaluru<span>.</span>
             </h1>
             <p className="lead">Urban digital twin</p>
             <p className="sub">
-              Explore the geographic and environmental sources behind the city
-              model.
+              Explore Bengaluru’s streets and trace its daily weather and
+              air-quality figures back to their hourly records.
             </p>
-            <a className="primary" href="#registry">
-              Explore sources <ArrowDown size={16} />
-            </a>
+            <div className="hero-actions">
+              <a className="primary" href="#registry">
+                Explore sources <ArrowDown size={16} />
+              </a>
+              <a className="map-link" href="#street-map">
+                <Map size={16} /> Street map
+              </a>
+            </div>
           </div>
-          <figure>
-            <CityStudy />
-            <figcaption>CONCEPT GEOMETRY</figcaption>
-          </figure>
+          <CityStudy />
         </section>
         <div className="metrics" aria-live="polite">
           <div>
@@ -189,7 +194,7 @@ function App() {
           </div>
           <div>
             <span>
-              <Layers3 size={15} /> Registered sources
+              <Layers3 size={15} /> <a href="#registry">Registered sources</a>
             </span>
             <strong>
               {snapshot ? sources.length.toString().padStart(2, "0") : "—"}

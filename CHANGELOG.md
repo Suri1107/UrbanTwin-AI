@@ -1,5 +1,10 @@
 # Changelog
 
+## Dashboard update · 2026-12-06
+
+- Added a rotating concept city with drag, pause and keyboard controls. The dashboard respects reduced-motion preferences and suspends rotation while the model is offscreen.
+- Added an interactive hourly profile to the temperature and PM2.5 drill-downs and a direct street-map link from the overview.
+
 ## 0.3.0 · Traceable environmental data · 2026-12-06
 
 - Added live and offline ingestion for hourly temperature and PM2.5, exact Bronze snapshots, normalized Silver rows and SQL Gold summaries.

@@ -1,102 +1,278 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  MoveHorizontal,
+  Pause,
+  Play,
+} from "lucide-react";
 
-// Architectural illustration in an isometric projection. No measured geometry.
+type Point = [number, number];
+const motionQuery = "(prefers-reduced-motion: reduce)";
+const blocks = Array.from({ length: 15 * 13 }, (_, index) => {
+  const x = (index % 15) - 7;
+  const y = Math.floor(index / 15) - 6;
+  const seed = Math.abs(Math.sin(x * 72.1 + y * 17.2));
+  const center = Math.max(0, 1 - Math.hypot((x + 1) / 6, y / 5));
+  return {
+    x,
+    y,
+    size: 0.46 + seed * 0.32,
+    height: 4 + seed * 16 + center ** 2 * seed * 114,
+  };
+}).filter(({ x, y }) => x !== 2 && y !== 1 && (x - y) % 9 !== 0);
+
+// Concept geometry. Rotation changes both the projection and the drawing order.
+function drawCity(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  ratio: number,
+  angle: number,
+) {
+  const scale = Math.min(width / 498, height / 285);
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  ctx.translate(width / 2, height * 0.55);
+  ctx.scale(scale, scale);
+  const c = Math.cos(angle),
+    s = Math.sin(angle);
+  const project = (x: number, y: number, z = 0): Point => [
+    (x * c - y * s) * 21,
+    (x * s + y * c) * 8.4 - z,
+  ];
+  const face = (points: Point[], fill: string, stroke: string) => {
+    ctx.beginPath();
+    ctx.moveTo(...points[0]);
+    for (const p of points.slice(1)) ctx.lineTo(...p);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.strokeStyle = stroke;
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
+  };
+  const line = (a: Point, b: Point, color: string) => {
+    ctx.beginPath();
+    ctx.moveTo(...a);
+    ctx.lineTo(...b);
+    ctx.strokeStyle = color;
+    ctx.stroke();
+  };
+  for (const radius of [221, 235]) {
+    ctx.beginPath();
+    ctx.ellipse(0, 11, radius, radius * 0.4, 0, 0, 2 * Math.PI);
+    ctx.strokeStyle = "#519bba55";
+    ctx.stroke();
+  }
+  for (let i = 0; i < 60; i++) {
+    const a = (i * Math.PI) / 30;
+    const r = i % 5 === 0 ? 227 : 232;
+    line(
+      [r * Math.cos(a), 11 + r * 0.4 * Math.sin(a)],
+      [235 * Math.cos(a), 11 + 94 * Math.sin(a)],
+      "#6ca8bf80",
+    );
+  }
+  const plane = (z: number) =>
+    [
+      [-7.5, -6.5],
+      [7.9, -6.5],
+      [7.9, 6.9],
+      [-7.5, 6.9],
+    ].map(([x, y]) => project(x, y, z));
+  for (const z of [-8, -4, 0])
+    face(plane(z), "#122940", z === 0 ? "#9edbdc" : "#478494");
+  for (let x = -7; x <= 7; x++)
+    line(
+      project(x - 0.12, -6.5),
+      project(x - 0.12, 6.9),
+      x === 2 ? "#f0bd7f" : "#467587",
+    );
+  for (let y = -6; y <= 6; y++)
+    line(
+      project(-7.5, y - 0.12),
+      project(7.9, y - 0.12),
+      y === 1 ? "#f0bd7f" : "#467587",
+    );
+  const depth = (b: (typeof blocks)[number]) =>
+    (b.x + b.size / 2) * s + (b.y + b.size / 2) * c;
+  const ordered = [...blocks].sort((a, b) => depth(a) - depth(b));
+  for (const { x, y, size, height: h } of ordered) {
+    const xx = x + size,
+      yy = y + size;
+    const frontX = s >= 0 ? xx : x,
+      frontY = c >= 0 ? yy : y;
+    const tower = h > 31;
+    const outline = tower ? "#7eaccc" : "#598399";
+    face(
+      [
+        project(frontX, y),
+        project(frontX, yy),
+        project(frontX, yy, h),
+        project(frontX, y, h),
+      ],
+      tower ? "#315379" : "#30465d",
+      outline,
+    );
+    face(
+      [
+        project(x, frontY),
+        project(xx, frontY),
+        project(xx, frontY, h),
+        project(x, frontY, h),
+      ],
+      tower ? "#447e8f" : "#416a75",
+      outline,
+    );
+    for (let z = 5; tower && z < h - 2; z += 6) {
+      line(
+        project(x + 0.04, frontY, z),
+        project(xx - 0.04, frontY, z),
+        "#9de8db",
+      );
+      line(
+        project(frontX, y + 0.04, z),
+        project(frontX, yy - 0.04, z),
+        "#87afe0",
+      );
+    }
+    face(
+      [
+        project(x, y, h),
+        project(xx, y, h),
+        project(xx, yy, h),
+        project(x, yy, h),
+      ],
+      tower ? "#b3f6e4" : "#84aeb4",
+      "#c4e7e7",
+    );
+  }
+}
+
 export function CityStudy() {
-  const ref = useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const angle = useRef(0.72);
+  const render = useRef<() => void>(() => {});
+  const drag = useRef<number | null>(null);
+  const [playing, setPlaying] = useState(
+    () => !window.matchMedia(motionQuery).matches,
+  );
   useEffect(() => {
-    const canvas = ref.current;
-    if (!canvas) return;
-    const draw = () => {
-      const ctx = canvas.getContext("2d");
-      if (!ctx) return;
-      const { width, height } = canvas.getBoundingClientRect();
-      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+    const media = window.matchMedia(motionQuery);
+    const change = () => setPlaying(!media.matches);
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    if (!canvas || !ctx) return;
+    let frame = 0,
+      previous = 0,
+      visible = false;
+    let width = 0,
+      height = 0,
+      ratio = 1;
+    const paint = () => drawCity(ctx, width, height, ratio, angle.current);
+    render.current = paint;
+    const resize = () => {
+      ({ width, height } = canvas.getBoundingClientRect());
+      ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
-      const scale = width / 570;
-      ctx.setTransform(
-        scale * ratio,
-        0,
-        0,
-        scale * ratio,
-        width * ratio * 0.53,
-        height * ratio * 0.54,
-      );
-      const point = (x: number, y: number, z = 0) => [
-        (x - y) * 17,
-        (x + y) * 8 - z,
-      ];
-      const face = (vertices: number[][], fill: string, line = "#448e91") => {
-        ctx.beginPath();
-        vertices.forEach(([x, y], i) =>
-          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y),
-        );
-        ctx.closePath();
-        ctx.fillStyle = fill;
-        ctx.fill();
-        ctx.strokeStyle = line;
-        ctx.lineWidth = 0.65;
-        ctx.stroke();
-      };
-      face([point(-8, -7), point(8, -7), point(8, 7), point(-8, 7)], "#14353a");
-      for (let x = -8; x < 8; x++) {
-        for (let y = -7; y < 7; y++) {
-          if (x === 0 || y === 1 || (x + y) % 11 === 0) continue;
-          const n = Math.abs(Math.sin(x * 72.1 + y * 17.2));
-          const h =
-            3 +
-            n * 15 +
-            (1 - Math.min(1, Math.hypot(x / 6, y / 5))) ** 3 * n * 95;
-          const a = x + 0.13,
-            b = y + 0.13,
-            extent = 0.53 + n * 0.24;
-          const roof = [
-            point(a, b, h),
-            point(a + extent, b, h),
-            point(a + extent, b + extent, h),
-            point(a, b + extent, h),
-          ];
-          face(
-            [
-              roof[1],
-              roof[2],
-              point(a + extent, b + extent),
-              point(a + extent, b),
-            ],
-            "#17484e",
-          );
-          face(
-            [
-              roof[2],
-              roof[3],
-              point(a, b + extent),
-              point(a + extent, b + extent),
-            ],
-            "#225f64",
-          );
-          face(roof, h > 27 ? "#64b7b4" : "#397c7e");
-          for (let floor = 5; floor < h - 2; floor += 5) {
-            const [sx, sy] = point(a + 0.08, b + extent, floor);
-            const [ex, ey] = point(a + extent - 0.08, b + extent, floor);
-            ctx.beginPath();
-            ctx.moveTo(sx, sy);
-            ctx.lineTo(ex, ey);
-            ctx.strokeStyle = "#6da8a5";
-            ctx.stroke();
-          }
-        }
-      }
+      paint();
     };
-    const observer = new ResizeObserver(draw);
-    observer.observe(canvas);
-    draw();
-    return () => observer.disconnect();
-  }, []);
+    const tick = (time: number) => {
+      if (!previous) previous = time;
+      const elapsed = time - previous;
+      if (elapsed >= 1000 / 24) {
+        angle.current += Math.min(elapsed, 100) * 0.00016;
+        previous = time;
+        paint();
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      previous = 0;
+      if (playing && visible && !document.hidden)
+        frame = requestAnimationFrame(tick);
+    };
+    const intersection = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      sync();
+    });
+    const size = new ResizeObserver(resize);
+    intersection.observe(canvas);
+    size.observe(canvas);
+    document.addEventListener("visibilitychange", sync);
+    resize();
+    return () => {
+      cancelAnimationFrame(frame);
+      intersection.disconnect();
+      size.disconnect();
+      document.removeEventListener("visibilitychange", sync);
+    };
+  }, [playing]);
+  const turn = (delta: number) => {
+    setPlaying(false);
+    angle.current += delta;
+    render.current();
+  };
   return (
-    <canvas
-      ref={ref}
-      aria-label="Illustrative isometric city blocks"
-      role="img"
-    />
+    <figure className="city-stage">
+      <figcaption>
+        <span className="model-dot" />
+        Concept model
+      </figcaption>
+      <div className="model-viewport">
+        <canvas
+          ref={canvasRef}
+          role="img"
+          aria-label="Rotatable architectural illustration of city blocks"
+          onPointerDown={(e) => {
+            if (!e.isPrimary || e.button !== 0) return;
+            e.currentTarget.setPointerCapture(e.pointerId);
+            drag.current = e.clientX;
+            setPlaying(false);
+          }}
+          onPointerMove={(e) => {
+            if (drag.current === null || !e.isPrimary) return;
+            turn((e.clientX - drag.current) * 0.009);
+            drag.current = e.clientX;
+          }}
+          onLostPointerCapture={(e) => {
+            if (e.isPrimary) drag.current = null;
+          }}
+        />
+      </div>
+      <div className="camera-bar">
+        <span>
+          <MoveHorizontal size={15} />
+          Drag to rotate
+        </span>
+        <div role="group" aria-label="Model controls">
+          <button
+            aria-label="Turn model left"
+            onClick={() => turn(-Math.PI / 12)}
+          >
+            <ChevronLeft size={17} />
+          </button>
+          <button
+            aria-label={playing ? "Pause rotation" : "Resume rotation"}
+            onClick={() => setPlaying(!playing)}
+          >
+            {playing ? <Pause size={15} /> : <Play size={15} />}
+          </button>
+          <button
+            aria-label="Turn model right"
+            onClick={() => turn(Math.PI / 12)}
+          >
+            <ChevronRight size={17} />
+          </button>
+        </div>
+      </div>
+    </figure>
   );
 }

@@ -20,6 +20,10 @@ On 6 December 2026 the workspace gained an interactive OpenStreetMap street map 
 
 Milestone 4 adds authentication and protected user analytics.
 
+## Dashboard interaction checks
+
+Seven browser tests passed locally in Edge against the database-backed API. They cover automatic rotation, pause, manual turning, pointer drag, reduced-motion startup, navigation at 375 px, and keyboard exploration of the hourly values behind a daily mean. The desktop and phone layouts were also visually inspected.
+
 ## Milestone 3 evidence
 
 - Archived the original December 4 Open-Meteo temperature and CAMS PM2.5 responses alongside their request metadata and hashes. The local December 5 fetch brought the total to 96 accepted hourly values and four daily means.

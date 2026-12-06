@@ -2,7 +2,7 @@
 
 **UrbanTwin AI** is an educational geospatial digital twin for Bengaluru, India, developed by Suraj K. Its workspace exposes source provenance and PostGIS road-network summaries for two synthetic study cells.
 
-![Bengaluru workspace showing the API connection and source registry](docs/images/workspace.png)
+![Bengaluru dashboard with its rotatable city model and pipeline figures](docs/images/workspace.png)
 
 ## Try the foundation
 
@@ -13,13 +13,13 @@ python scripts/configure_database.py
 docker compose up --build -d --wait
 ```
 
-Open [the workspace](http://127.0.0.1:5173), expand a source, and inspect its provenance, licence and planned refresh interval. The footer shows the timestamp of the last API check in Bengaluru time. Explore [Swagger UI](http://127.0.0.1:5173/api/docs) or [the OpenAPI contract](http://127.0.0.1:5173/api/openapi.json). Stop with `docker compose down`.
+Open [the workspace](http://127.0.0.1:5173). Drag the city model or use its pause and turn controls. Reduced-motion settings start the model paused. Select **Street map** to explore Bengaluru or **Explore sources** to inspect a provider’s licence and refresh interval. The footer shows the timestamp of the last API check in Bengaluru time. Explore [Swagger UI](http://127.0.0.1:5173/api/docs) or [the OpenAPI contract](http://127.0.0.1:5173/api/openapi.json). Stop with `docker compose down`.
 
 Windows and Linux/macOS native startup, dependency installation and test commands are in the [setup guide](docs/SETUP.md).
 
 ## Trace a number
 
-Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 2026 and click **Mean temperature**. The displayed 22.84 °C comes from 24 hourly model values. Inspect the sum, expand the hourly rows and download the original JSON to reproduce the result. Compose loads that day from two small archived provider responses. [Pipeline commands, checks and source credits](docs/PIPELINE.md)
+Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 2026 and click **Mean temperature**. The displayed 22.84 °C comes from 24 hourly model values. Move across the hourly chart or focus it and use the arrow keys to read each value. Inspect the sum, expand the hourly rows and download the original JSON to reproduce the result. Compose loads that day from two small archived provider responses. [Pipeline commands, checks and source credits](docs/PIPELINE.md)
 
 ## What runs today
 
@@ -33,7 +33,7 @@ Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 20
 | Spatial persistence | PostgreSQL 17, PostGIS 3.7, Alembic, pooled connections and a read-only API login |
 | Study network | Two synthetic zones, four nodes and four directed road segments. The zone view clips roads and measures lengths in metres. |
 | Ingestion | PostgreSQL Bronze downloads, validated Silver observations, daily Gold views, quarantine and execution history |
-| Verification | 25 Pytest checks and five browser tests passed locally, including concurrent replay and tracing a displayed mean to its original bytes. |
+| Verification | 25 Pytest checks and seven browser tests passed locally, including concurrent replay and tracing a displayed mean to its original bytes. |
 
 The city illustration and study network use synthetic geometry. The environmental pipeline uses real provider downloads containing modelled fields for one Bengaluru reference point.
 

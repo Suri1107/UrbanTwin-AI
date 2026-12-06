@@ -138,6 +138,76 @@ function RunAudit({ id }: { id: number }) {
   );
 }
 
+function HourlyProfile({ hours, unit }: { hours: Hour[]; unit: string }) {
+  const byHour = new Map(
+    hours.map((row) => [new Date(row.observed_at).getUTCHours(), row.value]),
+  );
+  const [hour, setHour] = useState(() => Math.min(...byHour.keys()));
+  const values = hours.map((row) => row.value);
+  const low = Math.min(0, ...values),
+    high = Math.max(0, ...values);
+  const span = high - low || 1;
+  const time = String(hour).padStart(2, "0") + ":00 UTC";
+  const reading = byHour.get(hour);
+  const label =
+    time +
+    " · " +
+    (reading === undefined
+      ? "No accepted record"
+      : format(reading) + " " + unit);
+  return (
+    <div className="profile">
+      <header>
+        <h4>Hourly profile</h4>
+        <output htmlFor="profile-hour">{label}</output>
+      </header>
+      <div className="hour-plot">
+        {[...byHour].map(([h, v]) => (
+          <span
+            key={h}
+            aria-hidden="true"
+            className={h === hour ? "current-hour" : undefined}
+            style={{
+              left: ((h + 0.12) / 24) * 100 + "%",
+              bottom: ((Math.min(v, 0) - low) / span) * 100 + "%",
+              height: "max(2px, " + (Math.abs(v) / span) * 100 + "%)",
+            }}
+          />
+        ))}
+        <input
+          id="profile-hour"
+          type="range"
+          min="0"
+          max="23"
+          value={hour}
+          aria-label="Explore hourly values"
+          aria-valuetext={label}
+          onChange={(e) => setHour(Number(e.target.value))}
+          onPointerMove={(e) => {
+            if (e.pointerType === "mouse" && !e.buttons) {
+              const box = e.currentTarget.getBoundingClientRect();
+              setHour(
+                Math.max(
+                  0,
+                  Math.min(
+                    23,
+                    Math.floor((24 * (e.clientX - box.left)) / box.width),
+                  ),
+                ),
+              );
+            }
+          }}
+        />
+      </div>
+      <div className="profile-axis" aria-hidden="true">
+        <span>00:00</span>
+        <span>12:00</span>
+        <span>23:00 UTC</span>
+      </div>
+    </div>
+  );
+}
+
 function Lineage({ summary: s }: { summary: Summary }) {
   const params = new URLSearchParams({
     day: s.day,
@@ -153,6 +223,8 @@ function Lineage({ summary: s }: { summary: Summary }) {
           : "Loading source records…"}
       </p>
     );
+  if (!hours.length)
+    return <p>No accepted hourly records for this selection.</p>;
   const inputs = [...new Map(hours.map((h) => [h.run_id, h])).values()];
   const sum = hours.reduce((total, h) => total + h.value, 0);
   return (
@@ -166,6 +238,7 @@ function Lineage({ summary: s }: { summary: Summary }) {
         {s.day} UTC · {s.zone_name} · {s.provenance} ·{" "}
         {sourceNames[s.source_id]}
       </p>
+      <HourlyProfile hours={hours} unit={s.unit} />
       {inputs.map((h) => (
         <div key={h.run_id} className="raw-input">
           <h4>Bronze download {h.download_id}</h4>
