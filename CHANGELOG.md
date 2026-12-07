@@ -1,5 +1,9 @@
 # Changelog
 
+## Citywide Bengaluru coverage · 2026-12-07
+
+- Added a local citywide tile archive and neighbourhood-scale 3D map, a city reset, feature inspection and on-demand neighbourhood weather. The study maps remain available under Map coverage.
+
 ## Bengaluru geospatial twin · 2026-12-07
 
 - Added a replayable OpenStreetMap import, archived extract hashes and a GeoJSON endpoint for roads, buildings and study zones.

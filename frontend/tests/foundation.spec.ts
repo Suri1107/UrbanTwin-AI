@@ -106,11 +106,11 @@ test("overview displays the backend snapshot", async ({ page }) => {
   const map = page.getByRole("region", { name: "Bengaluru street map" });
   await expect(map.locator("iframe")).toHaveAttribute(
     "src",
-    /export\/embed\.html\?bbox=77\.570,12\.963,77\.620,12\.987&layer=mapnik$/,
+    /export\/embed\.html\?bbox=77\.34,12\.73,77\.90,13\.24&layer=mapnik$/,
   );
   await expect(
     map.getByRole("link", { name: "Open larger map" }),
-  ).toHaveAttribute("href", /#map=14\/12\.975\/77\.595$/);
+  ).toHaveAttribute("href", /#map=10\/12\.986\/77\.620$/);
   if (process.env.URBANTWIN_SPATIAL_TESTS === "1") {
     const network = page.getByRole("region", { name: "Study network" });
     await expect(network.getByText("synthetic geometry")).toHaveCount(2);

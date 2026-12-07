@@ -20,6 +20,8 @@ Milestone 7 adds seeded road-level traffic demand and speed, historical filters 
 
 ## Milestone 6 evidence
 
+- Expanded the default map to Bengaluru and its outskirts. Imported 949 vector tiles from the 22 November 2026 OpenFreeMap edition. Confirmed city-scale roads, a selectable extruded building in Whitefield, navigation to Kengeri and a 375 px mobile layout. The weather API returned a timestamped Bengaluru temperature without credentials.
+
 - The 7 December extract contains 1,169 OSM highway ways and 710 building footprints within two study cells. Its SHA-256 is `e5980c5ab75fdfd92aa0da80143b823f9f9db23137f23b3f383f3a0ef3c5a90c`. The operator can replay the original, and the twin runs offline after import.
 - Browser inspection verified the State Central Library’s 10 m tagged height, selected building outline and 3D walls. The map supports pan, rotation, tilt, zoom, keyboard navigation, a flat view and layer controls. Both temperature and PM2.5 link back to the daily pipeline evidence.
 - PostGIS integration tests cover the fresh-install study fixture, clipped lengths and areas, source versions, heights, replay and failed imports. Browser tests exercise mobile study filtering and selecting a building by clicking its roof.

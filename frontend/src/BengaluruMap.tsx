@@ -1,0 +1,259 @@
+import { useEffect, useRef, useState } from "react";
+import { Map as VectorMap, NavigationControl, ScaleControl } from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import { NeighbourhoodWeather } from "./NeighbourhoodWeather";
+import {
+  cityBounds,
+  cityMapStyle,
+  neighbourhoods,
+  type TileSource,
+} from "./cityMapStyle";
+
+function overview(map: VectorMap) {
+  map.fitBounds(cityBounds, { padding: 22, pitch: 0, bearing: 0, duration: 0 });
+}
+
+export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
+  const host = useRef<HTMLDivElement>(null);
+  const map = useRef<VectorMap | null>(null);
+  const [attempt, retry] = useState(0),
+    [area, setArea] = useState(""),
+    [pitched, setPitched] = useState(false);
+  const [status, setStatus] = useState("Loading city map…"),
+    [problem, setProblem] = useState(""),
+    [edition, setEdition] = useState("");
+  const [selection, select] = useState<{
+    name: string;
+    kind: string;
+    detail: string;
+  } | null>(null);
+  useEffect(() => {
+    if (!host.current) return;
+    const controller = new AbortController();
+    let instance: VectorMap | undefined, resize: ResizeObserver | undefined;
+    async function start() {
+      try {
+        const res = await fetch("/api/v1/city/tiles/source", {
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error("Could not load the city map source.");
+        const source: TileSource = await res.json();
+        if (controller.signal.aborted) return;
+        setEdition(
+          source.mode === "local"
+            ? "Local map · " +
+                source
+                  .revision!.slice(0, 8)
+                  .replace(/^(....)(..)(..)$/, "$1-$2-$3")
+            : "Online map · OpenFreeMap",
+        );
+        const m = new VectorMap({
+          container: host.current!,
+          style: cityMapStyle(source),
+          bounds: cityBounds,
+          fitBoundsOptions: { padding: 22 },
+          minZoom: 7,
+          maxZoom: 19,
+          maxPitch: 70,
+          renderWorldCopies: false,
+          attributionControl: false,
+          maxBounds: [77.03, 12.48, 78.2, 13.52],
+          canvasContextAttributes: { antialias: true },
+        });
+        instance = m;
+        map.current = m;
+        resize = new ResizeObserver(() => m.resize());
+        resize.observe(host.current!);
+        m.addControl(
+          new NavigationControl({ visualizePitch: true }),
+          "top-right",
+        );
+        m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
+        m.on("error", () => {
+          setProblem("Some map detail could not load. Retry to reconnect.");
+          setStatus("");
+        });
+        m.on("idle", () => {
+          setStatus("");
+          if (m.queryRenderedFeatures({ layers: ["roads"] }).length)
+            setProblem("");
+        });
+        m.on("pitchend", () => setPitched(m.getPitch() > 1));
+        m.on("dragstart", () => setArea(""));
+        m.on("click", (e) => {
+          const hits = m.queryRenderedFeatures(
+            [
+              [e.point.x - 3, e.point.y - 3],
+              [e.point.x + 3, e.point.y + 3],
+            ],
+            {
+              layers: [
+                "buildings-3d",
+                "footprints",
+                "road-names",
+                "roads",
+                "place-names",
+              ],
+            },
+          );
+          const feature =
+            hits.find((f) => f.sourceLayer === "building") ||
+            hits.find((f) => f.sourceLayer === "transportation_name") ||
+            hits[0];
+          if (!feature) {
+            select(null);
+            return;
+          }
+          const p = feature.properties,
+            building = feature.sourceLayer === "building";
+          const name =
+            p["name:en"] ||
+            p.name ||
+            p["name:latin"] ||
+            (building
+              ? "Building footprint"
+              : p.class?.replaceAll("_", " ") || "Map feature");
+          const height = Number(p.render_height);
+          select({
+            name,
+            kind: building
+              ? "Building"
+              : feature.sourceLayer === "place"
+                ? "Place"
+                : "Road or path",
+            detail:
+              building && height > 0
+                ? "Map display height " +
+                  height +
+                  " m · estimated cartographic height"
+                : e.lngLat.lat.toFixed(5) +
+                  "° N, " +
+                  e.lngLat.lng.toFixed(5) +
+                  "° E",
+          });
+        });
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setStatus("");
+          setProblem(
+            err instanceof Error && err.message.includes("source")
+              ? err.message
+              : "The city map could not start. Check that your browser supports WebGL.",
+          );
+        }
+      }
+    }
+    void start();
+    return () => {
+      controller.abort();
+      resize?.disconnect();
+      instance?.remove();
+      map.current = null;
+    };
+  }, [attempt]);
+  function navigate(value: string) {
+    setArea(value);
+    select(null);
+    const m = map.current;
+    if (!m) return;
+    if (value)
+      m.jumpTo({
+        center: neighbourhoods[value],
+        zoom: 16,
+        pitch: 52,
+        bearing: -12,
+      });
+    else overview(m);
+  }
+  return (
+    <section className="geo-twin citywide" aria-label="Citywide Bengaluru map">
+      <div className="geo-title">
+        <div>
+          <h2>Bengaluru</h2>
+          <p className="geo-counts">{edition || "City map"}</p>
+        </div>
+        <div role="group" aria-label="City perspective">
+          <button
+            aria-pressed={!pitched}
+            onClick={() => map.current?.jumpTo({ pitch: 0, bearing: 0 })}
+          >
+            2D
+          </button>
+          <button
+            aria-pressed={pitched}
+            onClick={() => map.current?.jumpTo({ pitch: 52 })}
+          >
+            3D
+          </button>
+        </div>
+      </div>
+      <div className="city-destinations">
+        <label>
+          Go to neighbourhood{" "}
+          <select value={area} onChange={(e) => navigate(e.target.value)}>
+            <option value="">All Bengaluru</option>
+            {Object.keys(neighbourhoods)
+              .sort()
+              .map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+          </select>
+        </label>
+        <button onClick={() => navigate("")}>Fit entire city</button>
+      </div>
+      <div className="city-stage">
+        <div
+          ref={host}
+          className="city-canvas"
+          aria-label="Pan and zoom the Bengaluru map"
+        />
+        {status && (
+          <div className="city-notice" role="status">
+            {status}
+          </div>
+        )}
+        {problem && (
+          <div className="city-notice" role="alert">
+            {problem}{" "}
+            <button
+              onClick={() => {
+                setProblem("");
+                setStatus("Loading city map…");
+                select(null);
+                setArea("");
+                setPitched(false);
+                retry((n) => n + 1);
+              }}
+            >
+              Retry
+            </button>{" "}
+            <button onClick={openStudy}>Open study map</button>
+          </div>
+        )}
+      </div>
+      <div className="city-inspector" aria-live="polite">
+        {selection ? (
+          <>
+            <strong>{selection.name}</strong>
+            <span>
+              {selection.kind} · {selection.detail}
+            </span>
+          </>
+        ) : (
+          <span>
+            Zoom into a neighbourhood, then select a road or building to inspect
+            it.
+          </span>
+        )}
+      </div>
+      <NeighbourhoodWeather key={area} area={area || "City centre"} />
+      <p className="geo-credit">
+        <a href="https://openfreemap.org/">OpenFreeMap</a> ·{" "}
+        <a href="https://openmaptiles.org/">OpenMapTiles</a> ·{" "}
+        <a href="https://www.openstreetmap.org/copyright">
+          © OpenStreetMap contributors · ODbL
+        </a>
+      </p>
+    </section>
+  );
+}

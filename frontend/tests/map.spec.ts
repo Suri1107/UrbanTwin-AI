@@ -10,6 +10,7 @@ test("inspect and filter study geometry, change perspective and reset the map on
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/workspace?view=map");
   await page.getByRole("button", { name: "Try a demo" }).click();
+  await page.getByRole("combobox", { name: "Map coverage" }).selectOption("");
   const twin = page.getByRole("region", {
     name: "Interactive geospatial twin",
   });
@@ -18,7 +19,9 @@ test("inspect and filter study geometry, change perspective and reset the map on
     exact: true,
   });
   await expect(selection).toBeVisible({ timeout: 15000 });
-  await page.getByLabel("Study extent").selectOption("demo-west");
+  await page
+    .getByRole("combobox", { name: "Map coverage" })
+    .selectOption("demo-west");
   await expect(selection.locator('option[value="demo-east"]')).toHaveCount(0);
   await selection.selectOption("demo-west");
   await expect(
@@ -95,6 +98,7 @@ test("a tagged building rises in 3D and returns to its footprint in 2D", async (
   });
   await page.goto("/workspace?view=map");
   await page.getByRole("button", { name: "Try a demo" }).click();
+  await page.getByRole("combobox", { name: "Map coverage" }).selectOption("");
   const twin = page.getByRole("region", {
     name: "Interactive geospatial twin",
   });

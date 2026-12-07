@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
@@ -20,6 +20,7 @@ import { CityStudy } from "./CityStudy";
 import { SeriesChart } from "./SeriesChart";
 
 type Metric = "temperature" | "pm25";
+const BengaluruMap = lazy(() => import("./BengaluruMap"));
 type Settings = { metric: Metric; days: number };
 type Profile = { display_name: string; settings: Settings; demo: boolean };
 type Reading = { day: string; mean_value: number; hours: number };
@@ -287,13 +288,14 @@ function TwinLayer({ zone, onExit }: { zone: string; onExit: () => void }) {
 }
 
 function CityMapView({ onExit }: { onExit: () => void }) {
-  const [zone, setZone] = useState("");
+  const [zone, setZone] = useState("city");
   const { data, error, retry } = usePanelData<Zone[]>("zones", onExit);
   return (
     <>
       <label className="scope-control">
-        Study extent
+        Map coverage
         <select value={zone} onChange={(e) => setZone(e.target.value)}>
+          <option value="city">Entire Bengaluru</option>
           <option value="">Both study cells</option>
           {data?.map((z) => (
             <option key={z.id} value={z.id}>
@@ -302,7 +304,13 @@ function CityMapView({ onExit }: { onExit: () => void }) {
           ))}
         </select>
       </label>
-      <TwinLayer key={zone} zone={zone} onExit={onExit} />
+      {zone === "city" ? (
+        <Suspense fallback={<LoadingPanel label="Loading city map…" />}>
+          <BengaluruMap openStudy={() => setZone("")} />
+        </Suspense>
+      ) : (
+        <TwinLayer key={zone} zone={zone} onExit={onExit} />
+      )}
       {error ? (
         <LoadError error={error} retry={retry} />
       ) : data ? (

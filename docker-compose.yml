@@ -28,11 +28,14 @@ services:
     command: ["sh", "-ec", "python -m alembic upgrade head && python -m app.seed && python -m app.pipeline demo"]
   api:
     build: ./backend
+    volumes:
+      - ./data/city-map:/srv/city-map:ro
     depends_on:
       migrate:
         condition: service_completed_successfully
     environment:
       URBANTWIN_ENV: ${URBANTWIN_ENV:-development}
+      URBANTWIN_CITY_MAP_DIR: /srv/city-map
       PGHOST: db
       PGDATABASE: urbantwin
       PGUSER: urbantwin_reader

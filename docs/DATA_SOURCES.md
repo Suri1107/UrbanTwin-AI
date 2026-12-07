@@ -12,6 +12,14 @@ The [catalog](../backend/app/catalog.json) seeds the registry. The [pipeline](PI
 
 ### Bengaluru map extract
 
+#### Citywide vector map
+
+The citywide view uses versioned OpenFreeMap vector tiles from OpenMapTiles and OpenStreetMap contributors. Its rectangular metro extent runs from 77.34° to 77.90° E and 12.73° to 13.24° N. This includes the urban area and outskirts. The local importer stores tile zooms 7–14, and the renderer magnifies the detailed tiles at street scale. Tile building heights are cartographic display values, which may include provider defaults. For individual source tags use the separate study map. [OpenFreeMap](https://openfreemap.org/) · [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
+
+The neighbourhood weather button requests current modelled 2 m temperature from Open-Meteo at the selected preset’s coordinates and displays the provider timestamp in India Standard Time. The educational project uses the key-free endpoint. Live lookups require internet access. The audited historical pipeline continues to cover its West study point. [Weather documentation](https://open-meteo.com/en/docs) · [Free and commercial access](https://open-meteo.com/en/pricing)
+
+#### Study cells
+
 The operator imports [OSM map data for the two study cells](https://api.openstreetmap.org/api/0.6/map.json?bbox=77.58,12.97,77.60,12.98). Coordinates are west 77.58°, south 12.97°, east 77.60°, north 12.98°. PostGIS archives the original bytes and SHA-256 in `citymap.extract` and clips geometries to the extent. Each feature retains the way ID, version, edit time and extract hash. The GeoJSON includes source credit. Map data © OpenStreetMap contributors, available under the [Open Database Licence](https://www.openstreetmap.org/copyright).
 
 On native Windows, start the database, apply migrations and run from the repository root:

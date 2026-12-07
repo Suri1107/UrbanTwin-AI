@@ -25,11 +25,19 @@ Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try
 
 ## Explore the geospatial twin
 
-Open the [Bengaluru city map](http://127.0.0.1:5173/workspace?view=map) and choose **Try a demo**. Select either study cell, click a road or building, or use **Find a feature** to look up State Central Library. The inspector shows its mapped footprint, height source and OpenStreetMap version. Switch between **2D** and **3D**, drag to pan, and adjust rotation, tilt or zoom. Choose a modelled field to see the latest daily value at the West reference point. **Inspect inputs** opens its hourly evidence.
+The [city map](http://127.0.0.1:5173/workspace?view=map) opens on **Entire Bengaluru**. Choose **Try a demo** if prompted. Pan anywhere in the city or choose a neighbourhood such as Whitefield, Yelahanka or Kengeri to zoom to its coloured 3D buildings. Click a building or road to inspect it. **Fit entire city** returns to the overview. The weather button retrieves Open-Meteo’s current modelled temperature for the named location and shows its time in IST.
+
+The citywide renderer streams vector tiles for the visible area. To prepare a local offline copy, run `python -m app.import_city_tiles` from the `backend` directory using the project’s Python environment. The Compose API reads the same host archive. Fresh installations can use the online tile source. [Map and weather sources](docs/DATA_SOURCES.md#citywide-vector-map)
+
+![Whitefield buildings and the neighbourhood weather lookup in the citywide map](docs/images/bengaluru-whitefield.png)
+
+### Detailed study map
+
+Under **Map coverage**, select **Both study cells** or an individual cell. Click a road or building, or use **Find a feature** to look up State Central Library. The inspector shows its mapped footprint, height source and OpenStreetMap version. Choose a modelled field to see the latest archived daily value at the West reference point. **Inspect inputs** opens its hourly evidence.
 
 ![State Central Library selected on the Bengaluru twin with the modelled temperature overlay](docs/images/geospatial-twin.png)
 
-A new installation starts with two synthetic cells and four example roads. After starting Compose, run the following command once to import real geometry for the study area. The imported map then works offline. [Source, coverage and native import instructions](docs/DATA_SOURCES.md#bengaluru-map-extract)
+The study view starts with two synthetic cells and four example roads. After starting Compose, run the following command once to import real geometry for those cells. [Source, coverage and native import instructions](docs/DATA_SOURCES.md#bengaluru-map-extract)
 
 ```sh
 docker compose run --rm migrate python -m app.map_import --fetch

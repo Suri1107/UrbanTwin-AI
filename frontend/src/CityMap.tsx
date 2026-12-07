@@ -14,7 +14,7 @@ export function StreetMap() {
         <h2 id="street-map-title">Bengaluru street map</h2>
         <a
           className="api"
-          href="https://www.openstreetmap.org/#map=14/12.975/77.595"
+          href="https://www.openstreetmap.org/#map=10/12.986/77.620"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -23,13 +23,14 @@ export function StreetMap() {
       </div>
       <iframe
         className="street-map-frame"
-        title="Interactive OpenStreetMap of central Bengaluru"
-        src="https://www.openstreetmap.org/export/embed.html?bbox=77.570,12.963,77.620,12.987&layer=mapnik"
+        title="Interactive OpenStreetMap of Bengaluru"
+        src="https://www.openstreetmap.org/export/embed.html?bbox=77.34,12.73,77.90,13.24&layer=mapnik"
         loading="lazy"
         referrerPolicy="strict-origin-when-cross-origin"
       />
       <p className="provenance">
-        Online street map ·{" "}
+        <a href="/workspace?view=map">Explore the 3D city map</a> · Online
+        street map ·{" "}
         <a href="https://www.openstreetmap.org/copyright">
           © OpenStreetMap contributors
         </a>

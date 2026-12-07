@@ -1309,3 +1309,50 @@ button:disabled {
   border-radius: 4px;
   font-size: 0.7rem;
 }
+.city-destinations,
+.city-inspector {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  border-top: 1px solid var(--line);
+  padding: 12px clamp(14px, 2vw, 26px);
+}
+.city-destinations label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.city-stage {
+  position: relative;
+}
+.city-canvas {
+  width: 100%;
+  height: clamp(380px, 65vh, 760px);
+  background: #402535;
+}
+.city-canvas .maplibregl-ctrl button {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+}
+.city-notice {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 56px;
+  width: fit-content;
+  padding: 8px 12px;
+  background: #402535;
+  border-radius: 6px;
+}
+.city-inspector strong {
+  text-transform: capitalize;
+}
+.city-inspector span {
+  font-size: 0.9rem;
+}
+.citywide select {
+  max-width: 100%;
+}

@@ -31,6 +31,7 @@ Thumbs.db
 /data/bronze/
 /data/silver/
 /data/gold/
+/data/city-map/
 /machine_learning/models/
 *.parquet
 *.joblib
