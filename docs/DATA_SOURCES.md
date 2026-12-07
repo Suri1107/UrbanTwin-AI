@@ -1,5 +1,7 @@
 # Data sources
 
+The Environment panel stores multi-location weather and CAMS air quality responses from Open-Meteo, with download times, provider grid locations, exact bytes and checksums. The dashboard distinguishes US AQI from pollutant concentrations. [Fields, sample locations and source credits](ENVIRONMENT.md)
+
 The traffic registry entry describes the project-generated `blr-traffic-v1` scenario. Its 12 schematic corridors use assumed capacities and free-flow speeds. The seed, units, time zone and interpretation of congestion are documented in the [traffic study](TRAFFIC.md).
 
 The [catalog](../backend/app/catalog.json) seeds the registry. The [pipeline](PIPELINE.md) ingests Open-Meteo hourly temperature and CAMS PM2.5. The source registry reports ingestion independently of the OpenStreetMap display. The spatial fixture `blr-demo-v1` has two rectangular cells and four synthetic directed segments, with assumed 35 km/h speeds and 600 vehicles/hour capacity. Reproduce it using `python -m app.seed`.

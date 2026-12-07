@@ -23,6 +23,12 @@ Windows and Linux/macOS native startup, dependency installation and test command
 
 Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try an isolated demo. Use **City map** for the street map and study cells, and **Data engineering** for original downloads and run checks. The latest mean on **Overview** links directly to its date and source. In **Preferences**, choose temperature or PM2.5 and save a 7-, 14- or 30-day history window. Select **Line**, **Scatter**, **Bar** or **Area** to explore values by date. **Pie** shows complete, partial and missing days. The same controls appear in each hourly pipeline drill-down, where the pie counts accepted hourly records by six-hour interval and shows any missing hours.
 
+## Explore weather and air quality
+
+Open the [Environment dashboard](http://127.0.0.1:5173/workspace?view=environment) and choose **Try a demo**. Compare hourly weather and US AQI across five Bengaluru neighbourhoods, or move the rainfall slider to see how much water the assumed drainage can handle in one hour. Each feed links to its original download. [Sources, offline setup and worked scenario](docs/ENVIRONMENT.md)
+
+![Whitefield rainfall scenario with adjustable drainage and five neighbourhood points](docs/images/environment-scenario.png)
+
 ## Explore traffic intelligence
 
 The [traffic dashboard](http://127.0.0.1:5173/workspace?view=traffic) lets you compare demand, speed and congestion across 12 schematic Bengaluru corridors. Move the hour slider to see bottlenecks, select a corridor and compare peak hours with the rest of the day. In **City map**, enable **Synthetic traffic** to inspect the latest study-day snapshot. [Traffic study, dates and calculation method](docs/TRAFFIC.md)

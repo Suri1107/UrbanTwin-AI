@@ -5,6 +5,8 @@ db() { docker compose exec -T db "$@"; }
 fingerprint() {
   db psql -XAtq -v ON_ERROR_STOP=1 -U postgres -d "$1" < scripts/database_fingerprint.sql
 }
+# Hold the source snapshot steady during the isolated backup comparison.
+docker compose stop environment-refresh
 original=$(fingerprint urbantwin)
 docker compose run --rm migrate
 test "$original" = "$(fingerprint urbantwin)"

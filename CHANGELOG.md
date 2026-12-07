@@ -1,5 +1,10 @@
 # Changelog
 
+## Environment and waterlogging sensitivity
+
+- Added an hourly weather and CAMS air quality archive for five Bengaluru neighbourhoods with original downloads, US AQI, saved editions and offline reading.
+- Added hourly charts, a PM2.5 anomaly check and a point map for comparing rainfall and assumed drainage. The city map can use the latest cached temperature when the live lookup fails.
+
 ## Traffic intelligence
 
 - Added a four-week seeded Bengaluru traffic scenario with hourly records on 12 corridors, a congestion map, peak comparisons, bottleneck rankings and sector averages.

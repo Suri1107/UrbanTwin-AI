@@ -7,6 +7,7 @@ from sqlalchemy.engine import Connection
 
 from app.database import database_engine
 from app.traffic_seed import seed_traffic
+from app.environment_ingest import seed_archive
 
 DATASET = "blr-demo-v1"
 NODES = [
@@ -57,6 +58,7 @@ def seed(connection: Connection) -> None:
 
 
     seed_traffic(connection)
+    seed_archive(connection)
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import {
   Box,
   ChartNoAxesCombined,
   Clock3,
+  CloudRain,
   Database,
   LayoutDashboard,
   LogOut,
@@ -13,6 +14,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
+import { EnvironmentPanel, type EnvironmentData } from "./EnvironmentPanel";
 import {
   TrafficPanel,
   type TrafficHistory,
@@ -227,6 +229,7 @@ const sections = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "map", label: "City map", icon: MapIcon },
   { id: "traffic", label: "Traffic intelligence", icon: ChartNoAxesCombined },
+  { id: "environment", label: "Environment", icon: CloudRain },
   { id: "pipeline", label: "Data engineering", icon: Database },
   { id: "settings", label: "Preferences", icon: Settings2 },
 ] as const;
@@ -293,6 +296,34 @@ function TwinLayer({ zone, onExit }: { zone: string; onExit: () => void }) {
   return <GeoTwin data={data} zone={zone} />;
 }
 
+function EnvironmentView({ onExit }: { onExit: () => void }) {
+  const [edition, setEdition] = useState("");
+  const { data, error, retry } = usePanelData<EnvironmentData>(
+    "environment" + (edition ? "?as_of=" + encodeURIComponent(edition) : ""),
+    onExit,
+  );
+  if (error) return <LoadError error={error} retry={retry} />;
+  if (!data) return <LoadingPanel label="Loading saved environment models…" />;
+  return (
+    <div className="env-panel">
+      <div className="traffic-filters">
+        <label>
+          Saved edition
+          <select value={edition} onChange={(e) => setEdition(e.target.value)}>
+            <option value="">Latest available</option>
+            {data.editions.map((e) => (
+              <option key={e} value={e}>
+                {e.slice(0, 13).replace("T", " ")}:00 UTC batch
+              </option>
+            ))}
+          </select>
+        </label>
+        <button onClick={retry}>Reload saved data</button>
+      </div>
+      <EnvironmentPanel data={data} archived={Boolean(edition)} />
+    </div>
+  );
+}
 function TrafficView({ onExit }: { onExit: () => void }) {
   const { data, error, retry } = usePanelData<TrafficNetwork>(
     "traffic/network",
@@ -648,6 +679,7 @@ function PrivateView({
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}
         {section.id === "map" && <CityMapView onExit={onExit} />}
         {section.id === "traffic" && <TrafficView onExit={onExit} />}
+        {section.id === "environment" && <EnvironmentView onExit={onExit} />}
         {section.id === "pipeline" && (
           <>
             <button

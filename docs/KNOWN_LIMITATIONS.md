@@ -1,6 +1,6 @@
 # Known limitations
 
-- Historical modelled temperature and PM2.5 cover one reference point in the West study cell. The citywide map can also look up current modelled temperature at its named neighbourhoods. A UTC daily mean may use fewer than 24 hours when coverage is partial.
+- The daily pipeline covers temperature and PM2.5 at one reference point in the West study cell. A UTC daily mean may use fewer than 24 hours. The Environment panel separately archives weather and air quality at five model points. Nearby locations may share the same model grid.
 - The citywide map uses a rectangular metro extent, WebGL and the roads and buildings available in OpenStreetMap. Extrusion heights may include tile-provider estimates. The provenance-rich study view covers two cells and estimates missing heights at 3 metres per tagged floor.
 - Traffic covers a fixed four-week synthetic scenario on 12 schematic corridors. Capacities, speeds and demand profiles are assumptions. Live traffic measurements, street-level routing and sensor pipelines remain future work.
 - The landing illustration is architectural concept geometry. It carries no real building heights, road coordinates or city boundary.

@@ -1,6 +1,6 @@
 # Project status
 
-Milestones 1–7 deliver the application foundation, spatial persistence, data pipeline, accounts, signed-in command centre, interactive geospatial twin and synthetic traffic intelligence. The [roadmap](ROADMAP.md) lists each acceptance check.
+Milestones 1–8 deliver the application foundation, spatial persistence, data pipeline, accounts, signed-in command centre, interactive geospatial twin, synthetic traffic and neighbourhood environmental analysis. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -16,7 +16,14 @@ Milestones 1–7 deliver the application foundation, spatial persistence, data p
 
 ## Next milestone
 
-Milestone 8 adds environmental and weather analysis and experimental waterlogging estimates.
+Milestone 9 adds virtual IoT sensor readings, event streaming and offline or faulty sensor alerts.
+
+## Milestone 8 evidence
+
+- On 7 December 2026 the restricted refresh worker retrieved 120 hourly values per field at five Bengaluru locations from both weather and air quality feeds. The Environment panel links each feed to its exact original JSON.
+- The locally served dashboard replayed an older edition. The browser tests exercised the city map’s cached weather after a failed live request, mobile chart selection and missing neighbourhood data.
+- In the Whitefield scenario, adding 60 mm of rainfall raised the estimated excess from 0 to 32.4 mm at 65% sealed surface and 8 mm/h drainage. The [walkthrough](docs/ENVIRONMENT.md) gives the calculation and its limitations.
+- All 40 backend tests and 15 browser tests passed locally, including database replay, cache expiry handling, source checksums and a 375 px scenario view.
 
 ## Milestone 7 evidence
 

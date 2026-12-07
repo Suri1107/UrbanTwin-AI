@@ -4,6 +4,8 @@ Use Git, Python 3.12 and Node.js 24 LTS with npm. The Python constraints and npm
 
 ## Windows PowerShell
 
+For the database-backed dashboard, follow the [database setup](DATABASE.md). The [environment worker instructions](ENVIRONMENT.md#refresh-and-replay) cover automatic weather and air quality updates on a native install. Compose starts that worker as part of the stack.
+
 In terminal one, at the repository root:
 
 ```powershell

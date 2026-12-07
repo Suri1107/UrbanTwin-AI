@@ -25,7 +25,8 @@ services:
       PGDATABASE: urbantwin
       PGUSER: postgres
       PGPASSWORD: ${DB_ADMIN_PASSWORD}
-    command: ["sh", "-ec", "python -m alembic upgrade head && python -m app.seed && python -m app.pipeline demo"]
+      DB_ENV_WRITER_PASSWORD: ${DB_ENV_WRITER_PASSWORD:?Run python scripts/configure_database.py}
+    command: ["sh", "-ec", "python -m alembic upgrade head && python -m app.seed && python -m app.pipeline demo && python -m app.environment_ingest --prepare-worker"]
   api:
     build: ./backend
     volumes:
@@ -47,6 +48,18 @@ services:
       interval: 5s
       timeout: 4s
       retries: 10
+  environment-refresh:
+    build: ./backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGDATABASE: urbantwin
+      PGUSER: urbantwin_environment
+      PGPASSWORD: ${DB_ENV_WRITER_PASSWORD:?Run python scripts/configure_database.py}
+    command: ["python", "-u", "-m", "app.environment_ingest", "--watch"]
+    restart: unless-stopped
   web:
     build: ./frontend
     depends_on:

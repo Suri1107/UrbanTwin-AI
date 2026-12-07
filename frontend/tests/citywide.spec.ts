@@ -34,5 +34,12 @@ test("citywide coverage opens first and weather follows the chosen neighbourhood
     city.getByRole("button", { name: "Weather · City centre" }),
   ).toBeVisible();
   await expect(city.getByText(/24 °C/)).toHaveCount(0);
+  await page.route("https://api.open-meteo.com/v1/forecast?**", (route) =>
+    route.abort("internetdisconnected"),
+  );
+  await city.getByRole("button", { name: "Weather · City centre" }).click();
+  await expect(
+    city.getByText(/UTC · cached modelled temperature/),
+  ).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
 });

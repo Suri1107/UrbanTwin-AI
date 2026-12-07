@@ -13,6 +13,8 @@ WITH records AS (
     UNION ALL SELECT 'traffic-run', to_jsonb(t)::text FROM traffic.scenarios t
     UNION ALL SELECT 'traffic-corridor', to_jsonb(t)::text FROM traffic.corridors t
     UNION ALL SELECT 'traffic-reading', to_jsonb(t)::text FROM urban.traffic_observations t
+    UNION ALL SELECT 'environment-download', to_jsonb(t)::text FROM environment.downloads t
+    UNION ALL SELECT 'environment-refresh', to_jsonb(t)::text FROM environment.refresh t
     UNION ALL SELECT 'map-source', to_jsonb(t)::text FROM citymap.snapshot t
     UNION ALL SELECT 'map-feature', to_jsonb(t)::text FROM citymap.features t
 )

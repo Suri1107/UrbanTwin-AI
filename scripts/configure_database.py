@@ -15,7 +15,7 @@ if not env_file.exists():
 with env_file.open("r+", encoding="utf-8") as handle:
     contents = handle.read()
     lines = contents.splitlines()
-    for key in ("DB_ADMIN_PASSWORD", "DB_READER_PASSWORD"):
+    for key in ("DB_ADMIN_PASSWORD", "DB_READER_PASSWORD", "DB_ENV_WRITER_PASSWORD"):
         matches = [i for i, line in enumerate(lines) if line.startswith(key + "=")]
         if len(matches) > 1:
             raise SystemExit(f"Multiple entries for {key} in .env. Resolve them before setup.")

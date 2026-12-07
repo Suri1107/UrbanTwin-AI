@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { neighbourhoods } from "./cityMapStyle";
+import type { EnvironmentData } from "./EnvironmentPanel";
 
 export function NeighbourhoodWeather({ area }: { area: string }) {
   const [request, setRequest] = useState(0);
@@ -36,10 +37,34 @@ export function NeighbourhoodWeather({ area }: { area: string }) {
             " IST · modelled temperature",
         );
       } catch {
-        if (!controller.signal.aborted)
+        if (controller.signal.aborted) return;
+        try {
+          const res = await fetch("/api/v1/environment", {
+            signal: controller.signal,
+          });
+          if (!res.ok) throw new Error();
+          const data: EnvironmentData = await res.json();
+          const cell = data.feeds.weather?.locations[area];
+          const now = new Date(data.now).toISOString().slice(0, 16);
+          const index =
+            cell?.times.reduce(
+              (latest, t, i) =>
+                t <= now && cell.values.temperature_2m[i] != null ? i : latest,
+              -1,
+            ) ?? -1;
+          if (!cell || index < 0) throw new Error();
           setResult(
-            "Weather is unavailable. Check your connection and try again.",
+            cell.values.temperature_2m[index] +
+              " °C · " +
+              cell.times[index].replace("T", " ") +
+              " UTC · cached modelled temperature",
           );
+        } catch {
+          if (!controller.signal.aborted)
+            setResult(
+              "Weather is unavailable. Check your connection and try again.",
+            );
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }

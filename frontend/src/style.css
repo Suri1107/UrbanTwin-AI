@@ -1506,3 +1506,71 @@ button:disabled {
     font-size: 11px;
   }
 }
+.env-panel {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.env-stats,
+.env-pollutants,
+.env-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(138px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+.env-stats > div,
+.env-pollutants > div,
+.env-controls label {
+  display: grid;
+  gap: 5px;
+  padding: 14px;
+  border-radius: 10px;
+  background: #55273b;
+}
+.env-stats strong {
+  font-size: clamp(20px, 3vw, 34px);
+}
+.env-stats svg {
+  color: #f1be87;
+}
+.env-controls input {
+  width: 100%;
+  accent-color: #79d7bd;
+}
+.env-risk-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(155px, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+.env-risk-grid svg {
+  width: 100%;
+  max-height: 330px;
+}
+.env-risk-grid text {
+  fill: #fff0d6;
+  font: 12px system-ui;
+  pointer-events: none;
+}
+.env-risk-grid g[role="button"] {
+  cursor: pointer;
+}
+.env-source {
+  border-top: 1px solid var(--line);
+  padding-bottom: 12px;
+}
+.env-pollutants {
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+}
+.env-panel .traffic-scroll button {
+  text-align: left;
+}
+@media (max-width: 620px) {
+  .env-risk-grid {
+    grid-template-columns: 1fr;
+  }
+  .env-controls {
+    grid-template-columns: 1fr;
+  }
+}
