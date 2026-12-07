@@ -23,7 +23,19 @@ Windows and Linux/macOS native startup, dependency installation and test command
 
 Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try an isolated demo. Use **City map** for the street map and study cells, and **Data engineering** for original downloads and run checks. The latest mean on **Overview** links directly to its date and source. In **Preferences**, choose temperature or PM2.5 and save a 7-, 14- or 30-day history window. Select **Line**, **Scatter**, **Bar** or **Area** to explore values by date. **Pie** shows complete, partial and missing days. The same controls appear in each hourly pipeline drill-down, where the pie counts accepted hourly records by six-hour interval and shows any missing hours.
 
-## Trace a number
+## Explore the geospatial twin
+
+Open the [Bengaluru city map](http://127.0.0.1:5173/workspace?view=map) and choose **Try a demo**. Select either study cell, click a road or building, or use **Find a feature** to look up State Central Library. The inspector shows its mapped footprint, height source and OpenStreetMap version. Switch between **2D** and **3D**, drag to pan, and adjust rotation, tilt or zoom. Choose a modelled field to see the latest daily value at the West reference point. **Inspect inputs** opens its hourly evidence.
+
+![State Central Library selected on the Bengaluru twin with the modelled temperature overlay](docs/images/geospatial-twin.png)
+
+A new installation starts with two synthetic cells and four example roads. After starting Compose, run the following command once to import real geometry for the study area. The imported map then works offline. [Source, coverage and native import instructions](docs/DATA_SOURCES.md#bengaluru-map-extract)
+
+```sh
+docker compose run --rm migrate python -m app.map_import --fetch
+```
+
+## Trace a number through the pipeline
 
 Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 2026 and click **Mean temperature**. The displayed 22.84 °C comes from 24 hourly model values. Move across the hourly chart or focus it and use the arrow keys to read each value. Inspect the sum, expand the hourly rows and download the original JSON to reproduce the result. Compose loads that day from two small archived provider responses. [Pipeline commands, checks and source credits](docs/PIPELINE.md)
 
@@ -40,7 +52,8 @@ Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 20
 | Study network | Two synthetic zones, four nodes and four directed road segments. The zone view clips roads and measures lengths in metres. |
 | Ingestion | PostgreSQL Bronze downloads, validated Silver observations, daily Gold views, quarantine and execution history |
 | Accounts | Cookie sessions, per-user preferences and daily environmental history for the West study cell |
-| Verification | 27 Pytest checks and ten browser tests passed locally, including concurrent replay and tracing a displayed mean to its original bytes. |
+| Geospatial twin | PostGIS serves roads and buildings clipped to the selected extent, building height provenance and daily environmental overlays. |
+| Verification | The backend and browser suites cover spatial clipping, replay, selecting geometry, building extrusion and tracing daily means to their source records. |
 
 The city illustration and study network use synthetic geometry. The environmental pipeline uses real provider downloads containing modelled fields for one Bengaluru reference point.
 

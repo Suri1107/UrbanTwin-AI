@@ -1,6 +1,6 @@
 # Project status
 
-Updated 6 December 2026. Milestones 1–5 deliver the application foundation, spatial persistence, data pipeline, accounts and signed-in command centre. Milestones 6–15 remain open. The [roadmap](ROADMAP.md) lists each acceptance check.
+Updated 7 December 2026. Milestones 1–6 deliver the application foundation, spatial persistence, data pipeline, accounts, signed-in command centre and interactive geospatial twin. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -16,9 +16,14 @@ Updated 6 December 2026. Milestones 1–5 deliver the application foundation, sp
 
 ## Next milestone
 
-On 6 December 2026 the workspace gained an interactive OpenStreetMap street map of central Bengaluru. The browser loads the hosted map without a key. The PostGIS study network remains a separately labelled synthetic dataset.
+Milestone 7 adds seeded road-level traffic demand and speed, historical filters and peak-hour comparisons.
 
-Milestone 6 adds the interactive geospatial twin with selectable roads and zones.
+## Milestone 6 evidence
+
+- The 7 December extract contains 1,169 OSM highway ways and 710 building footprints within two study cells. Its SHA-256 is `e5980c5ab75fdfd92aa0da80143b823f9f9db23137f23b3f383f3a0ef3c5a90c`. The operator can replay the original, and the twin runs offline after import.
+- Browser inspection verified the State Central Library’s 10 m tagged height, selected building outline and 3D walls. The map supports pan, rotation, tilt, zoom, keyboard navigation, a flat view and layer controls. Both temperature and PM2.5 link back to the daily pipeline evidence.
+- PostGIS integration tests cover the fresh-install study fixture, clipped lengths and areas, source versions, heights, replay and failed imports. Browser tests exercise mobile study filtering and selecting a building by clicking its roof.
+- All 32 backend tests and 12 browser tests passed locally. The 375 px viewport check confirmed that the page fits the screen.
 
 ## Milestone 5 evidence
 

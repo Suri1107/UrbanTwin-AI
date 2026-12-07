@@ -13,6 +13,7 @@ import {
   Settings2,
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
+import { GeoTwin, type MapCollection } from "./GeoTwin";
 import { StreetMap, StudyNetwork, type Zone } from "./CityMap";
 import { CityStudy } from "./CityStudy";
 
@@ -273,11 +274,35 @@ function usePanelData<T>(path: string, onExit: () => void) {
   return { data, error, retry: () => setRevision((n) => n + 1) };
 }
 
+function TwinLayer({ zone, onExit }: { zone: string; onExit: () => void }) {
+  const { data, error, retry } = usePanelData<MapCollection>(
+    "city/map" + (zone ? "?zone=" + encodeURIComponent(zone) : ""),
+    onExit,
+  );
+  if (error) return <LoadError error={error} retry={retry} />;
+  if (!data) return <LoadingPanel label="Loading geographic features…" />;
+  if (!data.features.length)
+    return <p>No geographic features in this study area.</p>;
+  return <GeoTwin data={data} zone={zone} />;
+}
+
 function CityMapView({ onExit }: { onExit: () => void }) {
+  const [zone, setZone] = useState("");
   const { data, error, retry } = usePanelData<Zone[]>("zones", onExit);
   return (
     <>
-      <StreetMap />
+      <label className="scope-control">
+        Study extent
+        <select value={zone} onChange={(e) => setZone(e.target.value)}>
+          <option value="">Both study cells</option>
+          {data?.map((z) => (
+            <option key={z.id} value={z.id}>
+              {z.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <TwinLayer key={zone} zone={zone} onExit={onExit} />
       {error ? (
         <LoadError error={error} retry={retry} />
       ) : data ? (
@@ -285,6 +310,10 @@ function CityMapView({ onExit }: { onExit: () => void }) {
       ) : (
         <LoadingPanel label="Loading study cells…" />
       )}
+      <details className="online-map">
+        <summary>Open online street map</summary>
+        <StreetMap />
+      </details>
     </>
   );
 }

@@ -18,6 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.accounts import routes as account_routes
+from app.city_map import routes as city_routes
 from app.database import database_engine
 from app.pipeline.api import routes as pipeline_routes
 
@@ -139,6 +140,7 @@ def create_app() -> FastAPI:
             "SELECT * FROM urban.zone_network ORDER BY dataset_id, id"
         )]
 
+    app.include_router(city_routes(query))
     app.include_router(account_routes(engine, environment))
     app.include_router(pipeline_routes(query))
     return app

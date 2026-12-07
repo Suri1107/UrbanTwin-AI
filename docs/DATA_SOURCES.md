@@ -10,6 +10,25 @@ The [catalog](../backend/app/catalog.json) seeds the registry. The [pipeline](PI
 
 ## Acquisition work
 
+### Bengaluru map extract
+
+The operator imports [OSM map data for the two study cells](https://api.openstreetmap.org/api/0.6/map.json?bbox=77.58,12.97,77.60,12.98). Coordinates are west 77.58°, south 12.97°, east 77.60°, north 12.98°. PostGIS archives the original bytes and SHA-256 in `citymap.extract` and clips geometries to the extent. Each feature retains the way ID, version, edit time and extract hash. The GeoJSON includes source credit. Map data © OpenStreetMap contributors, available under the [Open Database Licence](https://www.openstreetmap.org/copyright).
+
+On native Windows, start the database, apply migrations and run from the repository root:
+
+```powershell
+. ./scripts/Use-LocalDatabase.ps1 -Role admin
+Push-Location backend
+../.venv/Scripts/python -m app.map_import --fetch
+Pop-Location
+```
+
+To replay an archived response use `--file PATH` in place of `--fetch`. Reimporting the active extract preserves the archived bytes and feature counts. The source registry records successful import. No API key or tile service is required to draw the imported geometry.
+
+The 7 December 2026 import yielded 1,169 highway ways (including footpaths) and 710 building footprints. Of these, 15 had usable height tags and 88 had tagged floor counts. The twin estimates those heights at 3 metres per level. The other 607 remain flat. The import handles standalone ways. Buildings assembled only from multipolygon relations are outside its coverage. [OSM height](https://wiki.openstreetmap.org/wiki/Key:height) · [OSM building levels](https://wiki.openstreetmap.org/wiki/Key:building:levels)
+
+### Online reference map
+
 The dashboard embeds the standard OpenStreetMap street map for central Bengaluru. The browser loads the online map directly from OpenStreetMap, including its pan and zoom controls. This display makes no changes to the source registry's ingestion timestamp. [Map embedding](https://wiki.openstreetmap.org/wiki/Export#Embeddable_HTML) · [tile usage policy](https://operations.osmfoundation.org/policies/tiles/)
 
 At ingestion time record query parameters, provider issue time when available, access time, original response, licence and checksum. Cache per grid cell and requested interval. Verify terms again before distributing extracts or publishing the application.

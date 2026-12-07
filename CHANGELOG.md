@@ -1,5 +1,10 @@
 # Changelog
 
+## Bengaluru geospatial twin · 2026-12-07
+
+- Added a replayable OpenStreetMap import, archived extract hashes and a GeoJSON endpoint for roads, buildings and study zones.
+- Added selectable 2D and 3D geometry, building-height provenance, camera and layer controls, and modelled environmental overlays linked to their hourly inputs.
+
 ## Command centre · 2026-12-06
 
 - Added protected overview, map, data engineering and preferences sections with desktop and mobile navigation.
