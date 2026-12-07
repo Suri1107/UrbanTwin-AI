@@ -40,5 +40,19 @@
     "description": "Modelled pollutant concentrations and US AQI for the environment view.",
     "ingestion_status": "planned",
     "last_ingested_at": null
+  },
+  {
+    "id": "blr-traffic-v1",
+    "name": "Bengaluru corridor traffic",
+    "provider": "UrbanTwin AI",
+    "category": "traffic",
+    "provenance": "Seeded synthetic traffic",
+    "license": "Project-generated demo data",
+    "source_url": "https://github.com/Suri1107/UrbanTwin-AI/blob/main/docs/TRAFFIC.md",
+    "coverage": "12 schematic Bengaluru corridors",
+    "planned_frequency": "Hourly simulation",
+    "description": "Reproducible demand and speed generated for the four-week Bengaluru traffic study.",
+    "ingestion_status": "planned",
+    "last_ingested_at": null
   }
 ]

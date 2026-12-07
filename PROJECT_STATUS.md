@@ -1,6 +1,6 @@
 # Project status
 
-Updated 7 December 2026. Milestones 1–6 deliver the application foundation, spatial persistence, data pipeline, accounts, signed-in command centre and interactive geospatial twin. The [roadmap](ROADMAP.md) lists each acceptance check.
+Milestones 1–7 deliver the application foundation, spatial persistence, data pipeline, accounts, signed-in command centre, interactive geospatial twin and synthetic traffic intelligence. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -16,7 +16,13 @@ Updated 7 December 2026. Milestones 1–6 deliver the application foundation, sp
 
 ## Next milestone
 
-Milestone 7 adds seeded road-level traffic demand and speed, historical filters and peak-hour comparisons.
+Milestone 8 adds environmental and weather analysis and experimental waterlogging estimates.
+
+## Milestone 7 evidence
+
+- Generated 8,064 hourly traffic records on 12 directional corridors for 9 November through 6 December 2026. Scenario replay preserved existing records and recreated a missing corridor’s history.
+- The dashboard compares peak and off-peak hours, ranks bottlenecks, charts hourly or daily history and shows sector averages. Browser verification followed a dashed corridor from the city map into its matching history. The mobile test exercised the same dashboard at 375 px.
+- All 34 backend tests and 14 browser tests passed locally. The [traffic walkthrough](docs/TRAFFIC.md) includes a reproducible example with inputs, units and assumptions.
 
 ## Milestone 6 evidence
 

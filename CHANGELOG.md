@@ -1,5 +1,10 @@
 # Changelog
 
+## Traffic intelligence
+
+- Added a four-week seeded Bengaluru traffic scenario with hourly records on 12 corridors, a congestion map, peak comparisons, bottleneck rankings and sector averages.
+- Added a synthetic traffic layer to the city map. Each corridor opens its dashboard history.
+
 ## Building façade detail
 
 - Added six architectural finishes with framed windows and tinted glass to the Bengaluru map. Individual footprints retain their own colours across zooms. The study map also shows window detail on buildings with known or estimated heights.

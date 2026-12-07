@@ -27,10 +27,18 @@ const colours = [
 const number = (v: number) =>
   v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 
-function Coverage({ slots, hourly }: { slots: Slot[]; hourly: boolean }) {
+function Coverage({
+  slots,
+  hourly,
+  timezone,
+}: {
+  slots: Slot[];
+  hourly: boolean;
+  timezone: string;
+}) {
   const groups = hourly
-    ? ["00–05 UTC", "06–11 UTC", "12–17 UTC", "18–23 UTC"].map((name, i) => ({
-        name,
+    ? ["00–05", "06–11", "12–17", "18–23"].map((name, i) => ({
+        name: name + " " + timezone,
         count: slots.slice(i * 6, i * 6 + 6).filter((s) => s.value !== null)
           .length,
         colour: colours[i],
@@ -84,7 +92,9 @@ function Coverage({ slots, hourly }: { slots: Slot[]; hourly: boolean }) {
         viewBox="0 0 200 200"
         role="img"
         aria-label={
-          hourly ? "Coverage of 24 UTC hours" : "Coverage of the selected days"
+          hourly
+            ? "Coverage of 24 " + timezone + " hours"
+            : "Coverage of the selected days"
         }
       >
         {slices.map(
@@ -111,7 +121,7 @@ function Coverage({ slots, hourly }: { slots: Slot[]; hourly: boolean }) {
       <div>
         <h4>
           {hourly
-            ? "Coverage of 24 UTC hours"
+            ? "Coverage of 24 " + timezone + " hours"
             : "Coverage of " + total + " days"}
         </h4>
         <ul>
@@ -139,10 +149,12 @@ export function SeriesChart({
   slots,
   unit,
   hourly = false,
+  timezone = "UTC",
 }: {
   slots: Slot[];
   unit: string;
   hourly?: boolean;
+  timezone?: string;
 }) {
   const id = useId();
   const [view, setView] = useState<View>(hourly ? "Bar" : "Line");
@@ -196,7 +208,7 @@ export function SeriesChart({
         ))}
       </div>
       {view === "Pie" ? (
-        <Coverage slots={slots} hourly={hourly} />
+        <Coverage slots={slots} hourly={hourly} timezone={timezone} />
       ) : (
         <>
           <output htmlFor={id}>{reading}</output>

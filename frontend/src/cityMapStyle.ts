@@ -53,7 +53,13 @@ export function cityMapStyle(source: TileSource): StyleSpecification {
   ];
   return {
     version: 8,
-    sources: { city: data },
+    sources: {
+      city: data,
+      traffic: {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: [] },
+      },
+    },
     layers: [
       {
         id: "ground",
@@ -178,6 +184,26 @@ export function cityMapStyle(source: TileSource): StyleSpecification {
           "fill-extrusion-color": roofColour,
           "fill-extrusion-height": height,
           "fill-extrusion-base": height,
+        },
+      },
+      {
+        id: "traffic-corridors",
+        type: "line",
+        source: "traffic",
+        paint: {
+          "line-color": [
+            "step",
+            ["get", "congestion"],
+            "#62d3b1",
+            20,
+            "#f3cc71",
+            40,
+            "#fa9569",
+            60,
+            "#ef6391",
+          ],
+          "line-width": 5,
+          "line-dasharray": [2, 1],
         },
       },
       {

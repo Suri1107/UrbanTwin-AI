@@ -39,7 +39,8 @@ jobs:
       - name: Smoke test the web container and API proxy
         run: |
           curl --fail --retry 5 --retry-connrefused http://127.0.0.1:5173/ | grep 'UrbanTwin AI'
-          curl --fail http://127.0.0.1:5173/api/v1/sources | python -c 'import json, sys; assert len(json.load(sys.stdin)) == 3'
+          curl --fail http://127.0.0.1:5173/api/v1/sources | python -c 'import json, sys; assert len(json.load(sys.stdin)) == 4'
+          curl --fail http://127.0.0.1:5173/api/v1/traffic/network | python -c 'import json, sys; assert len(json.load(sys.stdin)["roads"]) == 12'
           curl --fail http://127.0.0.1:5173/api/v1/zones | python -c 'import json, sys; assert [r["road_count"] for r in json.load(sys.stdin)] == [3, 3]'
           curl --fail http://127.0.0.1:5173/api/v1/pipelines/summaries | python -c 'import json, sys; rows=json.load(sys.stdin); assert len(rows)==2 and all(r["hours"]==24 for r in rows)'
       - name: Check restart persistence and restore to a new database

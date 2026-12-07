@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
 from app.database import database_engine
+from app.traffic_seed import seed_traffic
 
 DATASET = "blr-demo-v1"
 NODES = [
@@ -53,6 +54,9 @@ def seed(connection: Connection) -> None:
             ON CONFLICT (id) DO NOTHING
         """), {"id": f"demo-{edge}", "dataset": DATASET, "start": f"demo-{start}",
                "end": f"demo-{end}", "name": f"Demo {edge} link"})
+
+
+    seed_traffic(connection)
 
 
 if __name__ == "__main__":

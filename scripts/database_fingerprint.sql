@@ -10,6 +10,9 @@ WITH records AS (
     UNION ALL SELECT 'bronze', to_jsonb(t)::text FROM bronze.downloads t
     UNION ALL SELECT 'silver', to_jsonb(t)::text FROM silver.hourly_values t
     UNION ALL SELECT 'gold', to_jsonb(t)::text FROM gold.daily_means t
+    UNION ALL SELECT 'traffic-run', to_jsonb(t)::text FROM traffic.scenarios t
+    UNION ALL SELECT 'traffic-corridor', to_jsonb(t)::text FROM traffic.corridors t
+    UNION ALL SELECT 'traffic-reading', to_jsonb(t)::text FROM urban.traffic_observations t
     UNION ALL SELECT 'map-source', to_jsonb(t)::text FROM citymap.snapshot t
     UNION ALL SELECT 'map-feature', to_jsonb(t)::text FROM citymap.features t
 )

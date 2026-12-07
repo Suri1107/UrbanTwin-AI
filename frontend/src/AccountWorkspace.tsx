@@ -13,6 +13,11 @@ import {
   Settings2,
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
+import {
+  TrafficPanel,
+  type TrafficHistory,
+  type TrafficNetwork,
+} from "./TrafficPanel";
 import { GeoTwin, type MapCollection } from "./GeoTwin";
 import { StreetMap, StudyNetwork, type Zone } from "./CityMap";
 import { CityStudy } from "./CityStudy";
@@ -221,6 +226,7 @@ function DailyHistory({ data, metric }: { data: History; metric: Metric }) {
 const sections = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "map", label: "City map", icon: MapIcon },
+  { id: "traffic", label: "Traffic intelligence", icon: ChartNoAxesCombined },
   { id: "pipeline", label: "Data engineering", icon: Database },
   { id: "settings", label: "Preferences", icon: Settings2 },
 ] as const;
@@ -287,6 +293,81 @@ function TwinLayer({ zone, onExit }: { zone: string; onExit: () => void }) {
   return <GeoTwin data={data} zone={zone} />;
 }
 
+function TrafficView({ onExit }: { onExit: () => void }) {
+  const { data, error, retry } = usePanelData<TrafficNetwork>(
+    "traffic/network",
+    onExit,
+  );
+  if (error) return <LoadError error={error} retry={retry} />;
+  if (!data) return <LoadingPanel label="Loading traffic network…" />;
+  if (!data.roads.length) return <p>No traffic corridors are available.</p>;
+  return <TrafficControls network={data} onExit={onExit} />;
+}
+function TrafficControls({
+  network,
+  onExit,
+}: {
+  network: TrafficNetwork;
+  onExit: () => void;
+}) {
+  const params = new URLSearchParams(location.search);
+  const [road, setRoad] = useState(
+      network.roads.find((r) => r.id === params.get("road"))?.id ??
+        network.roads[0].id,
+    ),
+    [day, setDay] = useState(network.last_day),
+    [hour, setHour] = useState(
+      /^([01]?\d|2[0-3])$/.test(params.get("hour") ?? "")
+        ? Number(params.get("hour"))
+        : 18,
+    );
+  const { data, error, retry } = usePanelData<TrafficHistory>(
+    "traffic/history?" + new URLSearchParams({ day, road }),
+    onExit,
+  );
+  return (
+    <div className="traffic-view">
+      <div className="traffic-filters">
+        <label>
+          Traffic corridor
+          <select value={road} onChange={(e) => setRoad(e.target.value)}>
+            {network.roads.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Study day (IST)
+          <input
+            type="date"
+            min={network.first_day}
+            max={network.last_day}
+            value={day}
+            onChange={(e) => {
+              if (e.target.value && e.target.validity.valid)
+                setDay(e.target.value);
+            }}
+          />
+        </label>
+      </div>
+      {error ? (
+        <LoadError error={error} retry={retry} />
+      ) : data && data.day === day && data.road === road ? (
+        <TrafficPanel
+          network={network}
+          data={data}
+          onRoad={setRoad}
+          hour={hour}
+          setHour={setHour}
+        />
+      ) : (
+        <LoadingPanel label="Loading traffic history…" />
+      )}
+    </div>
+  );
+}
 function CityMapView({ onExit }: { onExit: () => void }) {
   const [zone, setZone] = useState("city");
   const { data, error, retry } = usePanelData<Zone[]>("zones", onExit);
@@ -566,6 +647,7 @@ function PrivateView({
         {error && <p role="alert">{error}</p>}
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}
         {section.id === "map" && <CityMapView onExit={onExit} />}
+        {section.id === "traffic" && <TrafficView onExit={onExit} />}
         {section.id === "pipeline" && (
           <>
             <button

@@ -1,5 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { Map as VectorMap, NavigationControl, ScaleControl } from "maplibre-gl";
+import {
+  Map as VectorMap,
+  NavigationControl,
+  ScaleControl,
+  type GeoJSONSource,
+} from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { installFacadeImages } from "./buildingMaterials";
 import { prepareBuildingTile } from "./buildingTiles";
@@ -24,10 +29,14 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
   const [status, setStatus] = useState("Loading city map…"),
     [problem, setProblem] = useState(""),
     [edition, setEdition] = useState("");
+  const [ready, setReady] = useState(false),
+    [traffic, setTraffic] = useState(false),
+    [trafficNote, setTrafficNote] = useState("");
   const [selection, select] = useState<{
     name: string;
     kind: string;
     detail: string;
+    link?: string;
   } | null>(null);
   useEffect(() => {
     if (!host.current) return;
@@ -64,7 +73,10 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           canvasContextAttributes: { antialias: true },
         });
         instance = m;
-        m.once("style.load", () => installFacadeImages(m));
+        m.once("style.load", () => {
+          installFacadeImages(m);
+          setReady(true);
+        });
         map.current = m;
         resize = new ResizeObserver(() => m.resize());
         resize.observe(host.current!);
@@ -92,6 +104,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
             ],
             {
               layers: [
+                "traffic-corridors",
                 "building-roofs",
                 "building-windows",
                 "buildings-3d",
@@ -103,6 +116,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
             },
           );
           const feature =
+            hits.find((f) => f.layer.id === "traffic-corridors") ||
             hits.find((f) => f.sourceLayer === "building") ||
             hits.find((f) => f.sourceLayer === "transportation_name") ||
             hits[0];
@@ -112,6 +126,27 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           }
           const p = feature.properties,
             building = feature.sourceLayer === "building";
+          if (feature.layer.id === "traffic-corridors") {
+            select({
+              name: p.name,
+              kind: "Synthetic corridor",
+              detail:
+                p.day +
+                " · 18:00 IST · " +
+                p.speed +
+                " km/h · " +
+                p.congestion +
+                "% speed loss",
+              link:
+                "/workspace?" +
+                new URLSearchParams({
+                  view: "traffic",
+                  road: p.id,
+                  hour: "18",
+                }),
+            });
+            return;
+          }
           const name =
             p["name:en"] ||
             p.name ||
@@ -157,6 +192,36 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
       map.current = null;
     };
   }, [attempt]);
+  useEffect(() => {
+    const source = ready
+      ? map.current?.getSource<GeoJSONSource>("traffic")
+      : null;
+    if (!source) return;
+    if (!traffic) {
+      source.setData({ type: "FeatureCollection", features: [] });
+      return;
+    }
+    const controller = new AbortController();
+    fetch("/api/v1/traffic/snapshot", { signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error();
+        const data = await r.json();
+        if (controller.signal.aborted) return;
+        source.setData(data);
+        const date = data.features[0]?.properties.day;
+        setTrafficNote(
+          date
+            ? date +
+                " · 18:00 IST · dashed lines show synthetic corridor speed loss"
+            : "No generated traffic available.",
+        );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setTrafficNote("Traffic unavailable. Toggle the layer to retry.");
+      });
+    return () => controller.abort();
+  }, [traffic, ready]);
   function navigate(value: string) {
     setArea(value);
     select(null);
@@ -206,6 +271,20 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           </select>
         </label>
         <button onClick={() => navigate("")}>Fit entire city</button>
+        <label>
+          <input
+            type="checkbox"
+            disabled={!ready}
+            checked={traffic}
+            onChange={(e) => {
+              setTraffic(e.target.checked);
+              setTrafficNote("Loading traffic…");
+              select(null);
+            }}
+          />{" "}
+          Synthetic traffic
+        </label>
+        {traffic && <small role="status">{trafficNote}</small>}
       </div>
       <div className="city-stage">
         <div
@@ -229,6 +308,8 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
                 setArea("");
                 setPitched(false);
                 retry((n) => n + 1);
+                setReady(false);
+                setTraffic(false);
               }}
             >
               Retry
@@ -244,6 +325,9 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
             <span>
               {selection.kind} · {selection.detail}
             </span>
+            {selection.link && (
+              <a href={selection.link}>Explore traffic history ↗</a>
+            )}
           </>
         ) : (
           <span>

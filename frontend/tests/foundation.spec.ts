@@ -15,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 test("browse the API catalog and inspect attribution", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByText("API online")).toBeVisible();
-  await expect(page.locator("#registry .card")).toHaveCount(3);
+  await expect(page.locator("#registry .card")).toHaveCount(4);
   await page.getByLabel("Domain").selectOption("environment");
   await expect(page.locator("#registry .card")).toHaveCount(1);
   await page.locator("#registry summary").click();

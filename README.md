@@ -23,6 +23,12 @@ Windows and Linux/macOS native startup, dependency installation and test command
 
 Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try an isolated demo. Use **City map** for the street map and study cells, and **Data engineering** for original downloads and run checks. The latest mean on **Overview** links directly to its date and source. In **Preferences**, choose temperature or PM2.5 and save a 7-, 14- or 30-day history window. Select **Line**, **Scatter**, **Bar** or **Area** to explore values by date. **Pie** shows complete, partial and missing days. The same controls appear in each hourly pipeline drill-down, where the pie counts accepted hourly records by six-hour interval and shows any missing hours.
 
+## Explore traffic intelligence
+
+The [traffic dashboard](http://127.0.0.1:5173/workspace?view=traffic) lets you compare demand, speed and congestion across 12 schematic Bengaluru corridors. Move the hour slider to see bottlenecks, select a corridor and compare peak hours with the rest of the day. In **City map**, enable **Synthetic traffic** to inspect the latest study-day snapshot. [Traffic study, dates and calculation method](docs/TRAFFIC.md)
+
+![Simulated speed loss across Bengaluru corridors at 18:00 IST](docs/images/traffic-intelligence.png)
+
 ## Explore the geospatial twin
 
 The [city map](http://127.0.0.1:5173/workspace?view=map) opens on **Entire Bengaluru**. Choose **Try a demo** if prompted. Pan anywhere in the city or choose a neighbourhood such as Whitefield, Yelahanka or Kengeri to zoom to its coloured 3D buildings. Click a building or road to inspect it. **Fit entire city** returns to the overview. The weather button retrieves Open-Meteo’s current modelled temperature for the named location and shows its time in IST.

@@ -19,7 +19,7 @@ def test_health_uses_runtime_environment_and_utc_clock(monkeypatch):
 
 def test_catalog_has_unique_ids_and_attribution():
     sources = client.get("/api/v1/sources").json()
-    assert len(sources) == len({s["id"] for s in sources}) == 3
+    assert len(sources) == len({s["id"] for s in sources}) == 4
     for source in sources:
         assert source["source_url"].startswith("https://") and source["license"]
         assert (source["ingestion_status"] == "planned") == (source["last_ingested_at"] is None)
