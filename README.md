@@ -29,7 +29,9 @@ The [city map](http://127.0.0.1:5173/workspace?view=map) opens on **Entire Benga
 
 The citywide renderer streams vector tiles for the visible area. To prepare a local offline copy, run `python -m app.import_city_tiles` from the `backend` directory using the project’s Python environment. The Compose API reads the same host archive. Fresh installations can use the online tile source. [Map and weather sources](docs/DATA_SOURCES.md#citywide-vector-map)
 
-![Whitefield buildings and the neighbourhood weather lookup in the citywide map](docs/images/bengaluru-whitefield.png)
+![Whitefield at street level with tinted glass windows, coloured façades and solid roofs](docs/images/bengaluru-whitefield.png)
+
+Neighbourhood shortcuts open at street scale. Zoom in to see coloured cladding, framed glass windows and separate roof finishes. The materials are illustrative. Footprints and display heights come from the map tiles.
 
 ### Detailed study map
 

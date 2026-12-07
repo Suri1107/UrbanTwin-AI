@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Map as VectorMap, NavigationControl, ScaleControl } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
+import { installFacadeImages } from "./buildingMaterials";
+import { prepareBuildingTile } from "./buildingTiles";
 import { NeighbourhoodWeather } from "./NeighbourhoodWeather";
 import {
   cityBounds,
@@ -50,6 +52,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
         const m = new VectorMap({
           container: host.current!,
           style: cityMapStyle(source),
+          transformRequest: prepareBuildingTile,
           bounds: cityBounds,
           fitBoundsOptions: { padding: 22 },
           minZoom: 7,
@@ -61,6 +64,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           canvasContextAttributes: { antialias: true },
         });
         instance = m;
+        m.once("style.load", () => installFacadeImages(m));
         map.current = m;
         resize = new ResizeObserver(() => m.resize());
         resize.observe(host.current!);
@@ -88,6 +92,8 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
             ],
             {
               layers: [
+                "building-roofs",
+                "building-windows",
                 "buildings-3d",
                 "footprints",
                 "road-names",
@@ -159,8 +165,8 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
     if (value)
       m.jumpTo({
         center: neighbourhoods[value],
-        zoom: 16,
-        pitch: 52,
+        zoom: 17.2,
+        pitch: 60,
         bearing: -12,
       });
     else overview(m);

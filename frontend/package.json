@@ -15,8 +15,11 @@
     "format:check": "prettier --check src tests *.ts *.js *.json index.html"
   },
   "dependencies": {
+    "@mapbox/vector-tile": "^2.0.5",
+    "@maplibre/vt-pbf": "^4.3.3",
     "lucide-react": "^0.552.0",
     "maplibre-gl": "^5.24.1",
+    "pbf": "^4.0.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0"
   },

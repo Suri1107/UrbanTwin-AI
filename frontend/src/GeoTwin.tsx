@@ -1,5 +1,6 @@
 import { useId, useMemo, useRef, useState } from "react";
 import { Box, ArrowUp, Layers3, Minus, Plus, RotateCcw } from "lucide-react";
+import { materials } from "./buildingMaterials";
 
 type Point = [number, number];
 type Geometry =
@@ -77,6 +78,7 @@ function MapDrawing({
   selected: string;
   visible: Record<Kind, boolean>;
 }) {
+  const facadeId = useId();
   return useMemo(() => {
     const zones = features.filter((f) => f.properties.kind === "zone");
     const corners = zones.flatMap((f) => polygons(f.geometry).flat(2));
@@ -153,6 +155,7 @@ function MapDrawing({
       }
       const roof = paints[(p.osm_id ?? 0) % paints.length],
         ht = p.kind === "building" && pitch ? (p.height_m ?? 0) : 0;
+      const material = materials[(p.osm_id ?? 0) % materials.length];
       return (
         <g data-feature={f.id} key={f.id}>
           {polygons(g).map((poly, i) => {
@@ -166,25 +169,43 @@ function MapDrawing({
               : [];
             return (
               <g key={i}>
-                {walls.map(({ a, b }, j) => (
-                  <path
-                    key={j}
-                    d={
-                      "M" +
-                      pos(a) +
-                      "L" +
-                      pos(b) +
-                      "L" +
-                      pos(b, ht) +
-                      "L" +
-                      pos(a, ht) +
-                      "Z"
-                    }
-                    fill="#a47379"
-                    stroke="#553644"
-                    strokeWidth=".35"
-                  />
-                ))}
+                {walls.map(({ a, b }, j) => {
+                  const length = Math.hypot(
+                    (b[0] - a[0]) * lonMetres,
+                    (b[1] - a[1]) * latMetres,
+                  );
+                  if (!length) return null;
+                  const dx = ((east(b) - east(a)) * scale) / length;
+                  const dy =
+                    ((depth(b) - depth(a)) * Math.cos(tilt) * scale) / length;
+                  return (
+                    <g key={j}>
+                      <path
+                        d={
+                          "M" +
+                          pos(a) +
+                          "L" +
+                          pos(b) +
+                          "L" +
+                          pos(b, ht) +
+                          "L" +
+                          pos(a, ht) +
+                          "Z"
+                        }
+                        fill={material.wall}
+                        stroke="#553644"
+                        strokeWidth=".35"
+                      />
+                      <rect
+                        width={length}
+                        height={ht}
+                        transform={`translate(${pos(a, ht)}) matrix(${dx} ${dy} 0 ${Math.sin(tilt) * scale} 0 0)`}
+                        fill={`url(#${facadeId}-${material.name})`}
+                        pointerEvents="none"
+                      />
+                    </g>
+                  );
+                })}
                 <path
                   d={poly.map((r) => path(r, true, ht)).join(" ")}
                   fillRule="evenodd"
@@ -204,6 +225,35 @@ function MapDrawing({
     });
     return (
       <>
+        <defs>
+          {materials.map((m) => (
+            <g key={m.name}>
+              <linearGradient
+                id={facadeId + "-glass-" + m.name}
+                x2="1"
+                y2="1"
+                gradientUnits="objectBoundingBox"
+              >
+                <stop stopColor={m.sky} />
+                <stop offset=".72" stopColor={m.glass} />
+              </linearGradient>
+              <pattern
+                id={facadeId + "-" + m.name}
+                width="3"
+                height="3.2"
+                patternUnits="userSpaceOnUse"
+              >
+                <rect
+                  x={m.curtain ? 0.1 : 0.45}
+                  y=".35"
+                  width={m.curtain ? 2.8 : 2.1}
+                  height={m.curtain ? 2.7 : 1.95}
+                  fill={`url(#${facadeId}-glass-${m.name})`}
+                />
+              </pattern>
+            </g>
+          ))}
+        </defs>
         {shapes}
         {reading && (
           <g
@@ -226,7 +276,7 @@ function MapDrawing({
         )}
       </>
     );
-  }, [features, bearing, pitch, selected, visible, reading]);
+  }, [features, bearing, pitch, selected, visible, reading, facadeId]);
 }
 
 export function GeoTwin({ data, zone }: { data: MapCollection; zone: string }) {

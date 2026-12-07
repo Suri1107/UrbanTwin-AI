@@ -103,7 +103,11 @@ test("a tagged building rises in 3D and returns to its footprint in 2D", async (
     name: "Interactive geospatial twin",
   });
   const shapes = twin.locator('[data-feature="test-building"] path');
+  const windows = twin.locator(
+    '[data-feature="test-building"] rect[fill^="url("]',
+  );
   await expect(shapes).toHaveCount(5);
+  await expect(windows).toHaveCount(4);
   await shapes.last().click();
   await expect(
     twin.getByRole("heading", { name: "Test library" }),
@@ -111,6 +115,7 @@ test("a tagged building rises in 3D and returns to its footprint in 2D", async (
   await expect(twin.getByText("10 m · Fixture height")).toBeVisible();
   await twin.getByRole("button", { name: "2D", exact: true }).click();
   await expect(shapes).toHaveCount(1);
+  await expect(windows).toHaveCount(0);
   await twin.getByRole("button", { name: "3D", exact: true }).click();
   await expect(shapes).toHaveCount(5);
   await page.getByRole("button", { name: "Sign out" }).click();

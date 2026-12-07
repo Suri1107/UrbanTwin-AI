@@ -1,5 +1,9 @@
 # Changelog
 
+## Building façade detail
+
+- Added six architectural finishes with framed windows and tinted glass to the Bengaluru map. Individual footprints retain their own colours across zooms. The study map also shows window detail on buildings with known or estimated heights.
+
 ## Citywide Bengaluru coverage · 2026-12-07
 
 - Added a local citywide tile archive and neighbourhood-scale 3D map, a city reset, feature inspection and on-demand neighbourhood weather. The study maps remain available under Map coverage.

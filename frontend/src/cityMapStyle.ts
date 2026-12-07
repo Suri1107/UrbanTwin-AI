@@ -3,6 +3,7 @@ import type {
   StyleSpecification,
   VectorSourceSpecification,
 } from "maplibre-gl";
+import { facadePattern, roofColour, wallColour } from "./buildingMaterials";
 
 export const cityBounds: [number, number, number, number] = [
   77.34, 12.73, 77.9, 13.24,
@@ -45,18 +46,10 @@ export function cityMapStyle(source: TileSource): StyleSpecification {
     ["get", "name"],
     "",
   ];
-  const walls: ExpressionSpecification = [
-    "match",
-    ["%", ["floor", ["/", ["to-number", ["id"], 0], 10]], 5],
+  const height: ExpressionSpecification = [
+    "to-number",
+    ["get", "render_height"],
     0,
-    "#dea38e",
-    1,
-    "#d4ae76",
-    2,
-    "#ac9ac6",
-    3,
-    "#8fbda7",
-    "#99b5c2",
   ];
   return {
     version: 8,
@@ -144,20 +137,47 @@ export function cityMapStyle(source: TileSource): StyleSpecification {
         minzoom: 13,
         source: "city",
         "source-layer": "building",
-        paint: { "fill-color": walls, "fill-outline-color": "#714a5b" },
+        paint: { "fill-color": roofColour, "fill-outline-color": "#714a5b" },
       },
       {
         id: "buildings-3d",
         type: "fill-extrusion",
         minzoom: 14,
+        maxzoom: 16,
         source: "city",
         "source-layer": "building",
         filter: ["!=", ["get", "hide_3d"], true],
         paint: {
-          "fill-extrusion-color": walls,
-          "fill-extrusion-height": ["to-number", ["get", "render_height"], 0],
+          "fill-extrusion-color": wallColour,
+          "fill-extrusion-height": height,
           "fill-extrusion-base": ["to-number", ["get", "render_min_height"], 0],
-          "fill-extrusion-opacity": 0.97,
+          "fill-extrusion-opacity": 1,
+        },
+      },
+      {
+        id: "building-windows",
+        type: "fill-extrusion",
+        minzoom: 16,
+        source: "city",
+        "source-layer": "building",
+        filter: ["all", ["!=", ["get", "hide_3d"], true], [">", height, 0]],
+        paint: {
+          "fill-extrusion-pattern": facadePattern,
+          "fill-extrusion-height": height,
+          "fill-extrusion-base": ["to-number", ["get", "render_min_height"], 0],
+        },
+      },
+      {
+        id: "building-roofs",
+        type: "fill-extrusion",
+        minzoom: 16,
+        source: "city",
+        "source-layer": "building",
+        filter: ["all", ["!=", ["get", "hide_3d"], true], [">", height, 0]],
+        paint: {
+          "fill-extrusion-color": roofColour,
+          "fill-extrusion-height": height,
+          "fill-extrusion-base": height,
         },
       },
       {
