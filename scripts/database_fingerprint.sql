@@ -15,6 +15,11 @@ WITH records AS (
     UNION ALL SELECT 'traffic-reading', to_jsonb(t)::text FROM urban.traffic_observations t
     UNION ALL SELECT 'environment-download', to_jsonb(t)::text FROM environment.downloads t
     UNION ALL SELECT 'environment-refresh', to_jsonb(t)::text FROM environment.refresh t
+    UNION ALL SELECT 'sensor', to_jsonb(t)::text FROM urban.sensors t
+    UNION ALL SELECT 'sensor-config', to_jsonb(t)::text FROM iot.devices t
+    UNION ALL SELECT 'sensor-frame', to_jsonb(t)::text FROM iot.frames t
+    UNION ALL SELECT 'sensor-reading', to_jsonb(t)::text FROM urban.sensor_readings t
+    UNION ALL SELECT 'sensor-alert', to_jsonb(t)::text FROM urban.sensor_alerts t
     UNION ALL SELECT 'map-source', to_jsonb(t)::text FROM citymap.snapshot t
     UNION ALL SELECT 'map-feature', to_jsonb(t)::text FROM citymap.features t
 )

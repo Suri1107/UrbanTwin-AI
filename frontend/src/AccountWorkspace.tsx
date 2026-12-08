@@ -11,10 +11,12 @@ import {
   LogOut,
   Map as MapIcon,
   RefreshCw,
+  RadioTower,
   Settings2,
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
 import { EnvironmentPanel, type EnvironmentData } from "./EnvironmentPanel";
+import { SensorPanel, type SensorFrame } from "./SensorPanel";
 import {
   TrafficPanel,
   type TrafficHistory,
@@ -230,6 +232,7 @@ const sections = [
   { id: "map", label: "City map", icon: MapIcon },
   { id: "traffic", label: "Traffic intelligence", icon: ChartNoAxesCombined },
   { id: "environment", label: "Environment", icon: CloudRain },
+  { id: "sensors", label: "Sensor network", icon: RadioTower },
   { id: "pipeline", label: "Data engineering", icon: Database },
   { id: "settings", label: "Preferences", icon: Settings2 },
 ] as const;
@@ -294,6 +297,13 @@ function TwinLayer({ zone, onExit }: { zone: string; onExit: () => void }) {
   if (!data.features.length)
     return <p>No geographic features in this study area.</p>;
   return <GeoTwin data={data} zone={zone} />;
+}
+
+function SensorView({ onExit }: { onExit: () => void }) {
+  const { data, error, retry } = usePanelData<SensorFrame>("sensors", onExit);
+  if (error) return <LoadError error={error} retry={retry} />;
+  if (!data) return <LoadingPanel label="Reading the virtual network…" />;
+  return <SensorPanel initial={data} />;
 }
 
 function EnvironmentView({ onExit }: { onExit: () => void }) {
@@ -444,6 +454,7 @@ function Overview({ user, onExit }: { user: Profile; onExit: () => void }) {
     onExit,
   );
   const latest = data?.series.at(-1);
+  const network = usePanelData<SensorFrame>("sensors", onExit).data;
   const metric =
     user.settings.metric === "temperature" ? "temperature" : "PM2.5";
   return (
@@ -515,6 +526,19 @@ function Overview({ user, onExit }: { user: Profile; onExit: () => void }) {
                 <span>Days with a daily mean</span>
               </div>
             </dl>
+          )}
+          {network && (
+            <section className="traffic-card">
+              <h2>Virtual sensor health</h2>
+              <p>
+                {network.devices.filter((d) => d.status === "Healthy").length}{" "}
+                of {network.devices.length} healthy in the latest saved
+                simulation tick.
+              </p>
+              <a href="/workspace?view=sensors">
+                Inspect readings and alerts ↗
+              </a>
+            </section>
           )}
           <DailyHistory data={data} metric={user.settings.metric} />
         </>
@@ -680,6 +704,7 @@ function PrivateView({
         {section.id === "map" && <CityMapView onExit={onExit} />}
         {section.id === "traffic" && <TrafficView onExit={onExit} />}
         {section.id === "environment" && <EnvironmentView onExit={onExit} />}
+        {section.id === "sensors" && <SensorView onExit={onExit} />}
         {section.id === "pipeline" && (
           <>
             <button

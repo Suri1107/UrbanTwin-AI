@@ -60,6 +60,18 @@ services:
       PGPASSWORD: ${DB_ENV_WRITER_PASSWORD:?Run python scripts/configure_database.py}
     command: ["python", "-u", "-m", "app.environment_ingest", "--watch"]
     restart: unless-stopped
+  virtual-sensors:
+    build: ./backend
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: db
+      PGDATABASE: urbantwin
+      PGUSER: urbantwin_environment
+      PGPASSWORD: ${DB_ENV_WRITER_PASSWORD:?Run python scripts/configure_database.py}
+    command: ["python", "-u", "-m", "app.sensor_engine", "--watch"]
+    restart: unless-stopped
   web:
     build: ./frontend
     depends_on:

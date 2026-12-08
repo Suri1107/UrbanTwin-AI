@@ -1,5 +1,10 @@
 # Changelog
 
+## Virtual sensor network
+
+- Added seven persistent virtual instruments, an independent simulation clock and resumable server-sent events.
+- Added selectable city map markers, sampling history with gaps, alert and recovery times, and operator-configurable sampling intervals.
+
 ## Environment and waterlogging sensitivity
 
 - Added an hourly weather and CAMS air quality archive for five Bengaluru neighbourhoods with original downloads, US AQI, saved editions and offline reading.

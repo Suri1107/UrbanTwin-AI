@@ -255,6 +255,8 @@ if __name__ == "__main__":
             db.execute(
                 text("GRANT USAGE ON SCHEMA environment TO urbantwin_environment")
             )
+            db.execute(text("GRANT USAGE ON SCHEMA iot TO urbantwin_environment"))
+            db.execute(text("GRANT EXECUTE ON FUNCTION iot.advance() TO urbantwin_environment"))
             db.execute(
                 text(
                     "GRANT SELECT,INSERT ON environment.downloads TO urbantwin_environment"

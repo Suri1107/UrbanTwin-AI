@@ -1,0 +1,107 @@
+.sensor-header {
+  background:
+    radial-gradient(ellipse at top right, #603249, transparent 64%), #391c2b;
+}
+.sensor-header .eyebrow,
+.sensor-counts > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sensor-counts,
+.sensor-bank {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  margin-top: 18px;
+}
+.sensor-counts > div {
+  border-top: 1px solid #775164;
+  padding: 12px 0;
+}
+.sensor-counts strong {
+  font-size: 1.7rem;
+}
+.sensor-counts i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.sensor-bank {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+}
+.sensor-bank button {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 7px 11px;
+  text-align: left;
+  background: #4b2336;
+  padding: 14px;
+  border: 1px solid #77495d;
+  border-radius: 11px;
+  color: #fff1dd;
+}
+.sensor-bank button[aria-pressed="true"] {
+  border-color: #f6ca9d;
+  background: #632e44;
+}
+.sensor-bank small {
+  display: block;
+  font-weight: 400;
+}
+.sensor-bank b {
+  grid-column: 2;
+  font-size: 0.75rem;
+}
+.sensor-value {
+  font-size: 2.3rem;
+  font-weight: 700;
+}
+.sensor-value small {
+  font-size: 1rem;
+}
+.sensor-trace {
+  background: #341b2a;
+  border-radius: 12px;
+  padding: 12px;
+  margin-top: 16px;
+}
+.sensor-trace svg {
+  width: 100%;
+  display: block;
+}
+.sensor-trace text {
+  fill: #f7e1ce;
+  font: 13px system-ui;
+}
+.sensor-trace label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.sensor-trace input {
+  flex: 1;
+  min-width: 90px;
+  accent-color: #78d8bd;
+}
+.sensor-marker {
+  width: 19px;
+  height: 19px;
+  border: 3px solid #fff0db;
+  background: #692844;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px #70cbb998;
+}
+.sensor-alerts {
+  padding-left: 1.3em;
+}
+@media (max-width: 520px) {
+  .sensor-counts {
+    grid-template-columns: 1fr 1fr;
+  }
+  .sensor-bank {
+    grid-template-columns: 1fr;
+  }
+}

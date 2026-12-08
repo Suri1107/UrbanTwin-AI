@@ -1,6 +1,6 @@
 # Project status
 
-Milestones 1–8 deliver the application foundation, spatial persistence, data pipeline, accounts, signed-in command centre, interactive geospatial twin, synthetic traffic and neighbourhood environmental analysis. The [roadmap](ROADMAP.md) lists each acceptance check.
+Milestones 1–9 deliver the foundation, spatial persistence, data pipeline, accounts, command centre, geospatial twin, traffic and environmental analysis, and a streaming virtual sensor network. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -16,7 +16,13 @@ Milestones 1–8 deliver the application foundation, spatial persistence, data p
 
 ## Next milestone
 
-Milestone 9 adds virtual IoT sensor readings, event streaming and offline or faulty sensor alerts.
+Milestone 10 evaluates a baseline and a trained forecasting model on chronological data splits.
+
+## Milestone 9 evidence
+
+- Seeded seven synthetic sensors, 123 actual stored samples and three resolved alert intervals over the first 24 simulated minutes. Replaying the seed preserved counts. Two concurrent clock requests committed one new tick.
+- Verified fresh SSE ticks 29 and 30 through the local web proxy, including reconnect using the last received event ID. A browser test also replayed the saved vehicle-speed fault from tick 12.
+- All 42 backend tests and 16 browser tests passed locally, including sensor selection and event replay at 375 px. The [sensor walkthrough](docs/SENSORS.md) documents sampling periods, units, fault injection and recovery.
 
 ## Milestone 8 evidence
 

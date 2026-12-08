@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   Map as VectorMap,
   NavigationControl,
+  Marker,
   ScaleControl,
   type GeoJSONSource,
 } from "maplibre-gl";
@@ -9,6 +10,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { installFacadeImages } from "./buildingMaterials";
 import { prepareBuildingTile } from "./buildingTiles";
 import { NeighbourhoodWeather } from "./NeighbourhoodWeather";
+import type { SensorFrame } from "./SensorPanel";
 import {
   cityBounds,
   cityMapStyle,
@@ -30,6 +32,10 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
     [problem, setProblem] = useState(""),
     [edition, setEdition] = useState("");
   const [ready, setReady] = useState(false),
+    [sensors, setSensors] = useState(
+      new URLSearchParams(location.search).has("sensor"),
+    ),
+    [sensorNote, setSensorNote] = useState(""),
     [traffic, setTraffic] = useState(false),
     [trafficNote, setTrafficNote] = useState("");
   const [selection, select] = useState<{
@@ -222,6 +228,63 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
       });
     return () => controller.abort();
   }, [traffic, ready]);
+  useEffect(() => {
+    const m = map.current;
+    if (!ready || !sensors || !m) return;
+    const controller = new AbortController();
+    const markers: Marker[] = [];
+    fetch("/api/v1/sensors", { signal: controller.signal })
+      .then(async (r) => {
+        if (!r.ok) throw new Error();
+        const data: SensorFrame = await r.json();
+        if (controller.signal.aborted) return;
+        const target = data.devices.find(
+          (d) => d.id === new URLSearchParams(location.search).get("sensor"),
+        );
+        for (const device of data.devices) {
+          const link = document.createElement("a");
+          link.className = "sensor-marker";
+          link.setAttribute("role", "link");
+          link.href =
+            "/workspace?view=sensors&sensor=" + encodeURIComponent(device.id);
+          link.setAttribute("aria-label", "Inspect " + device.label);
+          link.title = device.label + " · " + device.kind;
+          markers.push(
+            new Marker({ element: link })
+              .setLngLat([device.lon, device.lat])
+              .addTo(m),
+          );
+        }
+        if (target)
+          m.jumpTo({ center: [target.lon, target.lat], zoom: 16, pitch: 0 });
+        else if (data.devices.length)
+          m.fitBounds(
+            [
+              [
+                Math.min(...data.devices.map((d) => d.lon)),
+                Math.min(...data.devices.map((d) => d.lat)),
+              ],
+              [
+                Math.max(...data.devices.map((d) => d.lon)),
+                Math.max(...data.devices.map((d) => d.lat)),
+              ],
+            ],
+            { padding: 45, duration: 0 },
+          );
+        setSensorNote(
+          data.devices.length +
+            " synthetic locations · select a marker for readings",
+        );
+      })
+      .catch(() => {
+        if (!controller.signal.aborted)
+          setSensorNote("Sensors unavailable. Toggle the layer to retry.");
+      });
+    return () => {
+      controller.abort();
+      markers.forEach((marker) => marker.remove());
+    };
+  }, [sensors, ready]);
   function navigate(value: string) {
     setArea(value);
     select(null);
@@ -285,6 +348,19 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           Synthetic traffic
         </label>
         {traffic && <small role="status">{trafficNote}</small>}
+        <label>
+          <input
+            type="checkbox"
+            checked={sensors}
+            disabled={!ready}
+            onChange={(e) => {
+              setSensors(e.target.checked);
+              setSensorNote("Loading sensor locations…");
+            }}
+          />{" "}
+          Virtual sensors
+        </label>
+        {sensors && <small role="status">{sensorNote}</small>}
       </div>
       <div className="city-stage">
         <div
