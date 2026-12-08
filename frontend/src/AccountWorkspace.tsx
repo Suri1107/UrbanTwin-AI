@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
 import { EnvironmentPanel, type EnvironmentData } from "./EnvironmentPanel";
+import { bengaluruTime } from "./bengaluruTime";
 import { SensorPanel, type SensorFrame } from "./SensorPanel";
 import {
   TrafficPanel,
@@ -323,7 +324,7 @@ function EnvironmentView({ onExit }: { onExit: () => void }) {
             <option value="">Latest available</option>
             {data.editions.map((e) => (
               <option key={e} value={e}>
-                {e.slice(0, 13).replace("T", " ")}:00 UTC batch
+                Through {bengaluruTime(e)}
               </option>
             ))}
           </select>

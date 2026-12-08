@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { CloudRain, Droplets, Thermometer, Wind } from "lucide-react";
 import { SeriesChart } from "./SeriesChart";
+import { bengaluruTime, modelTime } from "./bengaluruTime";
 
 type Cell = {
   grid: [number, number];
@@ -28,12 +29,6 @@ const display = (n: number | null, unit = "") =>
     ? "Unavailable"
     : n.toLocaleString("en-IN", { maximumFractionDigits: 1 }) +
       (unit ? " " + unit : "");
-const ist = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "Asia/Kolkata",
-  }).format(new Date(iso));
 function value(cell: Cell | undefined, field: string, time: string) {
   return cell?.values[field]?.[cell.times.indexOf(time)] ?? null;
 }
@@ -66,6 +61,7 @@ export function EnvironmentPanel({
   const [site, setSite] = useState("City centre"),
     [field, setField] = useState("temperature_2m");
   const [choice, choose] = useState(""),
+    [inspectedHour, inspectHour] = useState<number | null>(null),
     [addRain, setRain] = useState(0),
     [sealed, setSealed] = useState(65),
     [drain, setDrain] = useState(8);
@@ -88,8 +84,14 @@ export function EnvironmentPanel({
     : Date.parse(data.now);
   const latest = new Date(reference).toISOString().slice(0, 13) + ":00";
   const defaultTime = times.filter((t) => t <= latest).at(-1) ?? times[0];
-  const time = times.includes(choice) ? choice : defaultTime,
-    day = time.slice(0, 10);
+  const time = times.includes(choice) ? choice : defaultTime;
+  const { day, hour } = modelTime(time);
+  const schedule = times.map(modelTime);
+  const dayHours = schedule.filter((t) => t.day === day);
+  function selectTime(utc: string) {
+    choose(utc);
+    inspectHour(null);
+  }
   const weatherCell = weather?.locations[site],
     airCell = air?.locations[site];
   const at = (key: string, name = site, t = time) =>
@@ -97,12 +99,13 @@ export function EnvironmentPanel({
   const rain = at("precipitation");
   const baseline = risk(rain, sealed, drain),
     scenario = risk(rain == null ? null : rain + addRain, sealed, drain);
-  const days = Array.from(new Set(times.map((t) => t.slice(0, 10))));
+  const days = Array.from(new Set(schedule.map((t) => t.day)));
   const slots = Array.from({ length: 24 }, (_, h) => {
-    const stamp = day + "T" + String(h).padStart(2, "0") + ":00";
-    const v = at(field, site, stamp);
+    const label = String(h).padStart(2, "0") + ":30";
+    const stamp = dayHours.find((t) => t.hour === label);
+    const v = stamp ? at(field, site, stamp.utc) : null;
     return {
-      label: stamp.slice(11) + " UTC",
+      label: label + " IST",
       value: v,
       hours: v === null ? 0 : 1,
     };
@@ -133,12 +136,10 @@ export function EnvironmentPanel({
       : pm > avg + Math.max(2 * deviation, 1)
         ? "Above recent range"
         : "Within or below recent range";
-  const dateChange = (d: string) =>
-    choose(
-      times.includes(d + "T" + time.slice(11))
-        ? d + "T" + time.slice(11)
-        : times.find((t) => t.startsWith(d))!,
-    );
+  function dateChange(d: string) {
+    const available = schedule.filter((t) => t.day === d);
+    selectTime((available.find((t) => t.hour === hour) ?? available[0]).utc);
+  }
   return (
     <div className="env-panel">
       <div className="traffic-filters">
@@ -151,7 +152,7 @@ export function EnvironmentPanel({
           </select>
         </label>
         <label>
-          Model day (UTC)
+          Model day (IST)
           <select value={day} onChange={(e) => dateChange(e.target.value)}>
             {days.map((d) => (
               <option key={d}>{d}</option>
@@ -159,15 +160,13 @@ export function EnvironmentPanel({
           </select>
         </label>
         <label>
-          Model hour (UTC)
-          <select value={time} onChange={(e) => choose(e.target.value)}>
-            {times
-              .filter((t) => t.startsWith(day))
-              .map((t) => (
-                <option key={t} value={t}>
-                  {t.slice(11)}
-                </option>
-              ))}
+          Model hour (IST)
+          <select value={time} onChange={(e) => selectTime(e.target.value)}>
+            {dayHours.map((t) => (
+              <option key={t.utc} value={t.utc}>
+                {t.hour}
+              </option>
+            ))}
           </select>
         </label>
       </div>
@@ -175,7 +174,7 @@ export function EnvironmentPanel({
         <div className="eyebrow">Modelled conditions</div>
         <h2>{site}</h2>
         <p>
-          {ist(time + "Z")} IST ·{" "}
+          {bengaluruTime(time + "Z")} ·{" "}
           {archived ? "Archived edition" : "Latest saved edition"}
         </p>
         <div className="env-stats">
@@ -265,7 +264,7 @@ export function EnvironmentPanel({
           </select>
         </label>
         <p>
-          {day} UTC · selected hour is{" "}
+          {day} IST · selected hour is{" "}
           {Date.parse(time + "Z") >
           Date.parse(data.feeds[data.fields[field].feed]?.fetched_at ?? "")
             ? "a model forecast for after download"
@@ -277,6 +276,9 @@ export function EnvironmentPanel({
             key={site + field + day}
             slots={slots}
             hourly
+            timezone="IST"
+            selectedIndex={inspectedHour ?? Number(hour.slice(0, 2))}
+            onSelectIndex={inspectHour}
             unit={data.fields[field].unit}
           />
         ) : (
@@ -422,7 +424,7 @@ export function EnvironmentPanel({
                 : "Open-Meteo · weather model"}
             </h3>
             <p>
-              Downloaded {ist(f.fetched_at)} IST ·{" "}
+              Downloaded {bengaluruTime(f.fetched_at)} ·{" "}
               {Object.keys(f.locations).length} location(s)
               {Date.parse(data.now) - Date.parse(f.fetched_at) > 2 * 3600000
                 ? " · older cached data"

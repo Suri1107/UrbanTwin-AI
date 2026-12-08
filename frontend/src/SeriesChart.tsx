@@ -150,15 +150,19 @@ export function SeriesChart({
   unit,
   hourly = false,
   timezone = "UTC",
+  selectedIndex,
+  onSelectIndex,
 }: {
   slots: Slot[];
   unit: string;
   hourly?: boolean;
   timezone?: string;
+  selectedIndex?: number;
+  onSelectIndex?: (index: number) => void;
 }) {
   const id = useId();
   const [view, setView] = useState<View>(hourly ? "Bar" : "Line");
-  const [index, setIndex] = useState(() =>
+  const [localIndex, setLocalIndex] = useState(() =>
     hourly
       ? Math.max(
           0,
@@ -166,6 +170,8 @@ export function SeriesChart({
         )
       : slots.length - 1,
   );
+  const index = selectedIndex ?? localIndex;
+  const setIndex = onSelectIndex ?? setLocalIndex;
   const values = slots.flatMap((s) => (s.value === null ? [] : [s.value]));
   const barLike = view === "Bar" || view === "Area";
   const min = Math.min(...values),

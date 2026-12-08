@@ -1,6 +1,6 @@
 # Bengaluru environment
 
-Open the local [Environment dashboard](http://127.0.0.1:5173/workspace?view=environment) and select **Try a demo** or sign in. Select a neighbourhood, model day and hour. The cards show the selected hour in Bengaluru time. The hourly chart uses UTC so each full day contains 24 slots. Line, scatter, bar and area show model values. Pie shows hourly coverage.
+Open the local [Environment dashboard](http://127.0.0.1:5173/workspace?view=environment) and select **Try a demo** or sign in. The model day, hour, conditions card and hourly chart use Bengaluru time (IST). Each model hour falls on the half hour in IST. For example, the provider’s 01:00 UTC reading appears at 06:30 IST, and its 19:00 UTC reading appears at 00:30 IST on the following day. Line, scatter, bar and area show model values. Pie shows coverage for the selected local day.
 
 ## What the sources cover
 
