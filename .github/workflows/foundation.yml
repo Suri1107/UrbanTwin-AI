@@ -44,6 +44,9 @@ jobs:
           curl --fail http://127.0.0.1:5173/api/v1/environment | python -c 'import json, sys; data=json.load(sys.stdin); assert set(data["feeds"])=={"weather","air"} and data["fields"]["us_aqi"]["unit"]=="USAQI"'
           curl --fail http://127.0.0.1:5173/api/v1/zones | python -c 'import json, sys; assert [r["road_count"] for r in json.load(sys.stdin)] == [3, 3]'
           curl --fail http://127.0.0.1:5173/api/v1/pipelines/summaries | python -c 'import json, sys; rows=json.load(sys.stdin); assert len(rows)==2 and all(r["hours"]==24 for r in rows)'
+      - name: Check held-out forecast results
+        run: |
+          curl --fail http://127.0.0.1:5173/api/v1/predictions | python -c 'import json,sys; r=json.load(sys.stdin); assert r["scores"]["test"]["tree"]["n"] == 2016 and len(r["roads"]) == 12'
       - name: Verify live sensor stream and reconnect through the web proxy
         run: python scripts/verify_sensor_stream.py
       - name: Check restart persistence and restore to a new database

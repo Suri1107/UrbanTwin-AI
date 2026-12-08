@@ -19,6 +19,12 @@ import { EnvironmentPanel, type EnvironmentData } from "./EnvironmentPanel";
 import { bengaluruTime } from "./bengaluruTime";
 import { SensorPanel, type SensorFrame } from "./SensorPanel";
 import {
+  Evaluation,
+  ForecastPanel,
+  type ForecastReport,
+  type CorridorForecast,
+} from "./ForecastPanel";
+import {
   TrafficPanel,
   type TrafficHistory,
   type TrafficNetwork,
@@ -234,6 +240,11 @@ const sections = [
   { id: "traffic", label: "Traffic intelligence", icon: ChartNoAxesCombined },
   { id: "environment", label: "Environment", icon: CloudRain },
   { id: "sensors", label: "Sensor network", icon: RadioTower },
+  {
+    id: "predictions",
+    label: "Predictive analytics",
+    icon: ChartNoAxesCombined,
+  },
   { id: "pipeline", label: "Data engineering", icon: Database },
   { id: "settings", label: "Preferences", icon: Settings2 },
 ] as const;
@@ -300,6 +311,60 @@ function TwinLayer({ zone, onExit }: { zone: string; onExit: () => void }) {
   return <GeoTwin data={data} zone={zone} />;
 }
 
+function ForecastHistory({
+  id,
+  road,
+  report,
+  onExit,
+}: {
+  id: string;
+  road: string;
+  report: ForecastReport;
+  onExit: () => void;
+}) {
+  const { data, error, retry } = usePanelData<CorridorForecast>(
+    "predictions/" + encodeURIComponent(id) + "/" + encodeURIComponent(road),
+    onExit,
+  );
+  if (error) return <LoadError error={error} retry={retry} />;
+  return data ? (
+    <ForecastPanel data={data} report={report} />
+  ) : (
+    <LoadingPanel label="Reading corridor forecasts…" />
+  );
+}
+function ForecastView({ onExit }: { onExit: () => void }) {
+  const { data, error, retry } = usePanelData<ForecastReport>(
+    "predictions",
+    onExit,
+  );
+  const [selection, select] = useState("");
+  if (error) return <LoadError error={error} retry={retry} />;
+  if (!data) return <LoadingPanel label="Loading forecast evaluation…" />;
+  const road = selection || data.roads[0].id;
+  return (
+    <div className="env-panel forecast-page">
+      <Evaluation report={data} />
+      <label className="scope-control">
+        Forecast corridor{" "}
+        <select value={road} onChange={(e) => select(e.target.value)}>
+          {data.roads.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <ForecastHistory
+        key={road}
+        id={data.model_id}
+        report={data}
+        road={road}
+        onExit={onExit}
+      />
+    </div>
+  );
+}
 function SensorView({ onExit }: { onExit: () => void }) {
   const { data, error, retry } = usePanelData<SensorFrame>("sensors", onExit);
   if (error) return <LoadError error={error} retry={retry} />;
@@ -706,6 +771,7 @@ function PrivateView({
         {section.id === "traffic" && <TrafficView onExit={onExit} />}
         {section.id === "environment" && <EnvironmentView onExit={onExit} />}
         {section.id === "sensors" && <SensorView onExit={onExit} />}
+        {section.id === "predictions" && <ForecastView onExit={onExit} />}
         {section.id === "pipeline" && (
           <>
             <button

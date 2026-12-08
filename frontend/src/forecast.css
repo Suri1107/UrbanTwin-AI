@@ -1,0 +1,46 @@
+.forecast-plot {
+  background: #351c2a;
+  border-radius: 14px;
+  padding: 14px;
+  margin-top: 18px;
+}
+.forecast-plot svg {
+  width: 100%;
+  display: block;
+}
+.forecast-plot text {
+  fill: #ffe7d1;
+  font: 13px system-ui;
+}
+.forecast-plot label,
+.forecast-legend,
+.forecast-alerts {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.forecast-plot input {
+  flex: 1;
+  min-width: 90px;
+  accent-color: #82d8bd;
+}
+.forecast-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.forecast-legend i {
+  width: 11px;
+  height: 4px;
+  border-radius: 2px;
+}
+.forecast-next strong {
+  font-size: 2.2rem;
+}
+.forecast-alerts button {
+  border-radius: 8px;
+}
+.forecast-page code {
+  overflow-wrap: anywhere;
+}

@@ -1,6 +1,6 @@
 # Project status
 
-Milestones 1–9 deliver the foundation, spatial persistence, data pipeline, accounts, command centre, geospatial twin, traffic and environmental analysis, and a streaming virtual sensor network. The [roadmap](ROADMAP.md) lists each acceptance check.
+Milestones 1–10 deliver the foundation, spatial persistence, data pipeline, accounts, command centre, geospatial twin, traffic and environmental analysis, virtual sensors and evaluated one-hour traffic forecasts. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -16,7 +16,13 @@ Milestones 1–9 deliver the foundation, spatial persistence, data pipeline, acc
 
 ## Next milestone
 
-Milestone 10 evaluates a baseline and a trained forecasting model on chronological data splits.
+Milestone 11 adds replayable closure, demand, rainfall and capacity simulations.
+
+## Milestone 10 evidence
+
+- Evaluated four demand estimates on 2,016 held-out hours across 12 corridors. The fitted model had MAE of 24.455 vehicles/hour. The trailing profile scored 24.449 and the weekly baseline scored 30.338.
+- The dashboard exposes the validation and test results, historical forecasts and anomaly hours, corridor peak errors and a next-hour inference using the stored model. The [model card](docs/MODEL_CARD.md) gives the split dates, training command, limitations and a worked example.
+- All 45 backend tests and 17 browser tests passed locally. Changing the final held-out target in an isolated database left the fitted tree, validation scores and anomaly cutoff unchanged.
 
 ## Milestone 9 evidence
 

@@ -23,6 +23,10 @@ Windows and Linux/macOS native startup, dependency installation and test command
 
 Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try an isolated demo. Use **City map** for the street map and study cells, and **Data engineering** for original downloads and run checks. The latest mean on **Overview** links directly to its date and source. In **Preferences**, choose temperature or PM2.5 and save a 7-, 14- or 30-day history window. Select **Line**, **Scatter**, **Bar** or **Area** to explore values by date. **Pie** shows complete, partial and missing days. The same controls appear in each hourly pipeline drill-down, where the pie counts accepted hourly records by six-hour interval and shows any missing hours.
 
+## Explore traffic forecasts
+
+Open [Predictive analytics](http://127.0.0.1:5173/workspace?view=predictions) to compare one-hour forecasts with generated traffic for the final study week. Choose a corridor, inspect a flagged hour or compare the fitted model with three simple baselines. [Measured errors and reproducible training instructions](docs/MODEL_CARD.md)
+
 ## Monitor virtual sensors
 
 The [virtual sensor network](http://127.0.0.1:5173/workspace?view=sensors) streams seven simulated instruments. Choose **Traffic volume** to explore a counter going offline and recovering. Select **Locate on city map** to open its position in the study area. [Sensor walkthrough and sampling configuration](docs/SENSORS.md)

@@ -1,5 +1,10 @@
 # Changelog
 
+## Predictive analytics
+
+- Added reproducible one-hour synthetic traffic forecasts, versioned model storage, chronological evaluations and residual-based anomaly detection.
+- Added a corridor dashboard with hourly comparisons, validation and test scores, peak-period errors and inference for the hour after the study.
+
 ## Virtual sensor network
 
 - Added seven persistent virtual instruments, an independent simulation clock and resumable server-sent events.
