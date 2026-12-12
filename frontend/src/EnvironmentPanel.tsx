@@ -54,12 +54,15 @@ const colours: Record<string, string> = {
 export function EnvironmentPanel({
   data,
   archived,
+  site,
+  setSite,
 }: {
   data: EnvironmentData;
   archived: boolean;
+  site: string;
+  setSite: (site: string) => void;
 }) {
-  const [site, setSite] = useState("City centre"),
-    [field, setField] = useState("temperature_2m");
+  const [field, setField] = useState("temperature_2m");
   const [choice, choose] = useState(""),
     [inspectedHour, inspectHour] = useState<number | null>(null),
     [addRain, setRain] = useState(0),
@@ -171,11 +174,16 @@ export function EnvironmentPanel({
         </label>
       </div>
       <section className="traffic-card env-conditions">
-        <div className="eyebrow">Modelled conditions</div>
+        <div className="eyebrow">Saved hourly study · modelled conditions</div>
         <h2>{site}</h2>
         <p>
           {bengaluruTime(time + "Z")} ·{" "}
           {archived ? "Archived edition" : "Latest saved edition"}
+          {weather && " · Downloaded " + bengaluruTime(weather.fetched_at)}
+          {weather &&
+            Date.parse(data.now) - Date.parse(weather.fetched_at) >
+              2 * 3600000 &&
+            " · Weather archive overdue for refresh"}
         </p>
         <div className="env-stats">
           {(
@@ -200,6 +208,14 @@ export function EnvironmentPanel({
       </section>
       <section className="traffic-card">
         <h2>Air quality</h2>
+        {air && (
+          <p>
+            Saved model hour · {bengaluruTime(time + "Z")} · Downloaded{" "}
+            {bengaluruTime(air.fetched_at)}
+            {Date.parse(data.now) - Date.parse(air.fetched_at) > 2 * 3600000 &&
+              " · Air archive overdue for refresh"}
+          </p>
+        )}
         <div className="env-pollutants">
           {[
             "us_aqi",

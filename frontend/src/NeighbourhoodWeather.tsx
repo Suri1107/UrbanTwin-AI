@@ -14,9 +14,48 @@ export function NeighbourhoodWeather({
 }) {
   const [request, setRequest] = useState(automatic ? 1 : 0);
   const [result, setResult] = useState("");
+  const [station, setStation] = useState("");
   const [loading, setLoading] = useState(false);
   const [longitude, latitude] = point ?? neighbourhoods[area];
   const active = request > 0;
+  useEffect(() => {
+    if (!request) return;
+    const ctrl = new AbortController();
+    setStation("Checking nearby airport observations…");
+    fetch(
+      "/api/v1/environment/station?" +
+        new URLSearchParams({
+          latitude: String(latitude),
+          longitude: String(longitude),
+        }),
+      {
+        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(9000)]),
+        cache: "no-store",
+      },
+    )
+      .then(async (r) => {
+        if (!r.ok) throw new Error();
+        const { observation: s } = await r.json();
+        if (!s) throw new Error();
+        if (!ctrl.signal.aborted)
+          setStation(
+            s.station +
+              " airport · " +
+              s.distance_km +
+              " km away · " +
+              s.temperature_c +
+              " °C observed " +
+              bengaluruTime(s.observed_at),
+          );
+      })
+      .catch(() => {
+        if (!ctrl.signal.aborted)
+          setStation(
+            "No airport observation available within the past 90 minutes.",
+          );
+      });
+    return () => ctrl.abort();
+  }, [request, latitude, longitude]);
   useEffect(() => {
     if (!active) return;
     const refresh = () => {
@@ -39,7 +78,7 @@ export function NeighbourhoodWeather({
       timezone: "Asia/Kolkata",
     });
     const controller = new AbortController();
-    const cacheKey = "urbantwin.weather." + latitude + "," + longitude;
+    const cacheKey = "urbantwin.weather.v2." + latitude + "," + longitude;
     async function read() {
       try {
         const response = await fetch(
@@ -61,6 +100,10 @@ export function NeighbourhoodWeather({
           typeof data.current?.time !== "string" ||
           data.current_units?.temperature_2m !== "°C"
         )
+          throw new Error();
+        const stamp = Date.parse(data.current.time + "+05:30");
+        const age = Date.now() - stamp;
+        if (!Number.isFinite(age) || age < -5 * 60000 || age > 45 * 60000)
           throw new Error();
         const details = [
           ["relative_humidity_2m", "Humidity", "%"],
@@ -86,16 +129,24 @@ export function NeighbourhoodWeather({
         if (controller.signal.aborted) return;
         setResult(reading);
         try {
-          localStorage.setItem(cacheKey, reading);
+          localStorage.setItem(cacheKey, JSON.stringify({ stamp, reading }));
         } catch {
           /* Browser storage is optional. */
         }
       } catch {
         if (controller.signal.aborted) return;
         try {
-          const cached = localStorage.getItem(cacheKey);
-          if (cached) {
-            setResult("Cached weather · " + cached);
+          const cached = JSON.parse(localStorage.getItem(cacheKey) ?? "null");
+          if (
+            cached &&
+            typeof cached.reading === "string" &&
+            Date.now() >= cached.stamp &&
+            Date.now() - cached.stamp <= 86400000
+          ) {
+            setResult(
+              "Current update unavailable. Last successful lookup · " +
+                cached.reading,
+            );
             return;
           }
         } catch {
@@ -122,7 +173,8 @@ export function NeighbourhoodWeather({
             ) ?? -1;
           if (!cell || index < 0) throw new Error();
           setResult(
-            cell.values.temperature_2m[index] +
+            "Current update unavailable. Archive · " +
+              cell.values.temperature_2m[index] +
               " °C · " +
               bengaluruTime(cell.times[index] + "Z") +
               " · cached modelled temperature",
@@ -159,6 +211,14 @@ export function NeighbourhoodWeather({
         <span role="status">
           {result} · <a href="https://open-meteo.com/">Open-Meteo</a>
         </span>
+      )}
+      {station && (
+        <small>
+          {station}{" "}
+          <a href="https://aviationweather.gov/data/metar/?ids=VOBG,VOBL">
+            NOAA METAR
+          </a>
+        </small>
       )}
     </div>
   );

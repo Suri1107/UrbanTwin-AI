@@ -21,6 +21,7 @@ from app.accounts import routes as account_routes
 from app.city_map import routes as city_routes
 from app.city_tiles import router as tile_routes
 from app.environment_api import routes as environment_routes
+from app.station_weather import router as station_routes
 from app.forecast_api import routes as forecast_routes
 from app.sensor_api import routes as sensor_routes
 from app.traffic import routes as traffic_routes
@@ -149,6 +150,7 @@ def create_app() -> FastAPI:
     app.include_router(city_routes(query))
     app.include_router(tile_routes)
     app.include_router(environment_routes(query))
+    app.include_router(station_routes)
     app.include_router(forecast_routes(query))
     app.include_router(sensor_routes(query))
     app.include_router(traffic_routes(query))

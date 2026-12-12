@@ -7,6 +7,7 @@ test("citywide coverage opens first and weather follows the chosen neighbourhood
     process.env.URBANTWIN_SPATIAL_TESTS !== "1",
     "Requires demo accounts",
   );
+  await page.clock.setFixedTime(new Date("2026-12-07T10:35:00+05:30"));
   await page.route("https://api.open-meteo.com/v1/forecast?**", (route) =>
     route.fulfill({
       json: {

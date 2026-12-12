@@ -43,6 +43,7 @@ test("weather follows a locality and an arbitrary Bengaluru coordinate", async (
   page,
 }) => {
   test.skip(process.env.URBANTWIN_SPATIAL_TESTS !== "1", "Requires demo login");
+  await page.clock.setFixedTime(new Date("2026-12-08T12:05:00+05:30"));
   await page.route("**/api/v1/city/tiles/places", (r) =>
     r.fulfill({ json: [{ name: "Marathahalli", point: [77.7, 12.96] }] }),
   );

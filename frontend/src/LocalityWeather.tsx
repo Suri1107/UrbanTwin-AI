@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
 import { cityBounds, neighbourhoods } from "./cityMapStyle";
 import { NeighbourhoodWeather } from "./NeighbourhoodWeather";
-type Place = { name: string; point: [number, number] };
+export type Place = { name: string; point: [number, number] };
 const shortcuts = Object.entries(neighbourhoods).map(([name, point]) => ({
   name,
   point,
 }));
-export function LocalityWeather() {
+export function LocalityWeather({
+  choice,
+  choose,
+}: {
+  choice: Place;
+  choose: (place: Place) => void;
+}) {
   const [places, setPlaces] = useState<Place[]>(shortcuts),
-    [query, setQuery] = useState(""),
-    [choice, choose] = useState<Place>(
-      shortcuts.find((p) => p.name === "City centre")!,
-    );
+    [query, setQuery] = useState("");
   useEffect(() => {
     const ctrl = new AbortController();
     fetch("/api/v1/city/tiles/places", { signal: ctrl.signal })

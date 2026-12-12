@@ -4,6 +4,10 @@ Open the local [Environment dashboard](http://127.0.0.1:5173/workspace?view=envi
 
 ## What the sources cover
 
+Locality weather refreshes the selected coordinate every 15 minutes while the page is visible. The card accepts Open-Meteo current model times up to 45 minutes old. If a request fails, it labels any cached or archived reading and shows its original time. The station comparison uses the nearest of HAL (VOBG) and Bengaluru International (VOBL) reporting within 90 minutes. Distance and observation time identify the location of the physical thermometer. [NOAA airport observations](https://aviationweather.gov/data/api/)
+
+On native Windows, the hourly database refresh and the virtual sensor clock each need their worker process running. Follow the weather worker commands below and the [virtual sensor worker instructions](SENSORS.md). The Compose setup runs both services.
+
 | Requested location | Latitude | Longitude |
 | --- | ---: | ---: |
 | City centre | 12.975 | 77.585 |

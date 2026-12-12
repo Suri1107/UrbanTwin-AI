@@ -21,7 +21,8 @@ import { bengaluruTime } from "./bengaluruTime";
 import { SensorPanel, type SensorFrame } from "./SensorPanel";
 import { SimulationLab } from "./SimulationLab";
 import { CityCopilot } from "./CityCopilot";
-import { LocalityWeather } from "./LocalityWeather";
+import { LocalityWeather, type Place } from "./LocalityWeather";
+import { neighbourhoods } from "./cityMapStyle";
 import {
   Evaluation,
   ForecastPanel,
@@ -391,6 +392,27 @@ function SensorView({ onExit }: { onExit: () => void }) {
 }
 
 function EnvironmentView({ onExit }: { onExit: () => void }) {
+  const [choice, choose] = useState<Place>({
+    name: "City centre",
+    point: neighbourhoods["City centre"],
+  });
+  return (
+    <>
+      <LocalityWeather choice={choice} choose={choose} />
+      <h2>Archived neighbourhood study</h2>
+      <SavedEnvironment onExit={onExit} choice={choice} choose={choose} />
+    </>
+  );
+}
+function SavedEnvironment({
+  onExit,
+  choice,
+  choose,
+}: {
+  onExit: () => void;
+  choice: Place;
+  choose: (place: Place) => void;
+}) {
   const [edition, setEdition] = useState("");
   const { data, error, retry } = usePanelData<EnvironmentData>(
     "environment" + (edition ? "?as_of=" + encodeURIComponent(edition) : ""),
@@ -414,7 +436,22 @@ function EnvironmentView({ onExit }: { onExit: () => void }) {
         </label>
         <button onClick={retry}>Reload saved data</button>
       </div>
-      <EnvironmentPanel data={data} archived={Boolean(edition)} />
+      {Object.hasOwn(data.sites, choice.name) ? (
+        <EnvironmentPanel
+          data={data}
+          archived={Boolean(edition)}
+          site={choice.name}
+          setSite={(name) => {
+            const [lat, lon] = data.sites[name];
+            choose({ name, point: [lon, lat] });
+          }}
+        />
+      ) : (
+        <p>
+          There is no archived neighbourhood study for {choice.name}. Select a
+          study locality such as Kengeri to view its history.
+        </p>
+      )}
     </div>
   );
 }
@@ -787,13 +824,7 @@ function PrivateView({
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}
         {section.id === "map" && <CityMapView onExit={onExit} />}
         {section.id === "traffic" && <TrafficView onExit={onExit} />}
-        {section.id === "environment" && (
-          <>
-            <LocalityWeather />
-            <h2>Archived neighbourhood study</h2>
-            <EnvironmentView onExit={onExit} />
-          </>
-        )}
+        {section.id === "environment" && <EnvironmentView onExit={onExit} />}
         {section.id === "sensors" && <SensorView onExit={onExit} />}
         {section.id === "copilot" && <CityCopilot api={api} />}
         {section.id === "simulations" && <SimulationView onExit={onExit} />}
