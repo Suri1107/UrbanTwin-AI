@@ -1,6 +1,7 @@
 """Cookie sessions, account-owned settings and modelled environmental history."""
 
 import hashlib
+import json
 import re
 import secrets
 from datetime import date
@@ -11,6 +12,8 @@ from fastapi.security import APIKeyCookie
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from app.simulation import Scenario, simulate
+from app.copilot import QUESTIONS, Question, answer
 
 COOKIE = "urbantwin_session"
 cookie = APIKeyCookie(name=COOKIE, auto_error=False)
@@ -258,5 +261,51 @@ def routes(engine, environment: str):
             unit="°C" if settings.metric == "temperature" else "µg/m³",
             series=row["series"],
         )
+
+    @router.post("/simulations", dependencies=writes, status_code=201)
+    def run_simulation(
+        body: Scenario, key: str = Depends(token_hash), user: Profile = Depends(profile)
+    ):
+        result = simulate(engine, body)
+        row = execute(
+            "SELECT accounts.save_simulation(:key,CAST(:data AS jsonb)) AS id",
+            key=key,
+            data=json.dumps(result),
+        )
+        if row["id"] is None:
+            raise HTTPException(401, "Your session has ended.")
+        return {**result, "id": row["id"]}
+
+    @router.get("/simulations")
+    def simulations(key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        return execute("SELECT accounts.sim_history(:key) AS runs", key=key)["runs"]
+
+    @router.get("/simulations/{run_id}")
+    def saved_simulation(
+        run_id: int, key: str = Depends(token_hash), user: Profile = Depends(profile)
+    ):
+        result = execute(
+            "SELECT accounts.sim_result(:key,:id) AS result", key=key, id=run_id
+        )["result"]
+        if result is None:
+            raise HTTPException(404, "Unknown saved simulation.")
+        return result
+
+    @router.get("/copilot")
+    def copilot_history(key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        turns = execute("SELECT accounts.read_turns(:key) AS turns", key=key)["turns"]
+        return {"questions": list(QUESTIONS.values()), "turns": turns}
+
+    @router.post("/copilot", dependencies=writes, status_code=201)
+    def ask_copilot(body: Question, key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        question = body.question.strip()
+        if not question:
+            raise HTTPException(422, "Enter a question.")
+        response = answer(question, execute, key)
+        row = execute("SELECT accounts.save_turn(:key,:q,CAST(:answer AS jsonb)) AS id",
+                      key=key, q=question, answer=json.dumps(response))
+        if row["id"] is None:
+            raise HTTPException(401, "Your session has ended.")
+        return {"id": row["id"], "question": question, "answer": response}
 
     return router

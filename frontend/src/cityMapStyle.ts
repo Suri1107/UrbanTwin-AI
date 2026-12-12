@@ -18,7 +18,7 @@ export const neighbourhoods: Record<string, [number, number]> = {
   Jayanagar: [77.583, 12.929],
   Koramangala: [77.624, 12.936],
   Malleshwaram: [77.57, 13.003],
-  "City centre": [77.591, 12.977],
+  "City centre": [77.585, 12.975],
 };
 export type TileSource = {
   mode: "local" | "online";

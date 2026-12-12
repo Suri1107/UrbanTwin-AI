@@ -1,6 +1,6 @@
 # Project status
 
-Milestones 1–10 deliver the foundation, spatial persistence, data pipeline, accounts, command centre, geospatial twin, traffic and environmental analysis, virtual sensors and evaluated one-hour traffic forecasts. The [roadmap](ROADMAP.md) lists each acceptance check.
+Milestones 1–11 deliver the foundation, spatial persistence, data pipeline, accounts, command centre, geospatial twin, traffic and environmental analysis, virtual sensors, evaluated one-hour traffic forecasts and the simulation lab. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -16,7 +16,27 @@ Milestones 1–10 deliver the foundation, spatial persistence, data pipeline, ac
 
 ## Next milestone
 
-Milestone 11 adds replayable closure, demand, rainfall and capacity simulations.
+Milestone 13 adds pipeline monitoring and downloadable reports.
+
+## Milestone 12 · City copilot
+
+The signed-in workspace answers seven suggested questions using fixed PostgreSQL reads. Each supported answer links to evidence and shows the study timestamp in IST when available. The rule-based assistant works offline. Each account can reopen its latest 50 exchanges, including answers for which the database lacked evidence.
+
+On 12 December, three backend checks passed against PostgreSQL and four Edge checks passed for the simulation lab, locality weather and City Copilot. These covered account isolation, missing simulation evidence, saved answers after refresh, simulation playback and coordinate selection. Browser weather checks used controlled provider responses.
+
+## Milestone 11 · Simulation lab
+
+- Implemented account-owned scenarios for directed-corridor closure, demand surge, heavy rainfall and capacity improvement. Each run stores its parameters, seed, source/network version, engine version, hourly baseline and hourly outcome. Saved runs can be reopened and downloaded as JSON.
+- The dashboard supports hourly playback and scrubbing, map selection, route metrics, hourly chart comparison and unreachable trip accounting. Results use the same 24-hour day selected from the traffic source.
+- The deterministic engine makes four incremental shortest-time assignments per hour. On the locally saved 4 December 2026 18:00 IST fixture, closing the Whitefield corridor left 1,810 trips/h unreachable out of 16,778 demand trips/h. This is a worked synthetic-study result, not a live traffic measurement.
+- Account-scoped PostgreSQL functions own simulation writes, history and results. Migration `0009_simulation` is applied in the local database.
+- See the [simulation method](docs/SIMULATION_METHODOLOGY.md) for formulas, units and limits. The network has only 12 directed corridors and no observed citywide OD matrix.
+
+## Bengaluru locality weather coverage
+
+- Added a searchable named-place index for the currently imported Bengaluru city-map archive. The local generated index contains 1,974 place points from its OpenFreeMap zoom-14 place layer. Index generation command and map-source attribution are documented in [Data sources](docs/DATA_SOURCES.md#citywide-vector-map).
+- Users can search those map names, enter latitude/longitude within the metro map bounds, or click any point on the map. Selected map coordinates receive a visible marker. The panel requests Open-Meteo current model fields and identifies its resolved grid coordinates and timestamp in IST.
+- This is coordinate-based gridded model weather. It does not constitute a complete official ward register or station observations. Exact official locality boundaries and weather-station coverage are not available in this source.
 
 ## Milestone 10 evidence
 

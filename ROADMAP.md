@@ -14,7 +14,7 @@ Each row is a target development day. A milestone earns completion through its a
 | 8 | Weather, environment and experimental waterlogging | Ingest cached model fields, preserve units/US AQI, exercise offline fallback and rainfall sensitivity |
 | 9 | Virtual IoT | Persist sensor readings, stream events and exercise offline/fault alerts |
 | 10 | Forecasting and anomaly detection | Evaluate a baseline and a trained model on chronological splits and reproduce measured metrics |
-| 11 | Simulation lab | Compare replayable closure, demand, rainfall and capacity scenarios including unreachable trips |
+| 11 | Simulation lab | **Complete.** Replayable closure, demand, rainfall and capacity scenarios; compare baseline, routed and unreachable hourly trips; account-owned saves and JSON export. |
 | 12 | City copilot | Ground answers in timestamped read-only queries, persist conversation history and handle missing data |
 | 13 | Pipeline monitoring and reports | Inspect actual jobs and export timestamped CSV, JSON and PDF with provenance |
 | 14 | Integrated QA | Test auth boundaries, restart persistence, offline mode, responsive flows and end-to-end scenarios |

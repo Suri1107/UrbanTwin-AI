@@ -50,7 +50,7 @@ const fmt = (n: number | null) =>
   n === null ? "—" : n.toLocaleString("en-IN", { maximumFractionDigits: 1 });
 const peak = (h: number) => (h >= 8 && h < 11) || (h >= 17 && h < 20);
 
-function CorridorMap({
+export function CorridorMap({
   roads,
   selected,
   atHour,
@@ -58,7 +58,7 @@ function CorridorMap({
 }: {
   roads: Road[];
   selected: string;
-  atHour: Reading[];
+  atHour: Pick<Reading, "road_id" | "congestion">[];
   onRoad: (id: string) => void;
 }) {
   const counts = new Map(atHour.map((r) => [r.road_id, r]));

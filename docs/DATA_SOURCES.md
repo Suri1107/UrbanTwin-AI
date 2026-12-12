@@ -20,7 +20,13 @@ The [catalog](../backend/app/catalog.json) seeds the registry. The [pipeline](PI
 
 The citywide view uses versioned OpenFreeMap vector tiles from OpenMapTiles and OpenStreetMap contributors. Its rectangular metro extent runs from 77.34° to 77.90° E and 12.73° to 13.24° N. This includes the urban area and outskirts. The local importer stores tile zooms 7–14, and the renderer magnifies the detailed tiles at street scale. Tile building heights are cartographic display values, which may include provider defaults. For individual source tags use the separate study map. [OpenFreeMap](https://openfreemap.org/) · [OpenStreetMap attribution](https://www.openstreetmap.org/copyright)
 
-The neighbourhood weather button requests current modelled 2 m temperature from Open-Meteo at the selected preset’s coordinates and displays the provider timestamp in India Standard Time. The educational project uses the key-free endpoint. Live lookups require internet access. The audited historical pipeline continues to cover its West study point. [Weather documentation](https://open-meteo.com/en/docs) · [Free and commercial access](https://open-meteo.com/en/pricing)
+The city map and Locality weather panel request current modelled temperature, humidity, wind and precipitation from the key-free Open-Meteo endpoint. A user may click any point inside the Bengaluru metro bounds, enter coordinates, or choose a named map place. Named places are extracted from the active local OpenFreeMap archive at zoom 14; they are searchable labels, not a definitive administrative list of every neighbourhood. After importing an archive, create its place index from the repository root:
+
+```powershell
+node frontend/scripts/index-localities.mjs
+```
+
+The generated file is machine-local beneath `data/city-map` and is served by the API for that map revision. If no index exists, map-click and coordinate lookup still work. Open-Meteo may snap a requested coordinate to its model grid; the card reports that grid coordinate and model time in India Standard Time. These are model estimates, not station observations. Live lookup needs internet access. The audited historical pipeline continues to cover its West study point. [Weather documentation](https://open-meteo.com/en/docs) · [Free and commercial access](https://open-meteo.com/en/pricing)
 
 #### Study cells
 

@@ -105,3 +105,13 @@
     grid-template-columns: 1fr;
   }
 }
+
+.weather-point-marker {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid #fff0d7;
+  background: #a33f5d;
+  box-shadow: 0 0 0 2px #542337;
+  pointer-events: none;
+}

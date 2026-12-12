@@ -10,6 +10,8 @@ test("citywide coverage opens first and weather follows the chosen neighbourhood
   await page.route("https://api.open-meteo.com/v1/forecast?**", (route) =>
     route.fulfill({
       json: {
+        latitude: 12.97,
+        longitude: 77.75,
         current_units: { temperature_2m: "°C" },
         current: { time: "2026-12-07T10:30", temperature_2m: 24 },
       },
@@ -39,7 +41,7 @@ test("citywide coverage opens first and weather follows the chosen neighbourhood
   );
   await city.getByRole("button", { name: "Weather · City centre" }).click();
   await expect(
-    city.getByText(/UTC · cached modelled temperature/),
+    city.getByText(/IST · cached modelled temperature/),
   ).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
 });

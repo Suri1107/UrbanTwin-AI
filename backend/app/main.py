@@ -88,7 +88,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="UrbanTwin AI", version=VERSION, lifespan=lifespan, docs_url="/api/docs",
                   redoc_url=None, openapi_url="/api/openapi.json")
 
-    private_prefixes = ("/api/v1/auth/", "/api/v1/users/", "/api/v1/analytics/")
+    private_prefixes = ("/api/v1/auth/", "/api/v1/users/", "/api/v1/analytics/", "/api/v1/simulations", "/api/v1/copilot")
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request: Request, error: RequestValidationError):

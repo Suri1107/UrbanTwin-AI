@@ -8,6 +8,7 @@ import {
   CloudRain,
   Database,
   LayoutDashboard,
+  MessageSquare as ChatIcon,
   LogOut,
   Map as MapIcon,
   RefreshCw,
@@ -18,6 +19,9 @@ import { PipelinePanel } from "./PipelinePanel";
 import { EnvironmentPanel, type EnvironmentData } from "./EnvironmentPanel";
 import { bengaluruTime } from "./bengaluruTime";
 import { SensorPanel, type SensorFrame } from "./SensorPanel";
+import { SimulationLab } from "./SimulationLab";
+import { CityCopilot } from "./CityCopilot";
+import { LocalityWeather } from "./LocalityWeather";
 import {
   Evaluation,
   ForecastPanel,
@@ -240,6 +244,8 @@ const sections = [
   { id: "traffic", label: "Traffic intelligence", icon: ChartNoAxesCombined },
   { id: "environment", label: "Environment", icon: CloudRain },
   { id: "sensors", label: "Sensor network", icon: RadioTower },
+  { id: "simulations", label: "Simulation lab", icon: Settings2 },
+  { id: "copilot", label: "City copilot", icon: ChatIcon },
   {
     id: "predictions",
     label: "Predictive analytics",
@@ -363,6 +369,18 @@ function ForecastView({ onExit }: { onExit: () => void }) {
         onExit={onExit}
       />
     </div>
+  );
+}
+function SimulationView({ onExit }: { onExit: () => void }) {
+  const { data, error, retry } = usePanelData<TrafficNetwork>(
+    "traffic/network",
+    onExit,
+  );
+  if (error) return <LoadError error={error} retry={retry} />;
+  return data ? (
+    <SimulationLab network={data} api={api} />
+  ) : (
+    <LoadingPanel label="Loading the study network…" />
   );
 }
 function SensorView({ onExit }: { onExit: () => void }) {
@@ -769,8 +787,16 @@ function PrivateView({
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}
         {section.id === "map" && <CityMapView onExit={onExit} />}
         {section.id === "traffic" && <TrafficView onExit={onExit} />}
-        {section.id === "environment" && <EnvironmentView onExit={onExit} />}
+        {section.id === "environment" && (
+          <>
+            <LocalityWeather />
+            <h2>Archived neighbourhood study</h2>
+            <EnvironmentView onExit={onExit} />
+          </>
+        )}
         {section.id === "sensors" && <SensorView onExit={onExit} />}
+        {section.id === "copilot" && <CityCopilot api={api} />}
+        {section.id === "simulations" && <SimulationView onExit={onExit} />}
         {section.id === "predictions" && <ForecastView onExit={onExit} />}
         {section.id === "pipeline" && (
           <>

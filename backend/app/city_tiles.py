@@ -33,6 +33,15 @@ def source():
         return {"mode": "online", "url": DISCOVERY, "bounds": BOUNDS}
 
 
+@router.get("/places")
+def places():
+    edition = source().get("revision", "")
+    if not re.fullmatch(r"[0-9]{8}_[0-9]{6}_[a-z0-9]+", edition):
+        return []
+    path = archive_dir() / (edition + ".places.json")
+    return json.loads(path.read_bytes()) if path.is_file() else []
+
+
 @router.get("/{revision}/{z}/{x}/{y}.pbf")
 def tile(revision: str, z: int, x: int, y: int):
     if (

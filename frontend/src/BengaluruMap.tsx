@@ -25,6 +25,9 @@ function overview(map: VectorMap) {
 export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<VectorMap | null>(null);
+  const [weatherPoint, setWeatherPoint] = useState<[number, number] | null>(
+    null,
+  );
   const [attempt, retry] = useState(0),
     [area, setArea] = useState(""),
     [pitched, setPitched] = useState(false);
@@ -47,7 +50,9 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
   useEffect(() => {
     if (!host.current) return;
     const controller = new AbortController();
-    let instance: VectorMap | undefined, resize: ResizeObserver | undefined;
+    let instance: VectorMap | undefined,
+      resize: ResizeObserver | undefined,
+      weatherMarker: Marker | undefined;
     async function start() {
       try {
         const res = await fetch("/api/v1/city/tiles/source", {
@@ -103,6 +108,26 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
         m.on("pitchend", () => setPitched(m.getPitch() > 1));
         m.on("dragstart", () => setArea(""));
         m.on("click", (e) => {
+          const { lng, lat } = e.lngLat;
+          if (
+            lng >= cityBounds[0] &&
+            lng <= cityBounds[2] &&
+            lat >= cityBounds[1] &&
+            lat <= cityBounds[3]
+          ) {
+            setWeatherPoint([+lng.toFixed(5), +lat.toFixed(5)]);
+            weatherMarker?.remove();
+            const element = document.createElement("span");
+            element.className = "weather-point-marker";
+            element.setAttribute("aria-hidden", "true");
+            weatherMarker = new Marker({ element, color: "#a33f5d" })
+              .setLngLat([lng, lat])
+              .addTo(m);
+          } else {
+            setWeatherPoint(null);
+            weatherMarker?.remove();
+            weatherMarker = undefined;
+          }
           const hits = m.queryRenderedFeatures(
             [
               [e.point.x - 3, e.point.y - 3],
@@ -194,6 +219,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
     return () => {
       controller.abort();
       resize?.disconnect();
+      weatherMarker?.remove();
       instance?.remove();
       map.current = null;
     };
@@ -286,6 +312,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
     };
   }, [sensors, ready]);
   function navigate(value: string) {
+    setWeatherPoint(null);
     setArea(value);
     select(null);
     const m = map.current;
@@ -412,7 +439,14 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           </span>
         )}
       </div>
-      <NeighbourhoodWeather key={area} area={area || "City centre"} />
+      <NeighbourhoodWeather
+        key={weatherPoint?.join() ?? area}
+        area={weatherPoint ? "Selected map point" : area || "City centre"}
+        point={weatherPoint ?? undefined}
+      />
+      <small>
+        Click a point inside the Bengaluru map to check its weather.
+      </small>
       <p className="geo-credit">
         <a href="https://openfreemap.org/">OpenFreeMap</a> ·{" "}
         <a href="https://openmaptiles.org/">OpenMapTiles</a> ·{" "}

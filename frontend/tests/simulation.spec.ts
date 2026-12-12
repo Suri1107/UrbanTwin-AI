@@ -1,0 +1,78 @@
+import { expect, test } from "@playwright/test";
+
+test("saved closure replays inaccessible trips, timeline and report", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.URBANTWIN_SPATIAL_TESTS !== "1",
+    "Requires accounts and study network",
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.goto("/workspace?view=simulations");
+  await page.getByRole("button", { name: "Try a demo" }).click();
+  await page
+    .getByLabel("Affected corridor")
+    .selectOption({ label: "Indiranagar → Whitefield" });
+  await page.getByLabel("Study date").fill("2026-12-04");
+  await page.getByRole("button", { name: "Run and save scenario" }).click();
+  await expect(
+    page.getByRole("row", { name: /Unreachable trips\/h/ }),
+  ).toContainText("1,810");
+  await page.getByRole("button", { name: "Stop", exact: true }).click();
+  await expect(page.getByRole("slider", { name: "Playback hour" })).toHaveValue(
+    "0",
+  );
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(
+    page.getByRole("slider", { name: "Playback hour" }),
+  ).not.toHaveValue("0");
+  await page.getByRole("button", { name: "Pause", exact: true }).click();
+  const id = await page.getByLabel("Saved runs").inputValue();
+  await page.reload();
+  await page.getByLabel("Saved runs").selectOption(id);
+  await expect(
+    page.getByRole("link", { name: /Download scenario/ }),
+  ).toHaveAttribute("href", "/api/v1/simulations/" + id);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await page.getByRole("button", { name: "Sign out" }).click();
+});
+
+test("weather follows a locality and an arbitrary Bengaluru coordinate", async ({
+  page,
+}) => {
+  test.skip(process.env.URBANTWIN_SPATIAL_TESTS !== "1", "Requires demo login");
+  await page.route("**/api/v1/city/tiles/places", (r) =>
+    r.fulfill({ json: [{ name: "Marathahalli", point: [77.7, 12.96] }] }),
+  );
+  await page.route("https://api.open-meteo.com/v1/forecast?**", (r) =>
+    r.fulfill({
+      json: {
+        latitude: 12.97,
+        longitude: 77.75,
+        current_units: { temperature_2m: "°C" },
+        current: {
+          time: "2026-12-08T12:00",
+          temperature_2m: Number(
+            new URL(r.request().url()).searchParams.get("longitude"),
+          ),
+        },
+      },
+    }),
+  );
+  await page.goto("/workspace?view=environment");
+  await page.getByRole("button", { name: "Try a demo" }).click();
+  const box = page.getByLabel("Find a locality");
+  await box.fill("Marathahalli");
+  await page.getByRole("button", { name: /Marathahalli ·/ }).click();
+  await expect(page.getByText(/77.7 °C ·/)).toBeVisible();
+  await box.fill("13.015, 77.713");
+  await page.getByRole("button", { name: /Use 13.015/ }).click();
+  await expect(page.getByText(/77.713 °C ·/)).toBeVisible();
+  await box.fill("10, 80");
+  await expect(
+    page.getByText("Enter a point inside the Bengaluru map."),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Sign out" }).click();
+});

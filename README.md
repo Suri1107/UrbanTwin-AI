@@ -25,6 +25,8 @@ Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try
 
 ## Explore traffic forecasts
 
+The [City Copilot](http://127.0.0.1:5173/workspace?view=copilot) answers questions from saved Bengaluru studies. Select **Which zone has the highest congestion?** to see the sector with the highest average speed loss, its study time and the traffic source. The assistant uses fixed analytics queries and saves conversations to your account.
+
 Open [Predictive analytics](http://127.0.0.1:5173/workspace?view=predictions) to compare one-hour forecasts with generated traffic for the final study week. Choose a corridor, inspect a flagged hour or compare the fitted model with three simple baselines. [Measured errors and reproducible training instructions](docs/MODEL_CARD.md)
 
 ## Monitor virtual sensors
@@ -41,11 +43,13 @@ Open the [Environment dashboard](http://127.0.0.1:5173/workspace?view=environmen
 
 The [traffic dashboard](http://127.0.0.1:5173/workspace?view=traffic) lets you compare demand, speed and congestion across 12 schematic Bengaluru corridors. Move the hour slider to see bottlenecks, select a corridor and compare peak hours with the rest of the day. In **City map**, enable **Synthetic traffic** to inspect the latest study-day snapshot. [Traffic study, dates and calculation method](docs/TRAFFIC.md)
 
+Open **Simulation lab** in the workspace to compare the saved baseline with a directed road closure, demand surge, rainfall or capacity improvement. Scrub or play all 24 hours, inspect trips that cannot be routed, and download the account-owned baseline and result as JSON. The network is a reproducible 12-corridor scenario, not a citywide routing engine. [Simulation method and assumptions](docs/SIMULATION_METHODOLOGY.md)
+
 ![Simulated speed loss across Bengaluru corridors at 18:00 IST](docs/images/traffic-intelligence.png)
 
 ## Explore the geospatial twin
 
-The [city map](http://127.0.0.1:5173/workspace?view=map) opens on **Entire Bengaluru**. Choose **Try a demo** if prompted. Pan anywhere in the city or choose a neighbourhood such as Whitefield, Yelahanka or Kengeri to zoom to its coloured 3D buildings. Click a building or road to inspect it. **Fit entire city** returns to the overview. The weather button retrieves Open-Meteo’s current modelled temperature for the named location and shows its time in IST.
+The [city map](http://127.0.0.1:5173/workspace?view=map) opens on **Entire Bengaluru**. Choose **Try a demo** if prompted. Pan anywhere in the city or choose a neighbourhood such as Whitefield, Yelahanka or Kengeri to zoom to its coloured 3D buildings. Click a building or road to inspect it. **Fit entire city** returns to the overview. Click a map point or search a named point in **Locality weather** to request Open-Meteo's current modelled weather for its grid cell. The card displays the provider grid and time in IST. [Index named places after importing the local map](docs/DATA_SOURCES.md#citywide-vector-map).
 
 The citywide renderer streams vector tiles for the visible area. To prepare a local offline copy, run `python -m app.import_city_tiles` from the `backend` directory using the project’s Python environment. The Compose API reads the same host archive. Fresh installations can use the online tile source. [Map and weather sources](docs/DATA_SOURCES.md#citywide-vector-map)
 
@@ -83,6 +87,8 @@ Open [Pipeline evidence](http://127.0.0.1:5173/#pipeline), choose December 4, 20
 | Ingestion | PostgreSQL Bronze downloads, validated Silver observations, daily Gold views, quarantine and execution history |
 | Accounts | Cookie sessions, per-user preferences and daily environmental history for the West study cell |
 | Geospatial twin | PostGIS serves roads and buildings clipped to the selected extent, building height provenance and daily environmental overlays. |
+| Simulation lab | Account-owned, replayable 24-hour baselines and outcomes for four interventions on a 12-corridor synthetic network. |
+| City locality weather | Search place labels indexed from a local city-map snapshot or request current modelled weather at any map coordinate. |
 | Verification | The backend and browser suites cover spatial clipping, replay, selecting geometry, building extrusion and tracing daily means to their source records. |
 
 The city illustration and study network use synthetic geometry. The environmental pipeline uses real provider downloads containing modelled fields for one Bengaluru reference point.
@@ -101,7 +107,7 @@ flowchart LR
     Gold --> API
 ```
 
-The proposed data plane uses PostgreSQL/PostGIS for spatial joins and durable application state, with Parquet for reproducible analytical snapshots. The graph simulator and forecasting model will consume versioned inputs. Implementation boundaries and evidence requirements are in the [architecture](docs/ARCHITECTURE.md), [model card](docs/MODEL_CARD.md) and [simulation methodology](docs/SIMULATION_METHODOLOGY.md).
+The proposed data plane uses PostgreSQL/PostGIS for spatial joins and durable application state, with Parquet for reproducible analytical snapshots. The graph simulator and forecasting model consume versioned inputs. Implementation boundaries and evidence requirements are in the [architecture](docs/ARCHITECTURE.md), [model card](docs/MODEL_CARD.md) and [simulation methodology](docs/SIMULATION_METHODOLOGY.md).
 
 ## Project records
 
