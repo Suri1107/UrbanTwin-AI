@@ -179,12 +179,13 @@ def refresh(engine, force=False, fetch=acquire):
             )
             stamp = datetime.now(UTC)
             state = db.execute(
-                text("SELECT attempted_at,ok FROM environment.refresh WHERE feed=:f"),
+                text("SELECT attempted_at,ok,requested_at FROM environment.refresh WHERE feed=:f"),
                 {"f": feed},
             ).first()
             if (
                 state
                 and not force
+                and state.requested_at is None
                 and stamp - state.attempted_at
                 < timedelta(minutes=60 if state.ok else 5)
             ):
@@ -208,8 +209,10 @@ def refresh(engine, force=False, fetch=acquire):
                 save(db, feed, stamp, url, body, rows)
                 results[feed] = "updated"
             db.execute(
-                text("""INSERT INTO environment.refresh VALUES(:f,:at,:ok) ON CONFLICT(feed)
-                DO UPDATE SET attempted_at=excluded.attempted_at,ok=excluded.ok"""),
+                text("""INSERT INTO environment.refresh(feed,attempted_at,ok) VALUES(:f,:at,:ok) ON CONFLICT(feed)
+                DO UPDATE SET attempted_at=excluded.attempted_at,ok=excluded.ok,
+                  requested_at=CASE WHEN environment.refresh.requested_at > excluded.attempted_at
+                                    THEN environment.refresh.requested_at END"""),
                 {"f": feed, "at": stamp, "ok": results[feed] == "updated"},
             )
     return results

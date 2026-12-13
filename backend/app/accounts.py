@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.simulation import Scenario, simulate
 from app.copilot import QUESTIONS, Question, answer
+from app import reports
 
 COOKIE = "urbantwin_session"
 cookie = APIKeyCookie(name=COOKIE, auto_error=False)
@@ -307,5 +308,47 @@ def routes(engine, environment: str):
         if row["id"] is None:
             raise HTTPException(401, "Your session has ended.")
         return {"id": row["id"], "question": question, "answer": response}
+
+    @router.get("/pipelines/monitor")
+    def monitor(user: Profile = Depends(profile)):
+        return dict(execute(reports.MONITOR))
+
+    @router.post("/pipelines/refresh", dependencies=writes, status_code=202)
+    def refresh(key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        if user.demo:
+            raise HTTPException(
+                403, "Sign in with a registered account to request a refresh."
+            )
+        return execute("SELECT accounts.request_refresh(:key) AS queued", key=key)
+
+    @router.post("/reports", dependencies=writes, status_code=201)
+    def make_report(key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        try:
+            report_id = reports.save(engine, key)
+        except SQLAlchemyError:
+            raise HTTPException(503, "Could not save this report.") from None
+        if report_id is None:
+            raise HTTPException(401, "Sign in again.")
+        return {"id": report_id}
+
+    @router.get("/reports")
+    def list_reports(key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        return execute("SELECT accounts.get_reports(:key,NULL) AS items", key=key)[
+            "items"
+        ]
+
+    @router.get("/reports/{report_id}/{fmt}")
+    def download_report(
+        report_id: int,
+        fmt: Literal["pdf", "csv", "json"],
+        key: str = Depends(token_hash),
+        user: Profile = Depends(profile),
+    ):
+        items = execute(
+            "SELECT accounts.get_reports(:key,:id) AS items", key=key, id=report_id
+        )["items"]
+        if not items:
+            raise HTTPException(404, "Unknown report.")
+        return reports.export(items[0]["snapshot"], report_id, fmt)
 
     return router

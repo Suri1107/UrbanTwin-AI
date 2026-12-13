@@ -12,6 +12,7 @@ test("explore a dated traffic bottleneck, change corridor and inspect the hourly
   await expect(
     page.getByRole("heading", { name: "Traffic intelligence" }),
   ).toBeVisible();
+  await page.getByText("Explore the synthetic corridor study").click();
   await page.getByLabel("Study day (IST)").fill("2026-12-04");
   const slider = page.getByRole("slider", { name: /Map hour/ });
   await expect(page.getByText(/2026-12-04 at 18:00 IST/)).toBeVisible();

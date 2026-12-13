@@ -193,7 +193,8 @@ export function NeighbourhoodWeather({
     return () => controller.abort();
   }, [latitude, longitude, request]);
   return (
-    <div className="city-inspector">
+    <div className="city-inspector wind-panel">
+      {result && <div key={result} className="wind-light" aria-hidden="true" />}
       <small>
         {area} · {latitude.toFixed(4)}° N, {longitude.toFixed(4)}° E
       </small>

@@ -37,6 +37,7 @@ services:
     environment:
       URBANTWIN_ENV: ${URBANTWIN_ENV:-development}
       URBANTWIN_CITY_MAP_DIR: /srv/city-map
+      TOMTOM_API_KEY: ${TOMTOM_API_KEY:-}
       PGHOST: db
       PGDATABASE: urbantwin
       PGUSER: urbantwin_reader

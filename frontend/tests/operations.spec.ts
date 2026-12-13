@@ -1,0 +1,93 @@
+import { expect, test } from "@playwright/test";
+test.beforeEach(async ({ page }) => {
+  test.skip(
+    process.env.URBANTWIN_SPATIAL_TESTS !== "1",
+    "Requires the workspace",
+  );
+  await page.setViewportSize({ width: 375, height: 812 });
+});
+test("compare a heavy trip, switch to the quicker path and reset on edit", async ({
+  page,
+}) => {
+  await page.route("**/city/tiles/source", (route) =>
+    route.fulfill({ status: 503 }),
+  );
+  await page.route("**/traffic/route", (route) => {
+    const { start, end, hour } = route.request().postDataJSON();
+    expect(hour).toBe(18);
+    const points = [start, end];
+    return route.fulfill({
+      json: {
+        live: false,
+        hour,
+        snap: [20, 30],
+        routes: [
+          {
+            name: "Shortest",
+            minutes: 62,
+            km: 27,
+            delay: 27,
+            level: "Heavy",
+            parts: [{ level: "Heavy", points }],
+          },
+          {
+            name: "Alternative 1",
+            minutes: 52,
+            km: 31,
+            delay: 9,
+            level: "Light",
+            parts: [{ level: "Light", points }],
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/workspace?view=traffic#from=77.484,12.913");
+  await page.getByRole("button", { name: "Try a demo" }).click();
+  await expect(page.getByPlaceholder("e.g. Kengeri")).toHaveValue("Kengeri");
+  for (const name of ["Kengeri", "Whitefield"]) {
+    const input = page.getByPlaceholder("e.g. " + name);
+    await input.fill(name);
+    await input.press("Enter");
+  }
+  await page.getByLabel("Departure").selectOption("18");
+  await page.getByRole("button", { name: "Find routes" }).click();
+  await expect(page.getByText(/Simulation · 18:00 IST/)).toBeVisible();
+  await page.getByRole("button", { name: /save 10 min/ }).click();
+  await expect(
+    page.getByRole("button", { name: /Alternative 1/ }),
+  ).toHaveAttribute("aria-pressed", "true");
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+  await page.getByPlaceholder("e.g. Kengeri").fill("New place");
+  await expect(page.locator(".trip-options")).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: "Find routes" }),
+  ).toBeDisabled();
+});
+test("monitor and return to a saved study with all three formats", async ({
+  page,
+}) => {
+  await page.goto("/workspace?view=pipeline");
+  await page.getByRole("button", { name: "Try a demo" }).click();
+  await expect(page.locator(".monitor-flow")).toContainText(
+    "original downloads",
+  );
+  await page.goto("/workspace?view=reports");
+  await page.getByText("Generate report").click();
+  await expect(page.locator("article.report-actions")).toHaveCount(1);
+  await page.reload();
+  for (const name of ["PDF", "CSV", "JSON"]) {
+    const pending = page.waitForEvent("download");
+    await page.getByRole("link", { name, exact: true }).click();
+    const file = await pending;
+    expect(file.suggestedFilename()).toMatch(
+      new RegExp("[.]" + name.toLowerCase() + "$"),
+    );
+    expect(await file.failure()).toBeNull();
+  }
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});

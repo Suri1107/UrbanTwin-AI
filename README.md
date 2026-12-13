@@ -23,6 +23,12 @@ Windows and Linux/macOS native startup, dependency installation and test command
 
 Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try an isolated demo. Use **City map** for the street map and study cells, and **Data engineering** for original downloads and run checks. The latest mean on **Overview** links directly to its date and source. In **Preferences**, choose temperature or PM2.5 and save a 7-, 14- or 30-day history window. Select **Line**, **Scatter**, **Bar** or **Area** to explore values by date. **Pie** shows complete, partial and missing days. The same controls appear in each hourly pipeline drill-down, where the pie counts accepted hourly records by six-hour interval and shows any missing hours.
 
+## Plan a route and save a report
+
+[Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) compares routes between two Bengaluru map points. Follow the [road index setup](docs/TRAFFIC.md) to enable local Dijkstra routing. Local congestion is simulated. A server-side TomTom key enables a separate provider check for current trips.
+
+**Data engineering** shows pipeline counts and feed freshness. **Reports** saves timestamped summaries to your account and downloads the same snapshot as PDF, CSV or JSON. [Monitoring and exports](docs/PIPELINE.md#monitoring-and-exports)
+
 ## Explore traffic forecasts
 
 The [City Copilot](http://127.0.0.1:5173/workspace?view=copilot) answers questions from saved Bengaluru studies. Select **Which zone has the highest congestion?** to see the sector with the highest average speed loss, its study time and the traffic source. The assistant uses fixed analytics queries and saves conversations to your account.

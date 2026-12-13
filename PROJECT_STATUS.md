@@ -1,6 +1,6 @@
 # Project status
 
-Milestones 1–11 deliver the foundation, spatial persistence, data pipeline, accounts, command centre, geospatial twin, traffic and environmental analysis, virtual sensors, evaluated one-hour traffic forecasts and the simulation lab. The [roadmap](ROADMAP.md) lists each acceptance check.
+Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipeline, virtual sensors, analysed traffic and weather, evaluated one-hour forecasts, simulation lab, city copilot, pipeline monitoring and saved reports. The [roadmap](ROADMAP.md) lists each acceptance check.
 
 ## Foundation evidence
 
@@ -16,7 +16,15 @@ Milestones 1–11 deliver the foundation, spatial persistence, data pipeline, ac
 
 ## Next milestone
 
-Milestone 13 adds pipeline monitoring and downloadable reports.
+Milestone 14 covers integrated QA, including offline and restart tests.
+
+## Milestone 13 · Monitoring, reports and route planning
+
+On 13 December 2026, all 52 backend tests and 22 Edge browser tests passed locally. ESLint, Prettier, TypeScript and the Vite build passed. Tests covered report isolation, same-snapshot downloads, refresh coalescing, directional shortest paths, provider fallback, mobile route comparison, wind direction and reduced motion. The downloaded one-page PDF was rendered and checked. Compose and a live TomTom response remain unverified.
+
+The [pipeline monitor](docs/PIPELINE.md#monitoring-and-exports) reads the stored ledger. Registered accounts can request worker refreshes. Reports preserve the evidence used for CSV, JSON and PDF.
+
+The installed map edition `20261122_124456_pt` produced 277,023 connected vertices and 553,510 directed edges. The [route planner](docs/TRAFFIC.md) displayed three paths between Kengeri and Whitefield. In the **simulated** 18:00 IST study, the 39.18 km shortest path took 138 minutes and the 39.76 km alternative took 136 minutes. No live provider key was configured. Local routes inherit the connectivity limits of display tiles.
 
 ## Milestone 12 · City copilot
 

@@ -46,6 +46,14 @@ The CLI commits a run record, then a Bronze snapshot, before validating the payl
 
 Under `/api/v1/pipelines`, `summaries` and `runs` support bounded limit/offset pagination. Use `lineage?source_id=open-meteo-weather&zone_id=demo-west&day=2026-12-04` for contributing records, `runs/{id}` for validation and quarantine, and `downloads/{id}` for the original bytes. The download's ETag is its SHA-256 digest. The dashboard shows the latest 28 summary groups and 10 runs.
 
+## Monitoring and exports
+
+After applying migration `0011_reports`, open **Data engineering** in the workspace. Every 30 seconds while the tab is visible, the monitor reads the pipeline ledger and counts stored Bronze downloads, Silver hourly rows and Gold summaries. Acceptance is total written divided by total read minus duplicates, expressed as a percentage. A zero denominator displays “Awaiting input”. Environmental feeds show separate fetch and attempt times. Registered accounts can queue a refresh of eligible feeds. Requests coalesce while pending or within five minutes of an attempt. The environment worker must be running for queued requests to complete.
+
+Choose **Reports → Generate report**. A single repeatable-read transaction saves an account-owned snapshot in `urban.reports.provenance`. It includes pipeline totals, the latest stored synthetic traffic, saved model weather and air quality, virtual sensors, simulation history, forecast evaluation, quality checks and a city centre rainfall scenario. Missing evidence is identified in the section. A report does not capture a live route search.
+
+The list shows the latest 100 reports for the current account. PDF, CSV and JSON use the same source timestamps and saved values. Generate a new report to include newer readings. Demo reports expire with the demo account.
+
 ## Data credits
 
 The two small December 4 JSON responses are distributed unchanged with fetch manifests. UrbanTwin generated the normalized rows, summaries and quality statistics. Weather data is from Open-Meteo. PM2.5 data is from the Copernicus Atmosphere Monitoring Service via Open-Meteo. [Weather API](https://open-meteo.com/en/docs) · [air-quality API and acknowledgements](https://open-meteo.com/en/docs/air-quality-api#citation) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) · [provider terms](https://open-meteo.com/en/terms)

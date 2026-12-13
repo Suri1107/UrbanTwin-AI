@@ -11,6 +11,9 @@ $env:PGDATABASE = 'urbantwin'
 $env:DATABASE_URL = $null
 $env:DB_ENV_WRITER_PASSWORD = $null
 if ($Role -eq 'reader') {
+    if ($config.TOMTOM_API_KEY -and !$env:TOMTOM_API_KEY) {
+        $env:TOMTOM_API_KEY = $config.TOMTOM_API_KEY
+    }
     $env:PGUSER = 'urbantwin_reader'
     $env:PGPASSWORD = $config.DB_READER_PASSWORD
 } elseif ($Role -eq 'environment') {

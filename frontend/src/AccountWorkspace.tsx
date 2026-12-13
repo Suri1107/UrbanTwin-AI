@@ -7,6 +7,7 @@ import {
   Clock3,
   CloudRain,
   Database,
+  FileText,
   LayoutDashboard,
   MessageSquare as ChatIcon,
   LogOut,
@@ -16,6 +17,9 @@ import {
   Settings2,
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
+import { PipelineMonitor, Reports } from "./Operations";
+import "./motion.css";
+const RoutePlanner = lazy(() => import("./RoutePlanner"));
 import { EnvironmentPanel, type EnvironmentData } from "./EnvironmentPanel";
 import { bengaluruTime } from "./bengaluruTime";
 import { SensorPanel, type SensorFrame } from "./SensorPanel";
@@ -253,6 +257,7 @@ const sections = [
     icon: ChartNoAxesCombined,
   },
   { id: "pipeline", label: "Data engineering", icon: Database },
+  { id: "reports", label: "Reports", icon: FileText },
   { id: "settings", label: "Preferences", icon: Settings2 },
 ] as const;
 const section =
@@ -602,7 +607,12 @@ function Overview({ user, onExit }: { user: Profile; onExit: () => void }) {
         <>
           {latest && (
             <dl className="command-metrics">
-              <div>
+              <div
+                className={metric === "temperature" ? "wind-panel" : undefined}
+              >
+                {metric === "temperature" && (
+                  <div className="wind-light" aria-hidden="true" />
+                )}
                 <dt>
                   <ChartNoAxesCombined size={16} />
                   Latest mean {metric}
@@ -806,7 +816,7 @@ function PrivateView({
         </nav>
       </aside>
       <div className="command-main">
-        <div className="workspace-title">
+        <div className="workspace-title" key={section.id}>
           <div>
             <h1>
               {section.id === "overview" ? "Command centre" : section.label}
@@ -823,14 +833,28 @@ function PrivateView({
         {error && <p role="alert">{error}</p>}
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}
         {section.id === "map" && <CityMapView onExit={onExit} />}
-        {section.id === "traffic" && <TrafficView onExit={onExit} />}
+        {section.id === "traffic" && (
+          <>
+            <Suspense
+              fallback={<LoadingPanel label="Opening Bengaluru streets…" />}
+            >
+              <RoutePlanner />
+            </Suspense>
+            <details open={new URLSearchParams(location.search).has("road")}>
+              <summary>Explore the synthetic corridor study</summary>
+              <TrafficView onExit={onExit} />
+            </details>
+          </>
+        )}
         {section.id === "environment" && <EnvironmentView onExit={onExit} />}
         {section.id === "sensors" && <SensorView onExit={onExit} />}
         {section.id === "copilot" && <CityCopilot api={api} />}
         {section.id === "simulations" && <SimulationView onExit={onExit} />}
         {section.id === "predictions" && <ForecastView onExit={onExit} />}
+        {section.id === "reports" && <Reports api={api} />}
         {section.id === "pipeline" && (
           <>
+            <PipelineMonitor key={revision} api={api} demo={user.demo} />
             <button
               className="refresh-pipeline"
               onClick={() => refresh((n) => n + 1)}

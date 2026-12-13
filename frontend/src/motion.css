@@ -1,0 +1,285 @@
+.trip-map {
+  height: clamp(360px, 54vh, 680px);
+  width: 100%;
+  margin: 1rem 0 0.6rem;
+  border: 1px solid #985d71;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.trip-map canvas {
+  cursor: crosshair;
+}
+.trip-pin {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #661e39;
+  color: #fff1d5;
+  border: 2px solid #fff1d5;
+  font-weight: 700;
+  box-shadow: 0 4px 12px #18091480;
+  pointer-events: none;
+}
+.trip-fields,
+.trip-options,
+.monitor-flow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: end;
+}
+.trip-field {
+  display: flex;
+  align-items: end;
+  position: relative;
+  gap: 6px;
+  flex: 1 1 205px;
+  min-width: 0;
+}
+.trip-fields label {
+  display: grid;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+}
+.trip-fields input,
+.trip-fields select {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #8b5266;
+  border-radius: 8px;
+  background: #31101f;
+  color: #fff0d8;
+  padding: 12px;
+  font: inherit;
+}
+.trip button:not(.maplibregl-ctrl button),
+.monitor-flow > div,
+.report-actions a,
+.report-actions button {
+  background: #55243a;
+  color: #fff1d7;
+  border: 1px solid #955570;
+  border-radius: 10px;
+  padding: 12px;
+  font: inherit;
+}
+.trip button,
+.report-actions a,
+.report-actions button {
+  cursor: pointer;
+}
+.trip button[aria-pressed="true"],
+.trip button:not(.maplibregl-ctrl button):hover,
+.report-actions a:hover {
+  border-color: #ffcf8c;
+  background: #753549;
+}
+.trip button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.trip-list {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  top: 100%;
+  padding: 6px;
+  background: #361222;
+  box-shadow: 0 12px 32px #1d0616a0;
+  border-radius: 12px;
+}
+.trip-list button {
+  width: 100%;
+  text-align: left;
+  font-size: 0.9rem;
+}
+.trip-options button,
+.monitor-flow > div {
+  flex: 1 1 165px;
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+.trip-options button b,
+.monitor-flow strong {
+  font-size: 1.14rem;
+}
+.trip-options button span {
+  font-size: 0.9rem;
+}
+.trip [role="status"] {
+  margin-top: 1rem;
+}
+.trip-key,
+.trip-key span,
+.trip-rating {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.trip-key {
+  gap: 1.1rem;
+  font-size: 0.93rem;
+}
+.trip-key i,
+.trip-rating i {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
+.trip-key i {
+  width: 1.4rem;
+  height: 0.3rem;
+  border-radius: 3px;
+}
+.trip-faster {
+  margin-top: 0.8rem;
+}
+.trip a,
+.trip small,
+.report-actions a {
+  color: #ffe8bf;
+}
+.command-main summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.wind-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.wind-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+  mix-blend-mode: screen;
+  background:
+    radial-gradient(ellipse 45% 8% at 48% 36%, #ffecd72d, transparent),
+    radial-gradient(ellipse 39% 4% at 56% 55%, #ffd79b2b, transparent),
+    radial-gradient(ellipse 48% 14% at 42% 62%, #cae5ff19, transparent);
+  filter: blur(4px);
+  animation: breeze 3.2s ease-in-out both;
+}
+.wind-light::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 38% 2% at 52% 48%, #ffefdb55, transparent),
+    radial-gradient(ellipse 24% 1.5% at 42% 65%, #ffefdb44, transparent);
+  animation: drift 3.2s ease-in-out both;
+  animation-direction: inherit;
+}
+@keyframes drift {
+  from {
+    transform: translate(-25%, 4%);
+  }
+  to {
+    transform: translate(25%, -4%);
+  }
+}
+@keyframes breeze {
+  from {
+    transform: translateX(-100%) skewY(-5deg);
+  }
+  to {
+    transform: translateX(100%) skewY(-5deg);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(11px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes slide-row {
+  from {
+    opacity: 0.1;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .command-main > .workspace-title,
+  .command-main .traffic-card,
+  .command-main .env-stats > div,
+  .command-main .geo-twin,
+  .trip-options button,
+  .command-main > section,
+  .command-main > div:not(.workspace-title) {
+    animation: appear 0.42s ease-out backwards;
+  }
+  .command-main tbody tr,
+  .report-actions,
+  .monitor-flow > div {
+    animation: slide-row 0.38s ease-out backwards;
+  }
+  .command-main tbody tr:nth-child(2),
+  .monitor-flow > div:nth-child(2) {
+    animation-delay: 50ms;
+  }
+  .command-main tbody tr:nth-child(3),
+  .monitor-flow > div:nth-child(3) {
+    animation-delay: 100ms;
+  }
+  .command-main tbody tr:nth-child(n + 4) {
+    animation-delay: 150ms;
+  }
+  .command-main tbody tr {
+    transition: background-color 0.2s;
+  }
+  .command-main tbody tr:hover {
+    background: #fff0d80c;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wind-light {
+    display: none;
+  }
+}
+@media (max-width: 650px) {
+  .trip-fields > .trip-field {
+    flex-basis: 100%;
+  }
+  .trip-map {
+    height: 365px;
+  }
+  .trip-options button {
+    flex-basis: 100%;
+  }
+}
+.report-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 14px 0;
+  border-bottom: 1px solid #794056;
+}
+.report-actions strong {
+  flex: 1 1 205px;
+}
+.monitor-flow > div {
+  border-top: 3px solid #de9361;
+}
+.monitor-flow > div:nth-child(2) {
+  border-color: #b8c9dc;
+}
+.monitor-flow > div:nth-child(3) {
+  border-color: #ffc855;
+}

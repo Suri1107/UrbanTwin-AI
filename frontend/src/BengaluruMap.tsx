@@ -439,6 +439,23 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           </span>
         )}
       </div>
+      <p>
+        <a
+          href={
+            "/workspace?view=traffic" +
+            (weatherPoint || area
+              ? "#from=" + (weatherPoint ?? neighbourhoods[area]).join(",")
+              : "")
+          }
+        >
+          {weatherPoint
+            ? "Plan a drive from this point"
+            : area
+              ? "Plan a drive from " + area
+              : "Plan a drive across Bengaluru"}{" "}
+          ↗
+        </a>
+      </p>
       <NeighbourhoodWeather
         key={weatherPoint?.join() ?? area}
         area={weatherPoint ? "Selected map point" : area || "City centre"}

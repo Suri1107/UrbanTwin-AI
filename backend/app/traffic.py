@@ -4,10 +4,15 @@ from datetime import date
 from fastapi import APIRouter, HTTPException
 from fastapi import Query
 from app.traffic_seed import SOURCE
+from app.routing import Trip, plan
 
 
 def routes(query):
     router = APIRouter(prefix="/api/v1/traffic", tags=["traffic"])
+
+    @router.post("/route")
+    def route(trip: Trip):
+        return plan(trip, query)
 
     @router.get("/network")
     def network():

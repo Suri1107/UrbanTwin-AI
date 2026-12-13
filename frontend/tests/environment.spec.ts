@@ -48,6 +48,16 @@ test("compare rainfall scenarios, missing data and US AQI on mobile", async ({
   const day = page.getByLabel("Model day (IST)");
   const hour = page.getByLabel("Model hour (IST)");
   const conditions = page.locator(".env-conditions");
+  await expect(conditions.locator(".wind-light")).toHaveCSS(
+    "animation-name",
+    "breeze",
+  );
+  await expect(conditions.locator(".wind-light")).toHaveCSS(
+    "animation-direction",
+    "reverse",
+  );
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(conditions.locator(".wind-light")).toBeHidden();
   const reading = page.locator(".series-chart output");
   await expect(day).toHaveValue("2026-12-08");
   await expect(hour.locator("option:checked")).toHaveText("06:30");

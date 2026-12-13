@@ -173,7 +173,16 @@ export function EnvironmentPanel({
           </select>
         </label>
       </div>
-      <section className="traffic-card env-conditions">
+      <section className="traffic-card env-conditions wind-panel">
+        <div
+          aria-hidden="true"
+          className="wind-light"
+          key={site + time}
+          style={{
+            animationDirection:
+              (at("wind_direction_10m") ?? 270) < 180 ? "reverse" : "normal",
+          }}
+        />
         <div className="eyebrow">Saved hourly study · modelled conditions</div>
         <h2>{site}</h2>
         <p>
