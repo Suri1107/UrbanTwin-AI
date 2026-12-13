@@ -29,6 +29,7 @@ Point = tuple[
 class Trip(BaseModel):
     start: Point
     end: Point
+    wider_search: bool = False
     hour: int | None = Field(default=None, ge=0, le=23)
 
 
@@ -56,12 +57,14 @@ class Streets:
             self.cells[int(x * 100), int(y * 100)].append(i)
             self.sectors.append(sector(x, y))
 
-    def snap(self, point):
+    def snap(self, point, wider_search=False):
         x, y = point
+        limit = 3000 if wider_search else 800
+        cells = 3 if wider_search else 1
         candidates = (
             v
-            for a in range(int(x * 100) - 1, int(x * 100) + 2)
-            for b in range(int(y * 100) - 1, int(y * 100) + 2)
+            for a in range(int(x * 100) - cells, int(x * 100) + cells + 1)
+            for b in range(int(y * 100) - cells, int(y * 100) + cells + 1)
             for v in self.cells.get((a, b), ())
         )
         distance, vertex = min(
@@ -77,10 +80,13 @@ class Streets:
             ),
             default=(inf, None),
         )
-        if distance > 800:
+        if distance > limit:
             raise HTTPException(
                 422,
-                "No connected street within 800 m. Pick a point closer to a main road.",
+                f"No connected street within {limit} m. Pick a point closer to a main road.",
+                headers={
+                    "X-UrbanTwin-Wider-Search": "no" if wider_search else "available"
+                },
             )
         return vertex, round(distance)
 
@@ -195,10 +201,13 @@ def live_routes(trip, key):
             continue
         parts = []
         cursor = 0
-        for s in route.get("sections", []):
+        for s in sorted(
+            route.get("sections", []), key=lambda section: section["startPointIndex"]
+        ):
             if s["sectionType"] != "TRAFFIC":
                 continue
             a, b = s["startPointIndex"], s["endPointIndex"]
+            a = max(a, cursor)
             if not 0 <= a < b < len(points):
                 continue
             if cursor < a:
@@ -257,8 +266,8 @@ def plan(trip, query):
         )
     streets = graph(file)
     try:
-        a, da = streets.snap(trip.start)
-        b, db = streets.snap(trip.end)
+        a, da = streets.snap(trip.start, trip.wider_search)
+        b, db = streets.snap(trip.end, trip.wider_search)
         if a == b:
             raise HTTPException(
                 422,

@@ -76,6 +76,10 @@ def test_routes(monkeypatch, tmp_path):
         s.path(3, 0)
     with pytest.raises(HTTPException, match="800 m"):
         s.snap((77.7, 13))
+    with pytest.raises(HTTPException, match="800 m") as far:
+        s.snap((77.49, 12.98))
+    assert far.value.headers["X-UrbanTwin-Wider-Search"] == "available"
+    assert s.snap((77.49, 12.98), True)[0] == 0
     monkeypatch.setattr(routing, "source", lambda: {"revision": "test"})
     monkeypatch.setattr(routing, "archive_dir", lambda: tmp_path)
     (tmp_path / "test.roads").write_bytes(street_data())

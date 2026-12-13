@@ -2,7 +2,9 @@
 
 ## Plan a drive
 
-Open [Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic), type two localities or place pins A and B, then select **Find routes**. You can also choose a point on **City map** and follow **Plan a drive from this point**. Try Kengeri to Whitefield at 18:00 IST. Pick any alternative to highlight it. If another path saves time, the shortcut selects that path. **Check this trip in Google Maps** sends the endpoints to Google when you open the link. Google can choose a different route.
+Open [Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) and set A and B anywhere inside the Bengaluru map. Click the map twice, select locality suggestions or paste latitude and longitude and press Enter. You can also choose a point on **City map** and follow **Plan a drive from this point**. Select **Find routes** once. Changing a point, switching direction or changing the departure hour recalculates the trip. **New trip** clears the pins and returns to the city view. **Check this trip in Google Maps** sends the endpoints to Google when you open the link. Google can choose a different route.
+
+Choose an alternative to compare time, distance, traffic, mapped flood vulnerability and saved weather. The shortcut for fewer mapped sites compares the returned options only. The count cannot establish which route is safer.
 
 ### Install local routing
 
@@ -11,17 +13,26 @@ After the [native dependencies](SETUP.md), database migration and seed are ready
 ```powershell
 Push-Location backend
 python -m app.import_city_tiles
+python -m app.import_flood_sites
 Pop-Location
 npm --prefix frontend ci
 node frontend/scripts/index-localities.mjs
 node frontend/scripts/index-roads.mjs
 ```
 
-The API and Compose read the active edition in `data/city-map`. The generated files stay local. The router uses OpenFreeMap vector tiles derived from [OpenStreetMap](https://www.openstreetmap.org/copyright) via OpenMapTiles. Its coverage extends from 77.34° to 77.90° E and 12.73° to 13.24° N. The graph includes streets reachable in both directions through central Bengaluru. Only shared map vertices connect streets. The index respects encoded one-way directions and excludes private or prohibited access where tagged. Display tiles simplify intersections, can omit streets or turn restrictions and may join separate levels. Use the map for exploration. Confirm directions with a navigation service before travelling.
+The API and Compose read the active edition in `data/city-map`. The generated files stay local. Restart the API after rebuilding the street index. The router uses OpenFreeMap vector tiles derived from [OpenStreetMap](https://www.openstreetmap.org/copyright) via OpenMapTiles. Its coverage extends from 77.34° to 77.90° E and 12.73° to 13.24° N. The graph includes streets reachable in both directions through central Bengaluru. The index restores junctions where a ground-level road endpoint matches a through road on the rounded tile grid. This extra step excludes bridges, tunnels, ramps, motorways and elevated or underground layers. The index respects encoded one-way directions and excludes private or prohibited access where tagged. Display tiles simplify intersections, can omit streets or turn restrictions and may join separate levels. Use the map for exploration. Confirm directions with a navigation service before travelling.
+
+### Mapped vulnerability and weather
+
+The optional flood import saves the public [Bengaluru Flood Vulnerable Zones layer](https://www.arcgis.com/home/item.html?id=fe3318bb1afe4a75a14bc10e9982644c) by vrb627_ut_austin, ArcGIS, locally with its URL, original bytes, retrieval time and SHA-256 digest. No licence was listed on the item. The dataset stays out of the repository. The import accepts named Moderate or Severe sites in bounds with radii up to 1,000 m. Coincident points retain the larger radius and higher vulnerability. The December 2026 import yielded 191 points from the 2023 layer.
+
+Every route is checked against the published buffers using distance from the site to the closest point on each line segment in a local metre approximation. The list is ordered by distance along the route. Blue markers and circles show locations and buffers. Selecting a row zooms in. These are historical vulnerability indicators. There is no live flood or road closure feed. Zero intersections or missing data cannot establish road conditions.
+
+The start, halfway point by path length and destination use the nearest saved Open-Meteo model grid within 12 km. **Now** shows the last available model hour no later than the request. For a study hour, the app uses the latest available sample in the corresponding IST clock hour, which can be from an earlier day. Each sample links to its source and displays the grid distance and timestamp. Traffic and weather are separate datasets.
 
 ### Distance and delay
 
-The local planner snaps each point to a connected vertex within 800 m and reports both gaps. The displayed distance excludes those gaps. Bidirectional Dijkstra minimises summed edge length. A second search minimises estimated travel time. A final search multiplies the cost of previously used edges by 2.5 to seek another alternative. The planner discards candidates with at least 95% shared distance against an earlier route. Reported durations exclude the search penalty.
+The local planner snaps each point to a connected vertex within 800 m and reports both gaps. If a pin is farther away, users can opt into a 3 km search. Gaps are excluded from distance, traffic and flood checks. Bidirectional Dijkstra minimises summed edge length. A second search minimises estimated travel time. A final search multiplies the cost of previously used edges by 2.5 to seek another alternative. The planner discards candidates with at least 95% shared distance against an earlier route. Reported durations exclude the search penalty.
 
 Study hours use **simulated** flows. The router averages historical synthetic speed loss by hour and sector, then applies it to each street's assumed free-flow speed. Assumptions range from 15 km/h on service streets to 75 km/h on motorways. A route's speed loss is one minus free-flow time divided by estimated time. Light means below 20%, moderate starts at 20% and heavy starts at 40%. The study cannot detect current queues, road closures or local incidents.
 

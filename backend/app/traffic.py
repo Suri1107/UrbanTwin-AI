@@ -1,10 +1,12 @@
 """Read the synthetic traffic study in its Bengaluru local-day boundaries."""
 
 from datetime import date
-from fastapi import APIRouter, HTTPException
-from fastapi import Query
-from app.traffic_seed import SOURCE
+
+from fastapi import APIRouter, HTTPException, Query
+
+from app.route_conditions import enrich
 from app.routing import Trip, plan
+from app.traffic_seed import SOURCE
 
 
 def routes(query):
@@ -12,7 +14,7 @@ def routes(query):
 
     @router.post("/route")
     def route(trip: Trip):
-        return plan(trip, query)
+        return enrich(plan(trip, query), trip, query)
 
     @router.get("/network")
     def network():

@@ -18,6 +18,14 @@ Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipelin
 
 Milestone 14 covers integrated QA, including offline and restart tests.
 
+## Bengaluru route coverage · 13 December 2026
+
+The [route planner](docs/TRAFFIC.md) accepts locality search, two map pins or coordinates. Previous example placeholders have been removed. Rebuilding the road index for edition `20261122_124456_pt` with ground-level junction matching produced 540,070 connected vertices and 1,120,924 directed edges. Of 1,974 indexed place labels, 1,949 snapped within 150 m, 1,969 within 800 m and the remaining five within 1,363 m after opting into the wider search. These checks measure access to the graph. They do not validate every street or turn.
+
+Six browser trips covered a north–south journey, changing one endpoint, coordinate input, two arbitrary map clicks, reversing the pins and the wide search from Varadanaykanahalli to Bairanahalli. In the Yelahanka to Electronic City test, the shortest 35.77 km path intersected 12 mapped vulnerability buffers. Another 43.03 km option intersected seven. The flood layer contains 191 unique sites after validation. Vulnerability and saved model rainfall do not establish current flooding. Live traffic remained unconfigured.
+
+All 55 backend tests and 22 Edge tests passed. Geometry tests cover mid-segment intersections, route order, missing layers, model timestamps and changes of path between identical endpoints. The production build, ESLint and Prettier checks passed.
+
 ## Milestone 13 · Monitoring, reports and route planning
 
 On 13 December 2026, all 52 backend tests and 22 Edge browser tests passed locally. ESLint, Prettier, TypeScript and the Vite build passed. Tests covered report isolation, same-snapshot downloads, refresh coalescing, directional shortest paths, provider fallback, mobile route comparison, wind direction and reduced motion. The downloaded one-page PDF was rendered and checked. Compose and a live TomTom response remain unverified.

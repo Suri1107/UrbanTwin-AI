@@ -15,6 +15,8 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
   await page.route("**/traffic/route", (route) => {
     const { start, end, hour } = route.request().postDataJSON();
     expect(hour).toBe(18);
+    expect(start).toEqual([77.592, 13.039]);
+    expect(end).toEqual([77.6123, 12.9432]);
     const points = [start, end];
     return route.fulfill({
       json: {
@@ -28,6 +30,16 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
             km: 27,
             delay: 27,
             level: "Heavy",
+            flood_sites: [
+              {
+                name: "Study location",
+                point: start,
+                at_km: 1,
+                radius: 100,
+                gap_m: 40,
+                severity: "Moderate",
+              },
+            ],
             parts: [{ level: "Heavy", points }],
           },
           {
@@ -36,6 +48,7 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
             km: 31,
             delay: 9,
             level: "Light",
+            flood_sites: [],
             parts: [{ level: "Light", points }],
           },
         ],
@@ -44,23 +57,34 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
   });
   await page.goto("/workspace?view=traffic#from=77.484,12.913");
   await page.getByRole("button", { name: "Try a demo" }).click();
-  await expect(page.getByPlaceholder("e.g. Kengeri")).toHaveValue("Kengeri");
-  for (const name of ["Kengeri", "Whitefield"]) {
-    const input = page.getByPlaceholder("e.g. " + name);
+  await expect(page.getByLabel("Starting point", { exact: true })).toHaveValue(
+    "Kengeri",
+  );
+  await page.getByRole("button", { name: "New trip" }).click();
+  for (const [label, name] of [
+    ["Starting point", "Hebbal"],
+    ["Destination", "12.9432, 77.6123"],
+  ]) {
+    const input = page.getByLabel(label, { exact: true });
     await input.fill(name);
     await input.press("Enter");
   }
   await page.getByLabel("Departure").selectOption("18");
   await page.getByRole("button", { name: "Find routes" }).click();
   await expect(page.getByText(/Simulation · 18:00 IST/)).toBeVisible();
+  await expect(page.getByText("Study location")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /fewest mapped/ }),
+  ).toBeVisible();
   await page.getByRole("button", { name: /save 10 min/ }).click();
+  await expect(page.getByText(/No mapped buffers/)).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Alternative 1/ }),
   ).toHaveAttribute("aria-pressed", "true");
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
-  await page.getByPlaceholder("e.g. Kengeri").fill("New place");
+  await page.getByLabel("Starting point", { exact: true }).fill("New place");
   await expect(page.locator(".trip-options")).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "Find routes" }),

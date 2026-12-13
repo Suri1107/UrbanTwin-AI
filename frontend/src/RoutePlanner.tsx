@@ -13,7 +13,25 @@ import { bengaluruTime } from "./bengaluruTime";
 import type { Place } from "./LocalityWeather";
 
 type Point = [number, number];
+type Site = {
+  name: string;
+  severity: string;
+  point: Point;
+  radius: number;
+  gap_m: number;
+  at_km: number;
+};
+type Sample = {
+  site: string;
+  time: string;
+  temp: number | null;
+  rain: number | null;
+  gap_km: number;
+  download: number;
+};
 type Option = {
+  flood_sites?: Site[] | null;
+  weather?: (Sample | null)[];
   name: string;
   km: number;
   minutes: number;
@@ -22,6 +40,7 @@ type Option = {
   parts: { level: string; points: Point[] }[];
 };
 type Result = {
+  flood_source?: string | null;
   live: boolean;
   time: string;
   hour: number;
@@ -44,6 +63,18 @@ const colors: Record<string, string> = {
 const labels = ["Starting point", "Destination"];
 const empty = { type: "FeatureCollection" as const, features: [] };
 
+function bufferRing(site: Site) {
+  const [x, y] = site.point;
+  const ring = Array.from({ length: 48 }, (_, i) => {
+    const angle = (i * Math.PI) / 24;
+    return [
+      x + (site.radius * Math.cos(angle)) / 108450,
+      y + (site.radius * Math.sin(angle)) / 110640,
+    ];
+  });
+  return [...ring, ring[0]];
+}
+
 function PlannerMap({
   places,
   result,
@@ -59,6 +90,23 @@ function PlannerMap({
   const [map, setMap] = useState<CityMap | null>(null);
   const [error, fail] = useState(false);
   const [attempt, retry] = useState(0);
+  const active = result?.routes[selected];
+  const fullBounds = useRef<LngLatBounds | null>(null);
+  function inspect(site?: Site) {
+    if (!map) return;
+    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : 450;
+    if (site)
+      map.easeTo({
+        center: site.point,
+        zoom: Math.min(16, 14 - Math.log2(site.radius / 300)),
+        duration,
+      });
+    else if (fullBounds.current)
+      map.fitBounds(fullBounds.current, { padding: 48, maxZoom: 14, duration });
+    host.current?.scrollIntoView({ block: "center" });
+  }
   useEffect(() => {
     const ctrl = new AbortController();
     let m: CityMap | undefined, observer: ResizeObserver | undefined;
@@ -84,6 +132,23 @@ function PlannerMap({
         view.once("load", () => {
           if (ctrl.signal.aborted) return;
           view.addSource("journeys", { type: "geojson", data: empty });
+          view.addSource("vulnerability", { type: "geojson", data: empty });
+          view.addLayer({
+            id: "site-areas",
+            type: "fill",
+            source: "vulnerability",
+            paint: { "fill-color": "#63cfff", "fill-opacity": 0.28 },
+          });
+          view.addLayer({
+            id: "site-boundaries",
+            type: "line",
+            source: "vulnerability",
+            paint: {
+              "line-color": "#a6e6ff",
+              "line-width": 1.5,
+              "line-dasharray": [3, 2],
+            },
+          });
           for (const casing of [true, false])
             view.addLayer({
               id: casing ? "route-casing" : "route-colors",
@@ -151,7 +216,41 @@ function PlannerMap({
     map
       .getSource<GeoJSONSource>("journeys")
       ?.setData({ type: "FeatureCollection", features });
-    if (places.every(Boolean) && !bounds.isEmpty())
+    const zones = (result?.routes[selected]?.flood_sites ?? []).map(
+      (site, i) => {
+        const el = document.createElement("button");
+        el.type = "button";
+        el.className = "site-pin";
+        el.textContent = String(i + 1);
+        el.title = site.name + " · " + site.severity + " vulnerability";
+        el.setAttribute("aria-label", el.title);
+        el.onclick = (e) => {
+          e.stopPropagation();
+          map.easeTo({
+            center: site.point,
+            zoom: Math.min(16, 14 - Math.log2(site.radius / 300)),
+          });
+        };
+        markers.push(
+          new Marker({ element: el }).setLngLat(site.point).addTo(map),
+        );
+        return {
+          type: "Feature" as const,
+          geometry: {
+            type: "Polygon" as const,
+            coordinates: [bufferRing(site)],
+          },
+          properties: {},
+        };
+      },
+    );
+    map
+      .getSource<GeoJSONSource>("vulnerability")
+      ?.setData({ type: "FeatureCollection", features: zones });
+    fullBounds.current = bounds.isEmpty() ? null : bounds;
+    if (!places.some(Boolean))
+      map.fitBounds(cityBounds, { padding: 18, duration: 0 });
+    else if (places.every(Boolean) && !bounds.isEmpty())
       map.fitBounds(bounds, {
         padding: 48,
         maxZoom: 14,
@@ -178,6 +277,94 @@ function PlannerMap({
           Retry map
         </button>
       )}
+      {active && (
+        <div className="trip-exposure">
+          <div className="trip-subhead">
+            <h3>Flood vulnerability along this route</h3>
+            {map && <button onClick={() => inspect()}>Show full route</button>}
+          </div>
+          {active.flood_sites == null ? (
+            <p>Flood layer unavailable. Exposure is unknown.</p>
+          ) : (
+            <>
+              <p>
+                {active.flood_sites.length === 0
+                  ? "No mapped buffers intersect this route. Coverage is incomplete."
+                  : "Blue markers show mapped locations whose buffers intersect this route. Select a location to zoom in."}{" "}
+                Current flooding is unverified.{" "}
+                {result?.flood_source && (
+                  <a
+                    href={result.flood_source}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    ArcGIS vulnerability map ↗
+                  </a>
+                )}
+              </p>
+              <div className="site-list">
+                {active.flood_sites.map((site, i) => (
+                  <button key={i} disabled={!map} onClick={() => inspect(site)}>
+                    <b>{i + 1}</b>
+                    <span>
+                      <strong>{site.name}</strong>
+                      <small>
+                        {site.severity} vulnerability · {site.radius} m radius ·{" "}
+                        {site.gap_m} m from path
+                      </small>
+                    </span>
+                    <span>{site.at_km} km into trip</span>
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+          {active.weather && (
+            <>
+              <h3>Weather along the route</h3>
+              <p>
+                Nearest saved Open-Meteo model grids within 12 km. Rain covers
+                the preceding hour.{" "}
+                {result &&
+                  !result.live &&
+                  "Weather timestamps are separate from the traffic simulation."}
+              </p>
+              <div className="trip-weather">
+                {active.weather.map((sample, i) => (
+                  <div key={i}>
+                    <strong>{["Start", "Midpoint", "Destination"][i]}</strong>
+                    {sample ? (
+                      <>
+                        <b>
+                          {sample.temp == null
+                            ? "Temperature unavailable"
+                            : sample.temp + " °C"}{" "}
+                          ·{" "}
+                          {sample.rain == null
+                            ? "Rain unavailable"
+                            : sample.rain + " mm rain"}
+                        </b>
+                        <small>
+                          {sample.site} grid · {sample.gap_km} km away
+                        </small>
+                        <a
+                          href={
+                            "/api/v1/environment/downloads/" + sample.download
+                          }
+                        >
+                          {bengaluruTime(sample.time)}
+                        </a>
+                      </>
+                    ) : (
+                      <span>No nearby reading</span>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+      )}
       <small>
         OpenFreeMap · OpenMapTiles ·{" "}
         <a href="https://www.openstreetmap.org/copyright">
@@ -189,6 +376,19 @@ function PlannerMap({
   );
 }
 
+function coordinates(value: string): Place | null {
+  const parts = value.trim().split(/[,\s]+/);
+  if (parts.length !== 2) return null;
+  const [y, x] = parts.map(Number);
+  if (!(
+    x >= cityBounds[0] &&
+    x <= cityBounds[2] &&
+    y >= cityBounds[1] &&
+    y <= cityBounds[3]
+  ))
+    return null;
+  return { name: y + ", " + x, point: [x, y] };
+}
 function initialStart(): Place | null {
   const value = new URLSearchParams(location.hash.slice(1)).get("from");
   if (!value) return null;
@@ -219,6 +419,8 @@ export default function RoutePlanner() {
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const recalculate = useRef(false);
+  const [offerWider, setOfferWider] = useState(false);
   useEffect(() => {
     const ctrl = new AbortController();
     fetch("/api/v1/city/tiles/places", { signal: ctrl.signal })
@@ -233,6 +435,7 @@ export default function RoutePlanner() {
     };
   }, []);
   function clear() {
+    setOfferWider(false);
     request.current?.abort();
     setBusy(false);
     setResult(null);
@@ -241,11 +444,13 @@ export default function RoutePlanner() {
   }
   function change(i: number, p: Place | null, text: string) {
     clear();
-    setPlaces((old) => old.map((v, j) => (i === j ? p : v)));
+    const next = places.map((v, j) => (i === j ? p : v));
+    setPlaces(next);
     setTexts((old) => old.map((v, j) => (i === j ? text : v)));
     if (p) {
       setTarget(1 - i);
       setOpen(-1);
+      if (recalculate.current) void find(hour, next);
     }
   }
   function pick(point: Point) {
@@ -262,8 +467,9 @@ export default function RoutePlanner() {
     const name = y + ", " + x;
     change(target, { name, point }, name);
   }
-  async function find(departure = hour) {
-    if (!places[0] || !places[1]) return;
+  async function find(departure = hour, endpoints = places, wider = false) {
+    if (!endpoints[0] || !endpoints[1]) return;
+    recalculate.current = true;
     clear();
     setOpen(-1);
     setBusy(true);
@@ -274,13 +480,19 @@ export default function RoutePlanner() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          start: places[0].point,
-          end: places[1].point,
+          start: endpoints[0].point,
+          end: endpoints[1].point,
+          wider_search: wider,
           hour: departure === "" ? null : Number(departure),
         }),
         signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(30000)]),
       });
       const data = await response.json();
+      if (
+        !ctrl.signal.aborted &&
+        response.headers.get("X-UrbanTwin-Wider-Search") === "available"
+      )
+        setOfferWider(true);
       if (!response.ok)
         throw Error(
           typeof data.detail === "string"
@@ -303,27 +515,59 @@ export default function RoutePlanner() {
   const fastest = result ? Math.min(...result.routes.map((r) => r.minutes)) : 0;
   return (
     <section className="traffic-card trip">
-      <h2>
-        <Route size={22} /> Plan a drive
-      </h2>
+      <div className="trip-subhead">
+        <h2>
+          <Route size={22} /> Plan a drive across Bengaluru
+        </h2>
+        <button
+          onClick={() => {
+            clear();
+            recalculate.current = false;
+            setOpen(-1);
+            setPlaces([null, null]);
+            setTexts(["", ""]);
+            setTarget(0);
+            if (location.hash.startsWith("#from="))
+              history.replaceState(
+                null,
+                "",
+                location.pathname + location.search,
+              );
+          }}
+        >
+          New trip
+        </button>
+      </div>
+      <p>
+        Choose any two points on the map, search a locality or enter latitude,
+        longitude.{" "}
+        {hour === "" &&
+          "When enabled, TomTom receives both points for traffic checks."}
+      </p>
       <div className="trip-fields">
         {labels.map((label, i) => {
           const q = texts[i].trim().toLowerCase();
-          const found = list
-            .filter((p) => p.name.toLowerCase().includes(q))
-            .sort(
-              (a, b) =>
-                Number(b.name.toLowerCase().startsWith(q)) -
-                Number(a.name.toLowerCase().startsWith(q)),
-            )
-            .slice(0, 7);
+          const pin = coordinates(q);
+          const found = pin
+            ? [pin]
+            : list
+                .filter((p) => p.name.toLowerCase().includes(q))
+                .sort(
+                  (a, b) =>
+                    Number(b.name.toLowerCase() === q) -
+                      Number(a.name.toLowerCase() === q) ||
+                    Number(b.name.toLowerCase().startsWith(q)) -
+                      Number(a.name.toLowerCase().startsWith(q)),
+                )
+                .slice(0, 60);
           return (
             <div className="trip-field" key={label}>
               <label>
                 {label}
                 <input
                   value={texts[i]}
-                  placeholder={i ? "e.g. Whitefield" : "e.g. Kengeri"}
+                  placeholder={i ? "Where to?" : "Where from?"}
+                  autoComplete="off"
                   onFocus={() => {
                     setTarget(i);
                     setOpen(i);
@@ -359,7 +603,8 @@ export default function RoutePlanner() {
                       {p.point[0].toFixed(3)}
                     </button>
                   ))}
-                  {!found.length && "Pick the location on the map."}
+                  {!found.length &&
+                    "No matching locality. Choose a point on the map."}
                 </div>
               )}
             </div>
@@ -373,6 +618,7 @@ export default function RoutePlanner() {
             setTexts([...texts].reverse());
             setPlaces([...places].reverse());
             setTarget(1 - target);
+            if (recalculate.current) void find(hour, [...places].reverse());
           }}
         >
           <ArrowUpDown size={17} />
@@ -384,6 +630,7 @@ export default function RoutePlanner() {
             onChange={(e) => {
               clear();
               setHour(e.target.value);
+              if (recalculate.current) void find(e.target.value);
             }}
           >
             <option value="">Now · IST</option>
@@ -401,17 +648,25 @@ export default function RoutePlanner() {
           {busy ? "Calculating…" : "Find routes"}
         </button>
       </div>
-      {!result && (
-        <p>
-          Search for a place or click the map to set{" "}
-          {target ? "B · destination" : "A · starting point"}.
-          {hour === "" &&
-            " When enabled, TomTom receives both points to check traffic."}
-        </p>
-      )}
+      <p>
+        {places.every(Boolean)
+          ? result || busy
+            ? "Changing either point recalculates this trip. "
+            : "Select Find routes to compare your options. "
+          : ""}
+        Next map click sets {target ? "B · destination" : "A · starting point"}.
+      </p>
       {error && <p role="alert">{error}</p>}
+      {offerWider && (
+        <button onClick={() => find(hour, places, true)}>
+          Search up to 3 km from the pins · route covers connected streets only
+        </button>
+      )}
       {result && chosen && (
         <div role="status">
+          <h3>
+            {texts[0]} → {texts[1]}
+          </h3>
           <strong>
             {result.live
               ? "TomTom traffic · " + bengaluruTime(result.time)
@@ -462,6 +717,12 @@ export default function RoutePlanner() {
                   />
                   {r.km} km · {r.level} traffic
                 </span>
+                {r.flood_sites != null && (
+                  <span className="trip-flood-count">
+                    {r.flood_sites.length} mapped flood-risk{" "}
+                    {r.flood_sites.length === 1 ? "site" : "sites"}
+                  </span>
+                )}
                 <span>
                   {r.delay} min delay
                   {r.minutes === fastest && result.routes.length > 1
@@ -471,6 +732,30 @@ export default function RoutePlanner() {
               </button>
             ))}
           </div>
+          {chosen.flood_sites &&
+            result.routes.some(
+              (r) =>
+                r.flood_sites &&
+                r.flood_sites.length < chosen.flood_sites!.length,
+            ) && (
+              <button
+                className="trip-faster"
+                onClick={() => {
+                  const min = Math.min(
+                    ...result.routes.map(
+                      (r) => r.flood_sites?.length ?? Infinity,
+                    ),
+                  );
+                  setSelected(
+                    result.routes.findIndex(
+                      (r) => r.flood_sites?.length === min,
+                    ),
+                  );
+                }}
+              >
+                Compare the route with the fewest mapped flood-risk sites
+              </button>
+            )}
           {chosen.minutes > fastest ? (
             <button
               className="trip-faster"
@@ -515,8 +800,15 @@ export default function RoutePlanner() {
           {result.snap && !result.live && (
             <small>
               Nearest connected street · A {result.snap[0]} m away · B{" "}
-              {result.snap[1]} m away
+              {result.snap[1]} m away. These gaps are excluded from distance,
+              traffic and flood checks.
             </small>
+          )}
+          {result.snap && !result.live && Math.max(...result.snap) > 150 && (
+            <p role="alert">
+              Part of this trip is outside the connected network. Move the pins
+              closer to the coloured route to reduce the gaps.
+            </p>
           )}
         </div>
       )}

@@ -55,39 +55,72 @@ function add(a, b, speed) {
   out[a].push([b, length, speed]);
   incoming[b].push([a, length, speed]);
 }
-for (const row of db
-  .prepare(
-    "SELECT tile_column,tile_row,tile_data FROM tiles WHERE zoom_level=14",
-  )
-  .iterate()) {
-  const layer = new VectorTile(new Pbf(gunzipSync(row.tile_data))).layers
-    .transportation;
-  if (!layer) continue;
-  for (let i = 0; i < layer.length; i++) {
-    const f = layer.feature(i),
-      p = f.properties,
-      speed = speeds[p.class];
-    if (
-      f.type !== 2 ||
-      !speed ||
-      ["no", "private"].includes(p.access) ||
-      ["parking_aisle", "driveway"].includes(p.service)
+// Tile simplification can drop an intermediate junction from the through road.
+// Collect ground-level road endpoints first. Restore only those that round
+// onto the same tile-grid line, never an arbitrary crossing of two lines.
+const junctions = new Set();
+function loadRoads(collect) {
+  for (const row of db
+    .prepare(
+      "SELECT tile_column,tile_row,tile_data FROM tiles WHERE zoom_level=14",
     )
-      continue;
-    for (const line of f.loadGeometry()) {
-      let prev = -1;
-      for (const pt of line) {
-        const x = row.tile_column * 4096 + Math.round((pt.x * 4096) / f.extent);
-        const y =
-          (16383 - row.tile_row) * 4096 + Math.round((pt.y * 4096) / f.extent);
-        const v = vertex(x, y);
-        if (Number(p.oneway) !== -1) add(prev, v, speed);
-        if (Number(p.oneway) !== 1) add(v, prev, speed);
-        prev = v;
+    .iterate()) {
+    const layer = new VectorTile(new Pbf(gunzipSync(row.tile_data))).layers
+      .transportation;
+    if (!layer) continue;
+    for (let i = 0; i < layer.length; i++) {
+      const f = layer.feature(i),
+        p = f.properties,
+        speed = speeds[p.class];
+      if (
+        f.type !== 2 ||
+        !speed ||
+        ["no", "private"].includes(p.access) ||
+        ["parking_aisle", "driveway"].includes(p.service)
+      )
+        continue;
+      const ground =
+        !p.brunnel && !Number(p.layer) && !p.ramp && p.class !== "motorway";
+      if (collect && !ground) continue;
+      for (const line of f.loadGeometry()) {
+        let prev = -1;
+        let lastX, lastY;
+        function connect(v) {
+          if (Number(p.oneway) !== -1) add(prev, v, speed);
+          if (Number(p.oneway) !== 1) add(v, prev, speed);
+          prev = v;
+        }
+        for (const pt of collect ? [line[0], line[line.length - 1]] : line) {
+          const x =
+            row.tile_column * 4096 + Math.round((pt.x * 4096) / f.extent);
+          const y =
+            (16383 - row.tile_row) * 4096 +
+            Math.round((pt.y * 4096) / f.extent);
+          if (collect) {
+            junctions.add(x * scale + y);
+            continue;
+          }
+          if (ground && prev !== -1) {
+            const dx = x - lastX,
+              dy = y - lastY;
+            const steps = Math.max(Math.abs(dx), Math.abs(dy));
+            for (let j = 1; j < steps; j++) {
+              const px = lastX + Math.round((j * dx) / steps);
+              const py = lastY + Math.round((j * dy) / steps);
+              if (junctions.has(px * scale + py)) connect(vertex(px, py));
+            }
+          }
+          connect(vertex(x, y));
+          lastX = x;
+          lastY = y;
+        }
       }
     }
   }
 }
+loadRoads(true);
+loadRoads(false);
+junctions.clear();
 db.close();
 function visit(graph, start) {
   const seen = new Uint8Array(points.length),
