@@ -20,4 +20,6 @@ Each row is a target development day. A milestone earns completion through its a
 | 14 | Integrated QA | **Complete locally.** Session boundaries, isolated API and database restarts, offline simulation through report download and responsive flows. |
 | 15 | Release | Clean Compose startup, passing CI, screenshots, measured portfolio claims, verified remote commit and release tag |
 
+The [1.0.0 deployment guide](docs/DEPLOYMENT.md) defines the clean-start check. The release tag identifies the accepted commit once both CI jobs pass. [Release evidence](PROJECT_STATUS.md#milestone-15--release-100) records local results and how to verify the remote version.
+
 Prioritize a working offline journey from sign-in through a saved simulation and report. Optional Ollama integration, citywide building coverage and expanded historical datasets follow the measured MVP.

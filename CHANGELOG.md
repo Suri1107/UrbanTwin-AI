@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0 · Bengaluru portfolio release
+
+- Added account-owned simulations, a rule-based city copilot, pipeline monitoring and downloadable reports in PDF, CSV and JSON.
+- Added street routing, route-specific weather and mapped vulnerability, BMTC bus observations with coverage indicators, and separate hourly traffic simulations.
+- Separated current weather from saved studies and adopted one compact high-density pointer across the workspace.
+- Added a clean Compose workflow alongside application tests and a reproducible proxy check from demo sign-in through report isolation. Updated the dashboard gallery, deployment guide and interview walkthrough.
+
 ## Predictive analytics
 
 - Added reproducible one-hour synthetic traffic forecasts, versioned model storage, chronological evaluations and residual-based anomaly detection.

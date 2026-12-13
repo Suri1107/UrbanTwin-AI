@@ -1,4 +1,4 @@
-name: Foundation
+name: UrbanTwin verification
 on: [push, pull_request]
 permissions:
   contents: read
@@ -35,7 +35,22 @@ jobs:
           npx playwright install --with-deps chromium
           PGHOST=127.0.0.1 PGPORT=55432 PGDATABASE=urbantwin PGUSER=urbantwin_reader PGPASSWORD="$DB_READER_PASSWORD" URBANTWIN_SPATIAL_TESTS=1 npm run test:e2e
         working-directory: frontend
-      - run: docker compose up --build -d --wait
+      - if: always()
+        run: docker compose down
+  clean-compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Start the full stack from a clean checkout and an empty volume
+        run: |
+          python scripts/configure_database.py
+          docker compose config --quiet
+          docker compose up --build -d --wait
+          docker compose ps --all
       - name: Smoke test the web container and API proxy
         run: |
           curl --fail --retry 5 --retry-connrefused http://127.0.0.1:5173/ | grep 'UrbanTwin AI'
@@ -49,6 +64,8 @@ jobs:
           curl --fail http://127.0.0.1:5173/api/v1/predictions | python -c 'import json,sys; r=json.load(sys.stdin); assert r["scores"]["test"]["tree"]["n"] == 2016 and len(r["roads"]) == 12'
       - name: Verify live sensor stream and reconnect through the web proxy
         run: python scripts/verify_sensor_stream.py
+      - name: Verify the demo, closure, copilot and all three report formats through Nginx
+        run: python scripts/verify_release.py
       - name: Check restart persistence and restore to a new database
         run: bash scripts/verify_database.sh
       - if: always()

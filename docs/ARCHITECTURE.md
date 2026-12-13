@@ -20,28 +20,38 @@ PostgreSQL pgcrypto hashes passwords with salted bcrypt at cost 12. Authenticati
 
 Authenticated `GET /api/v1/users/me` and `PUT /api/v1/users/me` read and update the session owner. `GET /api/v1/analytics/history` returns available daily means for the chosen metric, counting back from its latest available UTC day. The graph preserves missing days and reports each daily mean’s accepted hour count.
 
-## Target data flow
+## Data engineering and runtime boundaries
 
 ```mermaid
 flowchart TD
-  Sources[External providers and seeded generators] --> Ingest[Incremental ingestion]
-  Ingest --> Bronze[Immutable raw payloads plus metadata]
-  Bronze --> Silver[Validation, units, UTC, deduplication and spatial joins]
-  Silver --> Gold[Zone and time aggregates]
-  Silver --> Graph[Versioned road graph]
-  Gold --> Train[Chronological training and evaluation]
-  Graph --> Scenario[Scenario engine]
+  Downloads[Archived Open-Meteo and CAMS responses] --> Bronze[Original payloads and SHA-256]
+  Bronze --> Silver[Validated hourly records]
+  Silver --> Gold[Daily means and coverage]
+  Bronze --> Audit[Run history and quarantine]
   Gold --> DB[(PostgreSQL and PostGIS)]
+  Audit --> DB
+  Generated[Seeded corridor demand] --> Train[Chronological forecast evaluation]
+  Generated --> Scenario[Incremental traffic assignment]
   Train --> DB
   Scenario --> DB
+  Workers[Environment archive and virtual sensor clock] --> DB
   DB --> API[FastAPI]
-  API --> UI[React city workspace]
+  Tiles[Versioned local street tiles] --> Index[Directed graph and place names]
+  Index --> Router[Dijkstra planner]
+  Speeds[Recent BMTC speeds] --> Router
+  Router --> API
+  Weather[Current point weather] --> API
+  API --> UI[React workspace]
 ```
 
-## Data processing boundaries
+## Storage and processing
 
-Milestone 2 implements SQLAlchemy pooling, Alembic, spatial indexes and transactional tests. Milestone 3 introduces Bronze/Silver/Gold processing. Preserve original source payloads, checksums and fetch times. Give observations stable source/entity/event-time keys. Commit a successful batch and its watermark together. See the [database guide](DATABASE.md) for schema relationships and startup order.
+The [environmental pipeline](PIPELINE.md) retains provider payloads, checksums, fetch times and original array indices. Silver accepts the first valid value at each source, zone and hour. A Gold value can be traced back to those accepted inputs. The separate neighbourhood archive stores multiple editions. Current weather lookups and the bus-speed cache are transient.
 
-Persist user-owned simulations, predictions, alerts, reports and preferences in the database. Execute ingestion, simulation and forecasting through explicit service functions. A single scheduler can call the same functions as a CLI. Introduce a queue only when measured workloads justify it.
+The [forecast experiment](MODEL_CARD.md) and [scenario engine](SIMULATION_METHODOLOGY.md) share generated corridor data. Their outputs, user preferences, copilot turns and private reports are persisted. Copilot answers use a fixed set of read-only analytical queries. Account-scoped functions store the result and its evidence link.
 
-Map geometries use WGS84 at exchange boundaries. Use a local projected coordinate system for distance, area and capacity-related calculations. Validate bounding boxes and compare spatial-index query plans during the database milestone.
+Street routing reads a local graph built from map tiles, separately from the PostGIS study cells. Geometry exchange uses WGS84. The study calculates clipped road lengths in EPSG:32643. Street matching uses a local metre approximation with distance and direction checks. The API holds bounded path caches and a separate short-lived speed index. [Traffic methodology](TRAFFIC.md) describes the matching thresholds and limitations.
+
+## Startup
+
+[Compose](DEPLOYMENT.md) starts the database, waits for migrations and then runs the API and two workers. Nginx serves the built frontend and proxies API requests. The [database guide](DATABASE.md) covers credentials, migrations, backups and restoration.

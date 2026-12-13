@@ -28,7 +28,7 @@ from app.traffic import routes as traffic_routes
 from app.database import database_engine
 from app.pipeline.api import routes as pipeline_routes
 
-VERSION = "0.4.0"
+VERSION = "1.0.0"
 logger = logging.getLogger("uvicorn.error")
 
 

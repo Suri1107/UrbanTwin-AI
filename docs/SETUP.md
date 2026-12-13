@@ -35,6 +35,8 @@ In a second terminal run `cd frontend`, `npm ci`, then `npm run dev`. Visit <htt
 
 ## Compose
 
+For a clean checkout, follow the [deployment guide](DEPLOYMENT.md) including the proxy verification, expected service states, alternative ports and rollback instructions.
+
 From the root run `python scripts/configure_database.py`, then `docker compose up --build -d --wait`. The spatial service persists data on a named volume. Check the web view on port 5173 and the API on port 8000. Stop with `docker compose down`. See the [database guide](DATABASE.md) for the native database connection, migration, backup and restore commands.
 
 Compose reads the root `.env` if present. Copy `.env.example` to `.env` to override published ports or the environment label. Native startup reads `URBANTWIN_ENV` from the shell. Swagger UI loads its assets from a CDN. The catalog, workspace, and raw OpenAPI schema use local assets.

@@ -1,0 +1,51 @@
+# Deploy UrbanTwin locally
+
+Version 1.0.0 is a local portfolio release. The six Compose services listen on the local machine or their private Compose network. No public deployment is required.
+
+## First start
+
+Use a clean checkout, Python 3.12 and Docker Compose v2 with the Docker engine running. Start in the repository root. Initial image pulls and dependency downloads need internet access.
+
+```sh
+python scripts/configure_database.py
+docker compose config --quiet
+docker compose up --build -d --wait
+docker compose ps --all
+python scripts/verify_release.py
+```
+
+The credential script fills missing passwords in the ignored root `.env`. It preserves existing values. Keep the file private. The named PostgreSQL volume and its credentials belong together.
+
+| Service | Expected state | Responsibility |
+| --- | --- | --- |
+| db | Healthy | PostgreSQL 17, PostGIS 3.7 and the named volume |
+| migrate | Exited with code 0 | Apply Alembic revisions, seed the study, replay the archived day, train forecasts and provision the worker |
+| api | Healthy | FastAPI under the restricted reader login |
+| environment-refresh | Running | Refresh modelled weather and air quality when providers are reachable |
+| virtual-sensors | Running | Advance seven synthetic instruments |
+| web | Running | Nginx serves React and forwards API requests |
+
+Open [the dashboard](http://127.0.0.1:5173/workspace), [health](http://127.0.0.1:5173/api/v1/health) or [the API schema](http://127.0.0.1:5173/api/openapi.json). The verifier uses the web port and standard Python library. It checks the health version against the frontend manifest, runs a synthetic closure, verifies a saved answer, compares JSON and CSV content, checks the PDF envelope and confirms access is denied after sign-out and from another account. It creates two expiring demo accounts. Run it once per acceptance check to avoid consuming the demo rate limit.
+
+### When native services are already running
+
+Use the [native setup](SETUP.md) for the existing workspace. Compose creates its own database volume. It does not import a native database. For a parallel test, use a separate checkout and set `WEB_PORT=5174`, `API_PORT=8001` and `DB_PORT=55433` in that checkout's `.env` before startup. Use a distinct Compose project name by setting `COMPOSE_PROJECT_NAME=urbantwin_trial` in the same file. In PowerShell also set `$env:WEB_PORT='5174'` for the verifier and open port 5174 in the browser.
+
+## Demonstration boundaries
+
+- The seeded pipeline day, forecast experiment, synthetic traffic, simulation, copilot and reports can run locally after installation. Follow the [closure walkthrough](../README.md#reproduce-the-closure).
+- Citywide routing requires the [local road index](TRAFFIC.md#install-local-routing). The Compose API reads the host's `data/city-map` directory. After indexing, restart the API with `docker compose restart api`. The location index and flood layer are separate imports.
+- Recent bus speeds, airport observations and weather updates need network access. Current observations can be missing. The historical study and simulations keep their own timestamps. No third-party key is needed for the default configuration.
+
+## Recovery and upgrades
+
+1. If startup fails, inspect `docker compose ps --all` and `docker compose logs --tail 80 migrate api`. Check port conflicts and keep credentials out of shared diagnostics.
+2. If the database is healthy but the API is unavailable, confirm the migration job completed. Correct the underlying error before repeating the startup command.
+3. Before upgrading, [back up PostgreSQL and test restoration](DATABASE.md). Preserve the corresponding private environment file and the optional map archive. Check migration compatibility before switching versions.
+4. Stop with `docker compose down` to retain the volume. Restart with the first-start command. For rollback, use the previous tested checkout against a compatible schema or restore the earlier backup into a separate database and verify it before switching.
+
+## Release acceptance
+
+The [GitHub Actions workflow](../.github/workflows/foundation.yml) runs application tests and a clean Compose job on separate runners. The latter starts the entire stack from a fresh checkout, checks the proxy, forecast counts, sensor event resume and demo exports, then verifies replay, database restart and restore using the spatial fingerprint. The restart script is reserved for an isolated test project. Compare the passing commit to remote main and attach the release tag to that exact commit.
+
+Public hosting would need a separate security and operations review, HTTPS, production cookie settings, external secret management and a backup policy. The default setup is intended for loopback access.

@@ -1,6 +1,6 @@
 # Project status
 
-Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipeline, virtual sensors, analysed traffic and weather, evaluated one-hour forecasts, simulation lab, city copilot, pipeline monitoring and saved reports. The [roadmap](ROADMAP.md) lists each acceptance check.
+UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable data pipeline, virtual sensors, traffic and weather studies, one-hour forecasts, simulations, a city copilot, pipeline monitoring and saved reports. The [roadmap](ROADMAP.md) lists the acceptance checks.
 
 ## Foundation evidence
 
@@ -14,9 +14,14 @@ Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipelin
 | Data provenance | Three source definitions, zero ingestion runs, null last-ingestion timestamps |
 | Containers | Compose build and boundary smoke checks configured in GitHub Actions. Docker and PostgreSQL are unavailable on the development machine. |
 
-## Next milestone
+## Milestone 15 · Release 1.0.0
 
-Milestone 15 covers clean Compose startup, CI, screenshots and release acceptance. No release tag has been created.
+The [release tag](https://github.com/Suri1107/UrbanTwin-AI/tree/v1.0.0) identifies the accepted revision. Compare its peeled commit with the matching successful [workflow run](https://github.com/Suri1107/UrbanTwin-AI/actions/workflows/foundation.yml). Both the application checks and the independent clean Compose job must pass before tagging. Public hosting remains outside this local release.
+
+- On 13 December 2026, 74 backend tests passed with PostgreSQL/PostGIS and 26 Edge tests passed against the built frontend. TypeScript, ESLint, Prettier and the production build passed. MapLibre still triggers the large-chunk warning.
+- The [release verifier](scripts/verify_release.py) passed through the local web proxy. It confirmed the API and frontend versions match, 1,810 synthetic trips became unreachable at 18:00 IST, the saved copilot citation and JSON/CSV content agreed, a PDF was served, and access failed from another account and after sign-out.
+- The [deployment guide](docs/DEPLOYMENT.md) describes the six services and empty-volume check. Docker was unavailable on the Windows laptop. The clean Compose job runs on a separate Linux runner and checks Nginx, sensor resume, restart and restoration.
+- Captured [street routing](docs/images/route.png), [closure results](docs/images/closure.png), [copilot evidence](docs/images/copilot.png) and [reports](docs/images/reports.png) from a temporary demo account. The [interview guide](docs/INTERVIEW_GUIDE.md) includes measured résumé claims and the forecast comparison.
 
 ## Single site cursor · 13 December 2026
 
@@ -54,7 +59,7 @@ On 13 December 2026, 56 backend tests and 24 Edge tests passed locally. TypeScri
 - The route endpoint now requires a workspace session and request header. Hidden corridor history waits until the study is opened. The route graph reuses bounded in-memory path calculations and invalidates them after a road index change. Weather, flood exposure and live provider requests stay outside this cache.
 - In one local Yelahanka to Electronic City study at 18:00 IST, the API measured 13.095 seconds on a cold request and 0.354 and 0.348 seconds on identical repeats. The three route distances, simulated durations and vulnerability counts matched. Other routes and machines can have different timings.
 
-The offline checks still require the local services. The optional live traffic provider and current flood conditions remain unverified. The build warns about the large, lazy-loaded MapLibre chunk. Compose and remote CI acceptance remain for Milestone 15.
+The offline checks require local services. The optional TomTom provider and current flood conditions remain unverified. The build warns about the large, lazy-loaded MapLibre chunk. See the Milestone 15 record for Compose and CI verification.
 
 ## Bengaluru route coverage · 13 December 2026
 
@@ -157,4 +162,4 @@ Seven browser tests passed locally in Edge against the database-backed API. They
 - Replayed migration and seeding, restarted the local PostgreSQL process, and restored a custom-format backup into a new database. The schema revision, fixture data and derived summaries matched throughout.
 - Compose provides a named data volume and a separate migration service. [Database setup and recovery](docs/DATABASE.md).
 
-Use the [latest foundation workflow](../../actions/workflows/foundation.yml) for remote CI evidence. See [setup](docs/SETUP.md) for local commands and [limitations](docs/KNOWN_LIMITATIONS.md) for feature boundaries.
+Use the [verification workflow](https://github.com/Suri1107/UrbanTwin-AI/actions/workflows/foundation.yml) for remote CI evidence. See [setup](docs/SETUP.md) for local commands and [limitations](docs/KNOWN_LIMITATIONS.md) for feature boundaries.
