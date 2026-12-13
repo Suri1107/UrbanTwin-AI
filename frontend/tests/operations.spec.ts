@@ -189,7 +189,7 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
   );
   await expect(page.locator(".flow-track button")).toHaveCSS(
     "cursor",
-    /traffic\.svg/,
+    /aurora.*4 3, pointer/,
   );
   await page.locator(".flow-list button").first().click();
   await expect(page.locator(".flow-focus")).toContainText("26 km/h");

@@ -812,7 +812,7 @@ function PrivateView({
     }
   }
   return (
-    <div className="command-layout" data-workspace={section.id}>
+    <div className="command-layout">
       <aside className="command-rail">
         <div className="rail-city">
           <Box size={22} />

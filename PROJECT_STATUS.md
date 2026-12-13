@@ -18,6 +18,11 @@ Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipelin
 
 Milestone 15 covers clean Compose startup, CI, screenshots and release acceptance. No release tag has been created.
 
+## Single site cursor · 13 December 2026
+
+- Replaced the eleven tab-specific SVG pointers with one transparent mint, blue and violet cursor based on the supplied screenshot. The site uses a 32 CSS pixel square with a click point at (4, 3). The 64 px resource provides the same artwork at double density. Text editing, resizing, active map dragging and forced colours retain native affordances.
+- Verified the home page and all eleven workspace tabs at 1× and 2× in Edge. Both densities placed the map pin at the same coordinates and loaded the expected PNG. Five focused Edge tests, TypeScript, ESLint, Prettier and the production build passed.
+
 ## Public Bengaluru speed layer · 13 December 2026
 
 - **Now · IST** on the local route planner uses [recent BMTC observations via Reclaim City](docs/TRAFFIC.md#current-bengaluru-observations). The public feed requires no credential and receives no trip endpoints. A single snapshot supplies all route options. Simulated car times remain separate. The existing optional TomTom route mode still needs the owner's account key. OpenWeb Ninja was evaluated but is not enabled.

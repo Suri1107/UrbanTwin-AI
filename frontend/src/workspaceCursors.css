@@ -1,41 +1,20 @@
 @media (any-pointer: fine) and (forced-colors: none) {
-  body:has(.command-layout[data-workspace="traffic"]) {
-    --workspace-cursor: url("/cursors/traffic.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="environment"]) {
-    --workspace-cursor: url("/cursors/environment.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="overview"]) {
-    --workspace-cursor: url("/cursors/overview.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="map"]) {
-    --workspace-cursor: url("/cursors/map.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="sensors"]) {
-    --workspace-cursor: url("/cursors/sensors.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="simulations"]) {
-    --workspace-cursor: url("/cursors/simulations.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="copilot"]) {
-    --workspace-cursor: url("/cursors/copilot.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="predictions"]) {
-    --workspace-cursor: url("/cursors/predictions.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="pipeline"]) {
-    --workspace-cursor: url("/cursors/pipeline.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="reports"]) {
-    --workspace-cursor: url("/cursors/reports.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace="settings"]) {
-    --workspace-cursor: url("/cursors/settings.svg") 2 2;
-  }
-  body:has(.command-layout[data-workspace]) {
+  /* The painted upper-left tip sits at (4, 3) in a 32 CSS pixel square. */
+  body {
+    --workspace-cursor: url("/cursors/aurora.png") 4 3;
     cursor: var(--workspace-cursor), auto;
   }
-  body:has(.command-layout[data-workspace])
+  @supports (cursor: image-set(url("/cursors/aurora.png") 1x) 4 3, auto) {
+    body {
+      --workspace-cursor: image-set(
+          url("/cursors/aurora.png") 1x,
+          url("/cursors/aurora@2x.png") 2x
+        )
+        4 3;
+    }
+  }
+  body
+    #root
     :is(
       button:enabled,
       a[href],
@@ -43,12 +22,15 @@
       select,
       [role="button"],
       .maplibregl-canvas,
-      .trip-map canvas,
+      .city-stage canvas,
+      .geo-surface [data-feature],
+      .geo-surface svg[role="group"],
       label[for]
     ) {
     cursor: var(--workspace-cursor), pointer;
   }
-  body:has(.command-layout[data-workspace])
+  body
+    #root
     :is(
       input:not([type="checkbox"], [type="range"], [type="radio"]),
       textarea,
@@ -56,7 +38,13 @@
     ) {
     cursor: text;
   }
-  body:has(.command-layout[data-workspace]) .maplibregl-canvas:active {
+  body
+    #root
+    :is(
+      .maplibregl-canvas,
+      .city-stage canvas,
+      .geo-surface svg[role="group"]
+    ):active {
     cursor: grabbing;
   }
 }
