@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
 import { PipelineMonitor, Reports } from "./Operations";
+import { sessionExpired, workspaceRequest } from "./workspaceRequest";
 import "./motion.css";
 const RoutePlanner = lazy(() => import("./RoutePlanner"));
 import { EnvironmentPanel, type EnvironmentData } from "./EnvironmentPanel";
@@ -71,18 +72,9 @@ async function request(
   signal?: AbortSignal,
 ): Promise<Response> {
   const timeout = AbortSignal.timeout(12000);
-  const response = await fetch("/api/v1/" + path, {
+  const response = await workspaceRequest(path, {
     method,
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    cache: "no-store",
-    credentials: "same-origin",
-    headers:
-      method === "GET"
-        ? {}
-        : {
-            "Content-Type": "application/json",
-            "X-UrbanTwin-Request": "workspace",
-          },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
@@ -460,6 +452,18 @@ function SavedEnvironment({
     </div>
   );
 }
+function CorridorStudy({ onExit }: { onExit: () => void }) {
+  const [open, setOpen] = useState(() =>
+    new URLSearchParams(location.search).has("road"),
+  );
+  return (
+    <details open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Explore the synthetic corridor study</summary>
+      {open && <TrafficView onExit={onExit} />}
+    </details>
+  );
+}
+
 function TrafficView({ onExit }: { onExit: () => void }) {
   const { data, error, retry } = usePanelData<TrafficNetwork>(
     "traffic/network",
@@ -840,10 +844,7 @@ function PrivateView({
             >
               <RoutePlanner />
             </Suspense>
-            <details open={new URLSearchParams(location.search).has("road")}>
-              <summary>Explore the synthetic corridor study</summary>
-              <TrafficView onExit={onExit} />
-            </details>
+            <CorridorStudy onExit={onExit} />
           </>
         )}
         {section.id === "environment" && <EnvironmentView onExit={onExit} />}
@@ -919,9 +920,12 @@ export function AccountWorkspace() {
           retry((n) => n + 1);
         }
       };
+    const expire = () => setUser(null);
+    window.addEventListener(sessionExpired, expire);
     window.addEventListener("pageshow", restore);
     return () => {
       channel?.close();
+      window.removeEventListener(sessionExpired, expire);
       window.removeEventListener("pageshow", restore);
     };
   }, []);

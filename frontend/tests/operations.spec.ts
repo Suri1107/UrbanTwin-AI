@@ -9,10 +9,16 @@ test.beforeEach(async ({ page }) => {
 test("compare a heavy trip, switch to the quicker path and reset on edit", async ({
   page,
 }) => {
+  const studyRequests: string[] = [];
+  page.on("request", (request) => {
+    if (/\/traffic\/(network|history)/.test(request.url()))
+      studyRequests.push(request.url());
+  });
   await page.route("**/city/tiles/source", (route) =>
     route.fulfill({ status: 503 }),
   );
   await page.route("**/traffic/route", (route) => {
+    expect(route.request().headers()["x-urbantwin-request"]).toBe("workspace");
     const { start, end, hour } = route.request().postDataJSON();
     expect(hour).toBe(18);
     expect(start).toEqual([77.592, 13.039]);
@@ -72,6 +78,7 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
   await page.getByLabel("Departure").selectOption("18");
   await page.getByRole("button", { name: "Find routes" }).click();
   await expect(page.getByText(/Simulation · 18:00 IST/)).toBeVisible();
+  expect(studyRequests).toEqual([]);
   await expect(page.getByText("Study location")).toBeVisible();
   await expect(
     page.getByRole("button", { name: /fewest mapped/ }),

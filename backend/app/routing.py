@@ -9,6 +9,7 @@ from functools import lru_cache
 from heapq import heappop, heappush
 from http.client import HTTPException as TransportError
 from math import hypot, inf
+from threading import Lock
 from typing import Annotated
 from urllib.parse import urlencode
 from urllib.request import urlopen
@@ -56,6 +57,26 @@ class Streets:
         for i, (x, y) in enumerate(self.points):
             self.cells[int(x * 100), int(y * 100)].append(i)
             self.sectors.append(sector(x, y))
+
+        # Cache edge sequences only. A replacement graph gets empty caches.
+        self.shortest = lru_cache(maxsize=32)(self.path)
+        self.study_paths = lru_cache(maxsize=16)(self._study_paths)
+
+    def _study_paths(self, start, end, sector_speeds):
+        factors = dict(sector_speeds)
+        paths = [self.shortest(start, end)]
+        for penalty in (False, True):
+            avoid = (
+                {(a, b) for path in paths for a, b, _, _ in path} if penalty else set()
+            )
+            candidate = self.path(start, end, factors, avoid)
+            length = sum(edge[2] for edge in candidate)
+            if all(
+                sum(e[2] for e in candidate if e in set_path) < 0.95 * length
+                for set_path in map(set, paths)
+            ):
+                paths.append(candidate)
+        return tuple(paths)
 
     def snap(self, point, wider_search=False):
         x, y = point
@@ -135,7 +156,7 @@ class Streets:
             nxt, length, speed = parents[1][node]
             path.append((node, nxt, length, speed))
             node = nxt
-        return path
+        return tuple(path)
 
     def describe(self, path, factors, name):
         distance = free = duration = 0
@@ -167,8 +188,12 @@ def summary(name, metres, seconds, free, parts):
     }
 
 
+# Serialize cold loads so concurrent first requests share one city graph.
+_load_lock = Lock()
+
+
 @lru_cache(maxsize=1)
-def graph(path):
+def graph(path, modified_ns=None):
     with path.open("rb") as file:
         return Streets(file)
 
@@ -264,7 +289,8 @@ def plan(trip, query):
             503,
             "Build the road index for the local Bengaluru map to enable route planning.",
         )
-    streets = graph(file)
+    with _load_lock:
+        streets = graph(file, file.stat().st_mtime_ns)
     try:
         a, da = streets.snap(trip.start, trip.wider_search)
         b, db = streets.snap(trip.end, trip.wider_search)
@@ -273,7 +299,8 @@ def plan(trip, query):
                 422,
                 "Both points match the same street vertex. Move one pin farther away.",
             )
-        shortest = streets.path(a, b)
+        if live:
+            shortest = streets.shortest(a, b)
     except HTTPException:
         if live:
             return result
@@ -291,16 +318,7 @@ def plan(trip, query):
     factors = {row["sector"]: max(0.1, 1 - float(row["loss"]) / 100) for row in rows}
     if len(factors) != 4:
         raise HTTPException(503, "The hourly traffic study is unavailable.")
-    paths = [shortest]
-    for penalty in (False, True):
-        avoid = {(a, b) for path in paths for a, b, _, _ in path} if penalty else set()
-        candidate = streets.path(a, b, factors, avoid)
-        if all(
-            sum(e[2] for e in candidate if e in set_path)
-            < 0.95 * sum(e[2] for e in candidate)
-            for set_path in map(set, paths)
-        ):
-            paths.append(candidate)
+    paths = streets.study_paths(a, b, tuple(sorted(factors.items())))
     result["routes"] = [
         streets.describe(path, factors, "Shortest" if not i else f"Alternative {i}")
         for i, path in enumerate(paths)

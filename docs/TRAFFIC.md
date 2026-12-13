@@ -32,6 +32,8 @@ The start, halfway point by path length and destination use the nearest saved Op
 
 ### Distance and delay
 
+The route endpoint requires a demo or registered session and the workspace request header. Each API process keeps up to 32 shortest paths and 16 sets of simulated alternatives in memory for the active graph. The keys use snapped street vertices and the simulated speed factors where applicable. Replacing the index invalidates the cache. The cache holds only street edges. Each request still checks the session, reads the current study values, matches the flood layer and samples the saved weather. Live traffic requests always contact the configured provider.
+
 The local planner snaps each point to a connected vertex within 800 m and reports both gaps. If a pin is farther away, users can opt into a 3 km search. Gaps are excluded from distance, traffic and flood checks. Bidirectional Dijkstra minimises summed edge length. A second search minimises estimated travel time. A final search multiplies the cost of previously used edges by 2.5 to seek another alternative. The planner discards candidates with at least 95% shared distance against an earlier route. Reported durations exclude the search penalty.
 
 Study hours use **simulated** flows. The router averages historical synthetic speed loss by hour and sector, then applies it to each street's assumed free-flow speed. Assumptions range from 15 km/h on service streets to 75 km/h on motorways. A route's speed loss is one minus free-flow time divided by estimated time. Light means below 20%, moderate starts at 20% and heavy starts at 40%. The study cannot detect current queues, road closures or local incidents.

@@ -11,6 +11,7 @@ import { ArrowUpDown, MapPin, Route } from "lucide-react";
 import { cityBounds, cityMapStyle, neighbourhoods } from "./cityMapStyle";
 import { bengaluruTime } from "./bengaluruTime";
 import type { Place } from "./LocalityWeather";
+import { workspaceRequest } from "./workspaceRequest";
 
 type Point = [number, number];
 type Site = {
@@ -476,9 +477,8 @@ export default function RoutePlanner() {
     const ctrl = new AbortController();
     request.current = ctrl;
     try {
-      const response = await fetch("/api/v1/traffic/route", {
+      const response = await workspaceRequest("traffic/route", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           start: endpoints[0].point,
           end: endpoints[1].point,

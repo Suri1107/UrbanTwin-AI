@@ -102,6 +102,27 @@ def test_routes(monkeypatch, tmp_path):
     assert first["km"] == 0.22 and first["level"] == "Heavy"
     assert first["parts"][0]["points"] == [s.points[i] for i in [0, 1, 3]]
     assert second["km"] == 0.3 and second["delay"] < first["delay"]
+    rebuilt = routing.plan(trip, study)
+    assert (
+        rebuilt["routes"] == result["routes"]
+        and rebuilt["routes"] is not result["routes"]
+    )
+    file = tmp_path / "test.roads"
+    graph = routing.graph(file, file.stat().st_mtime_ns)
+    assert graph.study_paths.cache_info().hits == 1
+
+    def clear_roads(sql, params):
+        return [{**row, "loss": 0} for row in study(sql, params)]
+
+    assert routing.plan(trip, clear_roads)["routes"][0]["delay"] == 0
+    assert graph.study_paths.cache_info().misses == 2
+    assert graph.shortest.cache_info().hits == 1
+    assert (
+        routing.graph(file, file.stat().st_mtime_ns + 1)
+        .study_paths.cache_info()
+        .currsize
+        == 0
+    )
     with pytest.raises(HTTPException, match="40 m"):
         routing.plan(routing.Trip(start=trip.start, end=trip.start), study)
     with pytest.raises(ValueError):
@@ -160,6 +181,9 @@ def test_reports_and_refresh(monkeypatch):
         path = "/api/v1/reports"
         queue = "/api/v1/pipelines/refresh"
         assert user.get(path).status_code == 401
+        route_url = "/api/v1/traffic/route"
+        trip = {"start": [77.5, 12.98], "end": [77.6, 12.98], "hour": 18}
+        assert user.post(route_url, json=trip).status_code == 401
         user.post(
             "/api/v1/auth/signup",
             json={
@@ -169,6 +193,18 @@ def test_reports_and_refresh(monkeypatch):
             },
         )
         other.post("/api/v1/auth/demo")
+        assert (
+            user.post(
+                route_url, json=trip, headers={"X-UrbanTwin-Request": ""}
+            ).status_code
+            == 403
+        )
+        invalid = user.post(route_url, json={**trip, "start": [70.12345, 12.98]})
+        assert invalid.status_code == 422 and "70.12345" not in invalid.text
+        assert invalid.headers["cache-control"] == "no-store"
+        assert (
+            user.post(route_url, json={**trip, "end": trip["start"]}).status_code == 422
+        )
         assert other.post(queue).status_code == 403
 
         def offline(url):

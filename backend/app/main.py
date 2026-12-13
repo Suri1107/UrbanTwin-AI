@@ -105,8 +105,10 @@ def create_app() -> FastAPI:
     async def log_request(request: Request, call_next):
         start = perf_counter()
         response = await call_next(request)
+        response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith(private_prefixes):
             response.headers["Cache-Control"] = "no-store"
+            response.headers["Referrer-Policy"] = "no-referrer"
         logger.info(json.dumps({
             "event": "http_request", "method": request.method,
             "path": request.url.path, "status": response.status_code,
@@ -158,7 +160,7 @@ def create_app() -> FastAPI:
     app.include_router(forecast_routes(query))
     app.include_router(sensor_routes(query))
     app.include_router(traffic_routes(query))
-    app.include_router(account_routes(engine, environment))
+    app.include_router(account_routes(engine, environment, query))
     app.include_router(pipeline_routes(query))
     return app
 

@@ -16,7 +16,19 @@ Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipelin
 
 ## Next milestone
 
-Milestone 14 covers integrated QA, including offline and restart tests.
+Milestone 15 covers clean Compose startup, CI, screenshots and release acceptance. No release tag has been created.
+
+## Milestone 14 · Integrated QA
+
+On 13 December 2026, 56 backend tests and 24 Edge tests passed locally. TypeScript, the production build, ESLint and Prettier passed. The [setup guide](docs/SETUP.md#integrated-checks) describes both restart modes.
+
+- A registered account saved preferences, a closure, a copilot answer and a private report. Two separate API processes read the same records. A second user could not download the report, and a revoked session lost access. A fresh sign-in recovered the snapshot.
+- A separate run restarted a temporary PostgreSQL cluster with PostGIS between the two API processes. The API used the restricted reader role. The test stopped that cluster after verification. The normal project database remained online.
+- With outside browser requests and the airport endpoint blocked, the mobile workspace fell back to the saved weather study. The 4 December closure produced 1,810 unreachable trips at 18:00 IST. The copilot and downloaded report referenced the same run and count. The browser moved from 375 px to 1024 px and verified sign-out and session expiry.
+- The route endpoint now requires a workspace session and request header. Hidden corridor history waits until the study is opened. The route graph reuses bounded in-memory path calculations and invalidates them after a road index change. Weather, flood exposure and live provider requests stay outside this cache.
+- In one local Yelahanka to Electronic City study at 18:00 IST, the API measured 13.095 seconds on a cold request and 0.354 and 0.348 seconds on identical repeats. The three route distances, simulated durations and vulnerability counts matched. Other routes and machines can have different timings.
+
+The offline checks still require the local services. The optional live traffic provider and current flood conditions remain unverified. The build warns about the large, lazy-loaded MapLibre chunk. Compose and remote CI acceptance remain for Milestone 15.
 
 ## Bengaluru route coverage · 13 December 2026
 

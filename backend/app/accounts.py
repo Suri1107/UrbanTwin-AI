@@ -15,6 +15,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.simulation import Scenario, simulate
 from app.copilot import QUESTIONS, Question, answer
 from app import reports
+from app.route_conditions import enrich
+from app.routing import Trip, plan
 
 COOKIE = "urbantwin_session"
 cookie = APIKeyCookie(name=COOKIE, auto_error=False)
@@ -104,7 +106,7 @@ def require_write_header(x_urbantwin_request: str = Header(default="")):
         raise HTTPException(403, "A workspace request header is required.")
 
 
-def routes(engine, environment: str):
+def routes(engine, environment: str, query):
     router = APIRouter(prefix="/api/v1", tags=["accounts"])
     writes = [Depends(require_write_header)]
 
@@ -262,6 +264,10 @@ def routes(engine, environment: str):
             unit="°C" if settings.metric == "temperature" else "µg/m³",
             series=row["series"],
         )
+
+    @router.post("/traffic/route", dependencies=writes, tags=["traffic"])
+    def route(trip: Trip, user: Profile = Depends(profile)):
+        return enrich(plan(trip, query), trip, query)
 
     @router.post("/simulations", dependencies=writes, status_code=201)
     def run_simulation(

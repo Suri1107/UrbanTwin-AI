@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { bengaluruTime } from "./bengaluruTime";
+import { workspaceRequest } from "./workspaceRequest";
 
 type Api = <T>(
   path: string,
@@ -177,6 +178,23 @@ export function Reports({ api }: { api: Api }) {
       wait(false);
     }
   }
+  async function download(id: number, fmt: string) {
+    note("");
+    try {
+      const response = await workspaceRequest("reports/" + id + "/" + fmt, {
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok) throw new Error();
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "bengaluru-" + id + "." + fmt;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      note("Download unavailable. Try again or reload history.");
+    }
+  }
   return (
     <section className="traffic-card">
       <h2>Bengaluru study report</h2>
@@ -213,6 +231,10 @@ export function Reports({ api }: { api: Api }) {
               <a
                 key={fmt}
                 href={"/api/v1/reports/" + item.id + "/" + fmt}
+                onClick={(event) => {
+                  event.preventDefault();
+                  void download(item.id, fmt);
+                }}
                 download
               >
                 {fmt.toUpperCase()}

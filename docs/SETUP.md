@@ -60,6 +60,38 @@ On Linux/macOS activate the virtual environment and substitute `npm` and `npx`. 
 
 The API suite covers configuration, timestamps, metadata, filtering, input rejection and OpenAPI. Browser tests use both real services, exercise narrow-screen layout and inject a failed request to test recovery. The CI workflow also exercises the Nginx-to-FastAPI path inside Compose.
 
+## Integrated checks
+
+Run the full database-backed suite after the native migrations, seed, pipeline and forecast steps. Those checks require existing reader and admin roles. The regular backend run starts two temporary API processes in succession and checks saved account data in an isolated database. The browser suite runs its own preview and API on ports 5180 and 8110. It creates temporary demo accounts in the configured study database.
+
+```powershell
+$env:Path = (Resolve-Path '.venv/Scripts').Path + ';' + $env:Path
+$env:URBANTWIN_SPATIAL_TESTS = '1'
+. ./scripts/Use-LocalDatabase.ps1 -Role admin
+python -m pytest backend/tests -q
+. ./scripts/Use-LocalDatabase.ps1 -Role reader
+$env:PLAYWRIGHT_CHANNEL = 'msedge'
+Push-Location frontend
+npm.cmd run build
+npm.cmd run test:e2e
+Pop-Location
+```
+
+To restart PostgreSQL as well as the API, run the following optional test with PostgreSQL 17 and PostGIS installed together. Adjust the binary and projection paths for your installation. The test initializes a separate password-protected cluster in the pytest temporary directory, runs the API as the reader role, restarts only that cluster and shuts it down after the check. It uses an available loopback port.
+
+```powershell
+$env:URBANTWIN_SPATIAL_TESTS = '1'
+$env:URBANTWIN_QA_PG_BIN = (Resolve-Path '.local/pgsql/bin').Path
+$env:PROJ_DATA = (Resolve-Path '.local/pgsql/share/contrib/postgis-3.7/proj').Path
+try {
+    .venv/Scripts/python.exe -m pytest backend/tests/test_workspace_restart.py -q
+} finally {
+    Remove-Item Env:URBANTWIN_QA_PG_BIN
+}
+```
+
+The offline browser check blocks external browser traffic and the station lookup. It keeps the local API and PostgreSQL running. At a 375 px width, it uses saved model weather, saves a closure and compares the unreachable trip count with the copilot answer. At 1024 px, it reloads report history and checks the downloaded JSON against the same simulation ID and answer. A separate check removes the session cookie before a download and verifies the next demo user starts with empty history.
+
 ## Dependency changes
 
 Edit the appropriate `backend/requirements*.in`, resolve in a clean Python 3.12 virtual environment, and regenerate `backend/constraints.txt` with `python -m pip freeze`. Install frontend changes with npm and commit both manifests. Re-run the suites after resolution.
