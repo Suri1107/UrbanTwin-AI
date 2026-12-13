@@ -1,0 +1,151 @@
+"""Current and historical weather use different clocks and precipitation units."""
+
+import json
+import os
+from datetime import UTC, datetime
+
+import pytest
+from app import current_weather as wx
+from app.main import create_app
+from db_fixture import isolated_database
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
+
+POINT = wx.Location(latitude=12.923, longitude=77.4843)
+NOW = datetime(2026, 12, 13, 6, 21, tzinfo=UTC)
+
+
+def document(now):
+    return {
+        "utc_offset_seconds": 0,
+        "latitude": 12.90,
+        "longitude": 77.49,
+        "current_units": {**wx.FIELDS, "time": "unixtime", "interval": "seconds"},
+        "current": {
+            "time": int(now.timestamp()) - 300,
+            "interval": 900,
+            "temperature_2m": 25.3,
+            "relative_humidity_2m": 59,
+            "wind_speed_10m": 9.3,
+            "wind_direction_10m": 247,
+            "precipitation": 0,
+            "precipitation_probability": 24,
+        },
+    }
+
+
+def test_normalized_point_and_precipitation(monkeypatch):
+    def fetch(url, params):
+        assert url == wx.METEO
+        assert (params["latitude"], params["longitude"]) == (12.923, 77.4843)
+        assert set(params["current"].split(",")) == set(wx.FIELDS)
+        return document(NOW)
+
+    monkeypatch.setattr(wx, "read", fetch)
+    s = wx.meteo(POINT, NOW)
+    assert (s["temperature"], s["humidity"], s["speed"], s["chance"], s["amount"]) == (
+        25.3,
+        59,
+        9.3,
+        24,
+        0,
+    )
+    assert s["interval_seconds"] == 900 and 2 < s["grid_km"] < 3
+    assert datetime.fromisoformat(s["time"]).timestamp() == NOW.timestamp() - 300
+
+
+@pytest.mark.parametrize(
+    "damage",
+    ["stale", "future", "wrong grid", "humidity", "wind units", "chance", "rain"],
+)
+def test_reject_invalid_or_stale_samples(monkeypatch, damage):
+    doc = document(NOW)
+    if damage == "stale":
+        doc["current"]["time"] -= 3600
+    if damage == "future":
+        doc["current"]["time"] += 3600
+    if damage == "wrong grid":
+        doc["latitude"] = 13.6
+    if damage == "humidity":
+        doc["current"]["relative_humidity_2m"] = 101
+    if damage == "wind units":
+        doc["current_units"]["wind_speed_10m"] = "mph"
+    if damage == "chance":
+        doc["current"]["precipitation_probability"] = -1
+    if damage == "rain":
+        doc["current"]["precipitation"] = -1
+    monkeypatch.setattr(wx, "read", lambda *_: doc)
+    with pytest.raises(ValueError):
+        wx.meteo(POINT, NOW)
+
+
+def test_optional_google_and_no_mixing(monkeypatch):
+    key = "test-only"
+    monkeypatch.setenv("GOOGLE_WEATHER_API_KEY", key)
+
+    def google(url, params, secret):
+        assert (
+            url == wx.GOOGLE
+            and secret == key
+            and params["location.latitude"] == POINT.latitude
+        )
+        return {
+            "currentTime": datetime.now(UTC).isoformat(),
+            "temperature": {"degrees": 26.4, "unit": "CELSIUS"},
+            "relativeHumidity": 51,
+            "wind": {"speed": {"value": 11, "unit": "KILOMETERS_PER_HOUR"}},
+            "precipitation": {
+                "probability": {"percent": 18},
+                "qpf": {"quantity": 0, "unit": "MILLIMETERS"},
+            },
+        }
+
+    monkeypatch.setattr(wx, "read", google)
+    s = wx.current_weather(POINT)
+    assert key not in json.dumps(s)
+    assert (s["temperature"], s["humidity"], s["speed"], s["chance"], s["amount"]) == (
+        26.4,
+        51,
+        11,
+        18,
+        0,
+    )
+
+    def fallback(url, *args):
+        if url == wx.GOOGLE:
+            raise OSError()
+        doc = document(datetime.now(UTC))
+        doc["current"]["precipitation_probability"] = None
+        return doc
+
+    monkeypatch.setattr(wx, "read", fallback)
+    s = wx.current_weather(POINT)
+    assert s["provider"] == "Open-Meteo" and s["google_unavailable"]
+    assert s["chance"] is None and s["humidity"] == 59
+    monkeypatch.setattr(wx, "read", lambda *_: {})
+    with pytest.raises(HTTPException) as failed:
+        wx.current_weather(POINT)
+    assert failed.value.status_code == 503
+
+
+@pytest.mark.skipif(
+    os.getenv("URBANTWIN_SPATIAL_TESTS") != "1", reason="Requires disposable PostGIS"
+)
+def test_authenticated_point_weather(monkeypatch):
+    monkeypatch.delenv("GOOGLE_WEATHER_API_KEY", raising=False)
+    monkeypatch.setattr(wx, "read", lambda *_: document(datetime.now(UTC)))
+    with (
+        isolated_database(monkeypatch),
+        TestClient(
+            create_app(), headers={"X-UrbanTwin-Request": "workspace"}
+        ) as client,
+    ):
+        url = "/api/v1/environment/current"
+        assert client.post(url, json=POINT.model_dump()).status_code == 401
+        client.post("/api/v1/auth/demo")
+        assert (
+            client.post(url, json={"latitude": 10, "longitude": 80}).status_code == 422
+        )
+        response = client.post(url, json=POINT.model_dump())
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json()["chance"] == 24

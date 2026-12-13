@@ -11,7 +11,8 @@ test.beforeEach(async ({ page, baseURL }) => {
     const url = new URL(route.request().url());
     if (
       url.origin !== new URL(baseURL!).origin ||
-      url.pathname === "/api/v1/environment/station"
+      url.pathname === "/api/v1/environment/station" ||
+      url.pathname === "/api/v1/environment/current"
     )
       return route.abort("internetdisconnected");
     return route.continue();

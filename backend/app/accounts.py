@@ -16,6 +16,7 @@ from app.simulation import Scenario, simulate
 from app.copilot import QUESTIONS, Question, answer
 from app import reports
 from app.route_conditions import enrich
+from app.current_weather import Location, current_weather
 from app.routing import Trip, plan
 
 COOKIE = "urbantwin_session"
@@ -264,6 +265,10 @@ def routes(engine, environment: str, query):
             unit="°C" if settings.metric == "temperature" else "µg/m³",
             series=row["series"],
         )
+
+    @router.post("/environment/current", dependencies=writes, tags=["environment"])
+    def current(point: Location, user: Profile = Depends(profile)):
+        return current_weather(point)
 
     @router.post("/traffic/route", dependencies=writes, tags=["traffic"])
     def route(trip: Trip, user: Profile = Depends(profile)):

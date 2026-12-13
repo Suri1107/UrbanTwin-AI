@@ -18,6 +18,12 @@ Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipelin
 
 Milestone 15 covers clean Compose startup, CI, screenshots and release acceptance. No release tag has been created.
 
+## Current weather verification · 13 December 2026
+
+- The [Environment dashboard](docs/ENVIRONMENT.md) opens on current conditions. It identifies the provider, selected coordinates, sample time and check time. The hourly archive is a separate study with its own coordinates and forecast timestamps. Nine shared neighbourhood shortcuts now use the local map index pins.
+- At 20:30 IST the five displayed fields matched direct Open-Meteo responses at identical coordinates and sample times for Kengeri, Whitefield, Yelahanka, Electronic City and City centre (25 of 25 comparisons). This verifies the display against its source. Physical conditions at individual addresses and agreement with Google Search remain unverified.
+- Passed 66 backend tests with PostgreSQL/PostGIS and 25 Edge tests, plus a repeat of three weather and map tests after adjusting mobile controls. The 375 px test includes nonzero probability with zero accumulation, unavailable probability, cached data and a failed switch to an uncached point. ESLint, TypeScript and the production build passed. Compose YAML parsed, but Docker was unavailable. The optional Google provider and fallback used test responses because no key was configured.
+
 ## Milestone 14 · Integrated QA
 
 On 13 December 2026, 56 backend tests and 24 Edge tests passed locally. TypeScript, the production build, ESLint and Prettier passed. The [setup guide](docs/SETUP.md#integrated-checks) describes both restart modes.

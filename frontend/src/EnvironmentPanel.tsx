@@ -147,7 +147,7 @@ export function EnvironmentPanel({
     <div className="env-panel">
       <div className="traffic-filters">
         <label>
-          Neighbourhood
+          Study location
           <select value={site} onChange={(e) => setSite(e.target.value)}>
             {Object.keys(data.sites).map((n) => (
               <option key={n}>{n}</option>
@@ -183,11 +183,17 @@ export function EnvironmentPanel({
               (at("wind_direction_10m") ?? 270) < 180 ? "reverse" : "normal",
           }}
         />
-        <div className="eyebrow">Saved hourly study · modelled conditions</div>
+        <div className="eyebrow">
+          Archive · Hourly model · Separate from current weather
+        </div>
         <h2>{site}</h2>
         <p>
           {bengaluruTime(time + "Z")} ·{" "}
           {archived ? "Archived edition" : "Latest saved edition"}
+          {" · Study point " + data.sites[site].join(", ")}
+          {weather &&
+            Date.parse(time + "Z") > Date.parse(weather.fetched_at) &&
+            " · Forecast at download time"}
           {weather && " · Downloaded " + bengaluruTime(weather.fetched_at)}
           {weather &&
             Date.parse(data.now) - Date.parse(weather.fetched_at) >

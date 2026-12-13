@@ -427,7 +427,13 @@ export default function RoutePlanner() {
     fetch("/api/v1/city/tiles/places", { signal: ctrl.signal })
       .then((r) => r.json())
       .then((rows: Place[]) => {
-        if (!ctrl.signal.aborted) setList([...presets, ...rows]);
+        if (!ctrl.signal.aborted)
+          setList([
+            ...presets,
+            ...rows.filter(
+              (p) => neighbourhoods[p.name]?.join() !== p.point.join(),
+            ),
+          ]);
       })
       .catch(() => {});
     return () => {

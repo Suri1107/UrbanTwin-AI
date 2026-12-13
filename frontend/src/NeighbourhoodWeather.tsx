@@ -1,8 +1,95 @@
 import { useEffect, useState } from "react";
+import {
+  CloudRain,
+  CloudDrizzle,
+  Droplets,
+  Thermometer,
+  Wind,
+  RefreshCw,
+} from "lucide-react";
 import { neighbourhoods } from "./cityMapStyle";
 import type { EnvironmentData } from "./EnvironmentPanel";
 import { bengaluruTime } from "./bengaluruTime";
+import { workspaceRequest } from "./workspaceRequest";
+import "./currentWeather.css";
 
+type Conditions = {
+  time: string;
+  checked_at: string;
+  provider: "Open-Meteo" | "Google Weather";
+  temperature: number | null;
+  humidity: number | null;
+  chance: number | null;
+  speed: number | null;
+  amount: number | null;
+  direction: number | null;
+  grid?: [number, number];
+  grid_km?: number;
+  interval_seconds?: number;
+  google_unavailable?: boolean;
+};
+type Reading = { mode: "current" | "cached" | "archive"; data: Conditions };
+const fields = [
+  ["temperature", "Temperature", "°C", Thermometer],
+  ["humidity", "Humidity", "%", Droplets],
+  ["speed", "Wind speed", "km/h", Wind],
+  ["chance", "Precipitation chance", "%", CloudDrizzle],
+  ["amount", "Precipitation", "mm", CloudRain],
+] as const;
+
+async function savedSample(
+  area: string,
+  latitude: number,
+  longitude: number,
+  signal: AbortSignal,
+): Promise<Reading> {
+  const res = await workspaceRequest("environment", { signal });
+  if (!res.ok) throw Error();
+  const data: EnvironmentData = await res.json();
+  const feed = data.feeds.weather;
+  const label = Object.keys(data.sites).find((name) => {
+    const [lat, lon] = data.sites[name];
+    return (
+      (lat === latitude && lon === longitude) ||
+      (area === name &&
+        neighbourhoods[name]?.[0] === longitude &&
+        neighbourhoods[name]?.[1] === latitude)
+    );
+  });
+  const cell = label && feed?.locations[label];
+  if (!cell) throw Error();
+  const cutoff = Date.parse(data.now);
+  const idx = cell.times.reduce(
+    (last, t, i) =>
+      Date.parse(t + "Z") <= cutoff && cell.values.temperature_2m?.[i] != null
+        ? i
+        : last,
+    -1,
+  );
+  if (idx < 0) throw Error();
+  const val = (key: string) => cell.values[key]?.[idx] ?? null;
+  return {
+    mode: "archive",
+    data: {
+      time: cell.times[idx] + "Z",
+      checked_at: feed.fetched_at,
+      provider: "Open-Meteo",
+      temperature: val("temperature_2m"),
+      humidity: val("relative_humidity_2m"),
+      speed: val("wind_speed_10m"),
+      chance: null,
+      amount: val("precipitation"),
+      interval_seconds: 3600,
+      direction: val("wind_direction_10m"),
+      grid: [cell.grid[1], cell.grid[0]],
+    },
+  };
+}
+function amountLabel(s: Conditions) {
+  return s.interval_seconds
+    ? "Last " + s.interval_seconds / 60 + " min"
+    : "Forecast amount";
+}
 export function NeighbourhoodWeather({
   area,
   point,
@@ -13,49 +100,11 @@ export function NeighbourhoodWeather({
   automatic?: boolean;
 }) {
   const [request, setRequest] = useState(automatic ? 1 : 0);
-  const [result, setResult] = useState("");
+  const [result, setResult] = useState<Reading | null>(null);
   const [station, setStation] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(automatic);
   const [longitude, latitude] = point ?? neighbourhoods[area];
   const active = request > 0;
-  useEffect(() => {
-    if (!request) return;
-    const ctrl = new AbortController();
-    setStation("Checking nearby airport observations…");
-    fetch(
-      "/api/v1/environment/station?" +
-        new URLSearchParams({
-          latitude: String(latitude),
-          longitude: String(longitude),
-        }),
-      {
-        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(9000)]),
-        cache: "no-store",
-      },
-    )
-      .then(async (r) => {
-        if (!r.ok) throw new Error();
-        const { observation: s } = await r.json();
-        if (!s) throw new Error();
-        if (!ctrl.signal.aborted)
-          setStation(
-            s.station +
-              " airport · " +
-              s.distance_km +
-              " km away · " +
-              s.temperature_c +
-              " °C observed " +
-              bengaluruTime(s.observed_at),
-          );
-      })
-      .catch(() => {
-        if (!ctrl.signal.aborted)
-          setStation(
-            "No airport observation available within the past 90 minutes.",
-          );
-      });
-    return () => ctrl.abort();
-  }, [request, latitude, longitude]);
   useEffect(() => {
     if (!active) return;
     const refresh = () => {
@@ -70,157 +119,227 @@ export function NeighbourhoodWeather({
   }, [active]);
   useEffect(() => {
     if (!request) return;
-    const params = new URLSearchParams({
-      latitude: String(latitude),
-      longitude: String(longitude),
-      current:
-        "temperature_2m,relative_humidity_2m,wind_speed_10m,precipitation",
-      timezone: "Asia/Kolkata",
-    });
-    const controller = new AbortController();
-    const cacheKey = "urbantwin.weather.v2." + latitude + "," + longitude;
+    const ctrl = new AbortController();
+    const signal = ctrl.signal;
+    setLoading(true);
+    setResult(null);
+    setStation("Checking nearby airport observations…");
+    const key = "urbantwin.weather.v3." + latitude + "," + longitude;
     async function read() {
       try {
-        const response = await fetch(
-          "https://api.open-meteo.com/v1/forecast?" + params,
-          {
-            signal: AbortSignal.any([
-              controller.signal,
-              AbortSignal.timeout(10000),
-            ]),
-            cache: "no-store",
-          },
-        );
-        if (!response.ok) throw new Error();
-        const data = await response.json();
-        if (
-          !Number.isFinite(data.current?.temperature_2m) ||
-          !Number.isFinite(data.latitude) ||
-          !Number.isFinite(data.longitude) ||
-          typeof data.current?.time !== "string" ||
-          data.current_units?.temperature_2m !== "°C"
-        )
-          throw new Error();
-        const stamp = Date.parse(data.current.time + "+05:30");
-        const age = Date.now() - stamp;
-        if (!Number.isFinite(age) || age < -5 * 60000 || age > 45 * 60000)
-          throw new Error();
-        const details = [
-          ["relative_humidity_2m", "Humidity", "%"],
-          ["wind_speed_10m", "Wind", "km/h"],
-          ["precipitation", "Precipitation", "mm"],
-        ].flatMap(([k, label, unit]) =>
-          Number.isFinite(data.current[k]) && data.current_units[k] === unit
-            ? [label + " " + data.current[k] + " " + unit]
-            : [],
-        );
-        const reading =
-          data.current.temperature_2m +
-          " °C · " +
-          data.current.time.replace("T", " ") +
-          " IST · modelled · provider grid " +
-          data.latitude.toFixed(3) +
-          "° N, " +
-          data.longitude.toFixed(3) +
-          "° E" +
-          (details.length ? " · " + details.join(" · ") : "") +
-          " · Retrieved " +
-          bengaluruTime(new Date().toISOString());
-        if (controller.signal.aborted) return;
-        setResult(reading);
-        try {
-          localStorage.setItem(cacheKey, JSON.stringify({ stamp, reading }));
-        } catch {
-          /* Browser storage is optional. */
+        const res = await workspaceRequest("environment/current", {
+          method: "POST",
+          body: JSON.stringify({ latitude, longitude }),
+          signal: AbortSignal.any([signal, AbortSignal.timeout(12500)]),
+        });
+        if (!res.ok) throw Error();
+        const data: Conditions = await res.json();
+        if (signal.aborted) return;
+        setResult({ mode: "current", data });
+        if (data.provider === "Open-Meteo") {
+          try {
+            localStorage.setItem(key, JSON.stringify(data));
+          } catch {
+            /* Optional offline storage. */
+          }
         }
       } catch {
-        if (controller.signal.aborted) return;
+        if (signal.aborted) return;
         try {
-          const cached = JSON.parse(localStorage.getItem(cacheKey) ?? "null");
+          const data = JSON.parse(
+            localStorage.getItem(key) ?? "null",
+          ) as Conditions | null;
           if (
-            cached &&
-            typeof cached.reading === "string" &&
-            Date.now() >= cached.stamp &&
-            Date.now() - cached.stamp <= 86400000
+            data?.provider === "Open-Meteo" &&
+            Number.isFinite(data.temperature)
           ) {
-            setResult(
-              "Current update unavailable. Last successful lookup · " +
-                cached.reading,
-            );
-            return;
+            const age = Date.now() - Date.parse(data.time);
+            if (age >= 0 && age < 86400000) {
+              setResult({ mode: "cached", data });
+              return;
+            }
           }
         } catch {
-          /* Try the saved study edition. */
+          /* Use the archived study if storage is unavailable. */
         }
         try {
-          const res = await fetch("/api/v1/environment", {
-            signal: controller.signal,
-          });
-          if (!res.ok) throw new Error();
-          const data: EnvironmentData = await res.json();
-          const match = Object.entries(data.sites).find(
-            ([, v]) => v[0] === latitude && v[1] === longitude,
+          const saved = await savedSample(
+            area,
+            latitude,
+            longitude,
+            AbortSignal.any([signal, AbortSignal.timeout(6000)]),
           );
-          const cell = match
-            ? data.feeds.weather?.locations[match[0]]
-            : undefined;
-          const now = new Date(data.now).toISOString().slice(0, 16);
-          const index =
-            cell?.times.reduce(
-              (latest, t, i) =>
-                t <= now && cell.values.temperature_2m[i] != null ? i : latest,
-              -1,
-            ) ?? -1;
-          if (!cell || index < 0) throw new Error();
-          setResult(
-            "Current update unavailable. Archive · " +
-              cell.values.temperature_2m[index] +
-              " °C · " +
-              bengaluruTime(cell.times[index] + "Z") +
-              " · cached modelled temperature",
-          );
+          if (!signal.aborted) setResult(saved);
         } catch {
-          if (!controller.signal.aborted)
-            setResult(
-              "Weather is unavailable. Check your connection and try again.",
-            );
+          if (!signal.aborted) setResult(null);
         }
       } finally {
-        if (!controller.signal.aborted) setLoading(false);
+        if (!signal.aborted) setLoading(false);
       }
     }
     void read();
-    return () => controller.abort();
-  }, [latitude, longitude, request]);
+    fetch(
+      "/api/v1/environment/station?" +
+        new URLSearchParams({
+          latitude: String(latitude),
+          longitude: String(longitude),
+        }),
+      {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(9000)]),
+        cache: "no-store",
+      },
+    )
+      .then(async (r) => {
+        if (!r.ok) throw Error();
+        const { observation: s } = await r.json();
+        if (!s) throw Error();
+        if (!signal.aborted)
+          setStation(
+            s.station +
+              " airport · " +
+              s.distance_km +
+              " km away · " +
+              s.temperature_c +
+              " °C observed " +
+              bengaluruTime(s.observed_at),
+          );
+      })
+      .catch(() => {
+        if (!signal.aborted)
+          setStation(
+            "No airport observation available within the past 90 minutes.",
+          );
+      });
+    return () => ctrl.abort();
+  }, [area, latitude, longitude, request]);
+  const s = result?.data;
+  const current = result?.mode === "current";
+  const query =
+    area === "Selected point"
+      ? latitude + ", " + longitude
+      : area + ", Bengaluru, Karnataka";
   return (
-    <div className="city-inspector wind-panel">
-      {result && <div key={result} className="wind-light" aria-hidden="true" />}
-      <small>
-        {area} · {latitude.toFixed(4)}° N, {longitude.toFixed(4)}° E
-      </small>
-      <button
-        disabled={loading}
-        onClick={() => {
-          setLoading(true);
-          setResult("");
-          setRequest((n) => n + 1);
-        }}
-      >
-        {loading ? "Loading weather…" : "Weather · " + area}
-      </button>
-      {result && (
-        <span role="status">
-          {result} · <a href="https://open-meteo.com/">Open-Meteo</a>
-        </span>
+    <section
+      className="weather-now wind-panel"
+      aria-label={"Weather for " + area}
+    >
+      {s && (
+        <div
+          className="wind-light"
+          aria-hidden="true"
+          key={s.checked_at}
+          style={{
+            animationDirection:
+              (s.direction ?? 270) < 180 ? "reverse" : "normal",
+          }}
+        />
       )}
-      {station && (
-        <small>
-          {station}{" "}
-          <a href="https://aviationweather.gov/data/metar/?ids=VOBG,VOBL">
-            NOAA METAR
+      <div className="weather-heading">
+        <div>
+          <h2>{area}</h2>
+          <small>
+            {latitude.toFixed(4)}° N, {longitude.toFixed(4)}° E
+          </small>
+        </div>
+        <button disabled={loading} onClick={() => setRequest((n) => n + 1)}>
+          <RefreshCw size={16} />
+          {loading
+            ? "Checking…"
+            : automatic
+              ? "Refresh weather"
+              : "Weather · " + area}
+        </button>
+      </div>
+      <div role="status" aria-live="polite">
+        {loading && <p>Checking current conditions for this point…</p>}
+        {!loading && active && !s && (
+          <p>
+            Current weather unavailable. No saved sample for this point. Try
+            refreshing.
+          </p>
+        )}
+        {s && (
+          <>
+            <div className="weather-stamp">
+              <b className={current ? "fresh" : "saved"}>
+                {current
+                  ? "Current conditions"
+                  : result.mode === "archive"
+                    ? "Current update unavailable. Archive"
+                    : "Current update unavailable. Last successful lookup"}
+              </b>
+              <span>{bengaluruTime(s.time)}</span>
+              <span>
+                {s.provider}
+                {s.provider === "Open-Meteo" ? " · model estimate" : ""}
+              </span>
+            </div>
+            {s.google_unavailable && current && (
+              <p>Google Weather unavailable. Showing Open-Meteo estimates.</p>
+            )}
+            <div className="env-stats weather-metrics">
+              {fields.map(([k, label, unit, Icon]) => (
+                <div key={k} data-metric={k}>
+                  <Icon size={20} aria-hidden="true" />
+                  <span>{label}</span>
+                  <strong>{s[k] == null ? "—" : s[k] + " " + unit}</strong>
+                  <small>
+                    {s[k] == null
+                      ? "Unavailable"
+                      : k === "amount"
+                        ? amountLabel(s)
+                        : k === "chance"
+                          ? "Probability"
+                          : k === "speed" && s.direction != null
+                            ? "From " + s.direction + "°"
+                            : ""}
+                  </small>
+                </div>
+              ))}
+            </div>
+            <div className="weather-meta">
+              <span>
+                {s.provider === "Google Weather" ? (
+                  "Google Maps · Source: Includes weather data from Google."
+                ) : (
+                  <a href="https://open-meteo.com/">Open-Meteo</a>
+                )}
+                {s.grid &&
+                  " · Model grid " +
+                    s.grid[1].toFixed(3) +
+                    "° N, " +
+                    s.grid[0].toFixed(3) +
+                    "° E"}
+                {s.grid_km != null && " · " + s.grid_km + " km from selection"}
+              </span>
+              <span>
+                {result.mode === "archive" ? "Downloaded " : "Checked "}
+                {bengaluruTime(s.checked_at)}
+              </span>
+            </div>
+          </>
+        )}
+      </div>
+      {active && (
+        <div className="weather-reference">
+          <span>
+            {station}{" "}
+            <a href="https://aviationweather.gov/data/metar/?ids=VOBG,VOBL">
+              NOAA METAR
+            </a>
+          </span>
+          <a
+            target="_blank"
+            rel="noreferrer"
+            href={
+              "https://www.google.com/search?q=" +
+              encodeURIComponent("weather " + query)
+            }
+          >
+            Compare on Google ↗
           </a>
-        </small>
+        </div>
       )}
-    </div>
+    </section>
   );
 }

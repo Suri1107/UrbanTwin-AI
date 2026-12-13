@@ -42,6 +42,7 @@ test("compare rainfall scenarios, missing data and US AQI on mobile", async ({
   });
   await page.goto("/workspace?view=environment");
   await page.getByRole("button", { name: "Try a demo" }).click();
+  await page.getByText(/Saved hourly study · Charts/).click();
   await expect(
     page.getByRole("heading", { name: "Waterlogging sensitivity" }),
   ).toBeVisible();

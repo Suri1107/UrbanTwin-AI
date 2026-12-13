@@ -9,15 +9,15 @@ export const cityBounds: [number, number, number, number] = [
   77.34, 12.73, 77.9, 13.24,
 ];
 export const neighbourhoods: Record<string, [number, number]> = {
-  Whitefield: [77.749, 12.97],
-  Yelahanka: [77.596, 13.1],
-  Kengeri: [77.484, 12.913],
-  "Electronic City": [77.664, 12.844],
-  Hebbal: [77.592, 13.039],
-  Indiranagar: [77.641, 12.979],
-  Jayanagar: [77.583, 12.929],
-  Koramangala: [77.624, 12.936],
-  Malleshwaram: [77.57, 13.003],
+  Whitefield: [77.7497, 12.9696],
+  Yelahanka: [77.5963, 13.1007],
+  Kengeri: [77.4843, 12.923],
+  "Electronic City": [77.6687, 12.8436],
+  Hebbal: [77.5919, 13.0382],
+  Indiranagar: [77.6405, 12.9733],
+  Jayanagar: [77.5824, 12.9293],
+  Koramangala: [77.6241, 12.9357],
+  Malleshwaram: [77.5703, 13.0027],
   "City centre": [77.585, 12.975],
 };
 export type TileSource = {

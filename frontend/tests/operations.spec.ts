@@ -21,7 +21,7 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
     expect(route.request().headers()["x-urbantwin-request"]).toBe("workspace");
     const { start, end, hour } = route.request().postDataJSON();
     expect(hour).toBe(18);
-    expect(start).toEqual([77.592, 13.039]);
+    expect(start).toEqual([77.5919, 13.0382]);
     expect(end).toEqual([77.6123, 12.9432]);
     const points = [start, end];
     return route.fulfill({
@@ -61,7 +61,7 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
       },
     });
   });
-  await page.goto("/workspace?view=traffic#from=77.484,12.913");
+  await page.goto("/workspace?view=traffic#from=77.4843,12.923");
   await page.getByRole("button", { name: "Try a demo" }).click();
   await expect(page.getByLabel("Starting point", { exact: true })).toHaveValue(
     "Kengeri",

@@ -11,6 +11,9 @@ $env:PGDATABASE = 'urbantwin'
 $env:DATABASE_URL = $null
 $env:DB_ENV_WRITER_PASSWORD = $null
 if ($Role -eq 'reader') {
+    if ($config.GOOGLE_WEATHER_API_KEY -and !$env:GOOGLE_WEATHER_API_KEY) {
+        $env:GOOGLE_WEATHER_API_KEY = $config.GOOGLE_WEATHER_API_KEY
+    }
     if ($config.TOMTOM_API_KEY -and !$env:TOMTOM_API_KEY) {
         $env:TOMTOM_API_KEY = $config.TOMTOM_API_KEY
     }

@@ -21,15 +21,29 @@ export function LocalityWeather({
       .then(async (r) => {
         if (r.ok) {
           const list: Place[] = await r.json();
-          if (!ctrl.signal.aborted) setPlaces([...shortcuts, ...list]);
+          if (!ctrl.signal.aborted)
+            setPlaces([
+              ...shortcuts,
+              ...list.filter(
+                (p) => neighbourhoods[p.name]?.join() !== p.point.join(),
+              ),
+            ]);
         }
       })
       .catch(() => {});
     return () => ctrl.abort();
   }, []);
+  const q = query.trim().toLowerCase();
   const matches = places
-    .filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()))
-    .slice(0, 12);
+    .filter((p) => p.name.toLowerCase().includes(q))
+    .sort(
+      (a, b) =>
+        Number(b.name.toLowerCase() === q) -
+          Number(a.name.toLowerCase() === q) ||
+        Number(b.name.toLowerCase().startsWith(q)) -
+          Number(a.name.toLowerCase().startsWith(q)),
+    )
+    .slice(0, 30);
   const coords = /^\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*$/.exec(query);
   const lat = Number(coords?.[1]),
     lon = Number(coords?.[2]);
@@ -44,19 +58,52 @@ export function LocalityWeather({
     setQuery("");
   }
   return (
-    <section className="traffic-card">
-      <div className="eyebrow">Current weather · Bengaluru metro</div>
-      <h2>Locality weather</h2>
-      <label className="scope-control">
-        Find a locality or enter latitude, longitude
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="e.g. Marathahalli or 12.96, 77.70"
-        />
-      </label>
+    <section className="traffic-card locality-weather">
+      <div className="eyebrow">Bengaluru · Locality weather</div>
+      <div className="weather-choice">
+        <label className="scope-control">
+          Neighbourhood
+          <select
+            aria-label="Neighbourhood"
+            value={
+              neighbourhoods[choice.name]?.join() === choice.point.join()
+                ? choice.name
+                : ""
+            }
+            onChange={(e) =>
+              select({
+                name: e.target.value,
+                point: neighbourhoods[e.target.value],
+              })
+            }
+          >
+            {neighbourhoods[choice.name]?.join() !== choice.point.join() && (
+              <option value="" disabled>
+                {choice.name}
+              </option>
+            )}
+            {shortcuts.map((p) => (
+              <option key={p.name}>{p.name}</option>
+            ))}
+          </select>
+        </label>
+        <label className="scope-control">
+          Find a locality or enter latitude, longitude
+          <input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") setQuery("");
+              if (e.key !== "Enter" || !q) return;
+              if (valid) select({ name: "Selected point", point: [lon, lat] });
+              else if (!coords && matches.length) select(matches[0]);
+            }}
+            placeholder="e.g. Marathahalli or 12.96, 77.70"
+          />
+        </label>
+      </div>
       {query.trim() && (
-        <div className="forecast-alerts">
+        <div className="forecast-alerts weather-search-results">
           {coords ? (
             valid ? (
               <button

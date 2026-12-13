@@ -389,6 +389,7 @@ function SensorView({ onExit }: { onExit: () => void }) {
 }
 
 function EnvironmentView({ onExit }: { onExit: () => void }) {
+  const [archive, setArchive] = useState(false);
   const [choice, choose] = useState<Place>({
     name: "City centre",
     point: neighbourhoods["City centre"],
@@ -396,8 +397,18 @@ function EnvironmentView({ onExit }: { onExit: () => void }) {
   return (
     <>
       <LocalityWeather choice={choice} choose={choose} />
-      <h2>Archived neighbourhood study</h2>
-      <SavedEnvironment onExit={onExit} choice={choice} choose={choose} />
+      <details
+        className="weather-archive"
+        open={archive}
+        onToggle={(e) => setArchive(e.currentTarget.open)}
+      >
+        <summary>
+          Saved hourly study · Charts, air quality and waterlogging
+        </summary>
+        {archive && (
+          <SavedEnvironment onExit={onExit} choice={choice} choose={choose} />
+        )}
+      </details>
     </>
   );
 }
@@ -440,7 +451,7 @@ function SavedEnvironment({
           site={choice.name}
           setSite={(name) => {
             const [lat, lon] = data.sites[name];
-            choose({ name, point: [lon, lat] });
+            choose({ name, point: neighbourhoods[name] ?? [lon, lat] });
           }}
         />
       ) : (

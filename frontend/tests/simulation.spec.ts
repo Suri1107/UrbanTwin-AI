@@ -47,18 +47,19 @@ test("weather follows a locality and an arbitrary Bengaluru coordinate", async (
   await page.route("**/api/v1/city/tiles/places", (r) =>
     r.fulfill({ json: [{ name: "Marathahalli", point: [77.7, 12.96] }] }),
   );
-  await page.route("https://api.open-meteo.com/v1/forecast?**", (r) =>
+  await page.route("**/api/v1/environment/current", (r) =>
     r.fulfill({
       json: {
-        latitude: 12.97,
-        longitude: 77.75,
-        current_units: { temperature_2m: "°C" },
-        current: {
-          time: "2026-12-08T12:00",
-          temperature_2m: Number(
-            new URL(r.request().url()).searchParams.get("longitude"),
-          ),
-        },
+        time: "2026-12-08T06:30:00Z",
+        checked_at: "2026-12-08T06:35:00Z",
+        provider: "Open-Meteo",
+        temperature:
+          r.request().postDataJSON().longitude === 77.7 ? 23.7 : 25.1,
+        humidity: 56,
+        speed: 8.3,
+        chance: 15,
+        amount: 0,
+        interval_seconds: 900,
       },
     }),
   );
@@ -67,10 +68,14 @@ test("weather follows a locality and an arbitrary Bengaluru coordinate", async (
   const box = page.getByLabel("Find a locality");
   await box.fill("Marathahalli");
   await page.getByRole("button", { name: /Marathahalli ·/ }).click();
-  await expect(page.getByText(/77.7 °C ·/)).toBeVisible();
+  await expect(page.locator("[data-metric=temperature] strong")).toHaveText(
+    "23.7 °C",
+  );
   await box.fill("13.015, 77.713");
   await page.getByRole("button", { name: /Use 13.015/ }).click();
-  await expect(page.getByText(/77.713 °C ·/)).toBeVisible();
+  await expect(page.locator("[data-metric=temperature] strong")).toHaveText(
+    "25.1 °C",
+  );
   await box.fill("10, 80");
   await expect(
     page.getByText("Enter a point inside the Bengaluru map."),

@@ -1,10 +1,22 @@
 # Bengaluru environment
 
-Open the local [Environment dashboard](http://127.0.0.1:5173/workspace?view=environment) and select **Try a demo** or sign in. The model day, hour, conditions card and hourly chart use Bengaluru time (IST). Each model hour falls on the half hour in IST. For example, the provider’s 01:00 UTC reading appears at 06:30 IST, and its 19:00 UTC reading appears at 00:30 IST on the following day. Line, scatter, bar and area show model values. Pie shows coverage for the selected local day.
+Open the local [Environment dashboard](http://127.0.0.1:5173/workspace?view=environment) and select **Try a demo** or sign in. Choose a neighbourhood, search the local map index, or enter latitude and longitude. For a more specific point, click the city map and use its weather button. Read the provider and time in IST above the five values.
 
-## What the sources cover
+## Current conditions
 
-Locality weather refreshes the selected coordinate every 15 minutes while the page is visible. The card accepts Open-Meteo current model times up to 45 minutes old. If a request fails, it labels any cached or archived reading and shows its original time. The station comparison uses the nearest of HAL (VOBG) and Bengaluru International (VOBL) reporting within 90 minutes. Distance and observation time identify the location of the physical thermometer. [NOAA airport observations](https://aviationweather.gov/data/api/)
+The authenticated `POST /api/v1/environment/current` endpoint requests the selected point from one provider at a time. By default, [Open-Meteo](https://open-meteo.com/en/docs) provides model estimates. The card shows the model grid centre and distance from the selected point. Nearby neighbourhoods can share a grid cell. **Precipitation chance** is a probability in percent. **Precipitation** is an amount in millimetres for the indicated interval. A 10% chance and 0 mm can occur together. A dash indicates a missing value.
+
+The card refreshes every 15 minutes while visible, when the tab becomes visible again and on **Refresh weather**. The API checks units, ranges and the provider clock. It rejects samples older than 30 minutes or more than five minutes ahead. If no fresh response is available, the card identifies an Open-Meteo browser sample less than 24 hours old for that coordinate or a saved hourly study for a matching site. Otherwise it reports the outage. The separate station comparison uses the nearest of HAL (VOBG) and Bengaluru International (VOBL) reporting within 90 minutes. Distance and observation time identify the location of the physical thermometer. [NOAA airport observations](https://aviationweather.gov/data/api/)
+
+### Optional Google Weather source
+
+With an existing [Google Weather API](https://developers.google.com/maps/documentation/weather/current-conditions) credential, set `GOOGLE_WEATHER_API_KEY` in the private root `.env` file. Leave it unset for the free default. On Windows, restart the API in a fresh PowerShell session after running `. ./scripts/Use-LocalDatabase.ps1 -Role reader` from the repository root. For Compose, recreate the API service. Keep the key out of frontend files and Git.
+
+When configured, the server tries Google Weather first. If the request fails validation or the service is unavailable, the card identifies the switch to Open-Meteo. Google readings stay out of browser storage. **Compare on Google** opens a separate search. Location resolution, sampling time, provider models and rounding can all affect agreement with a search result.
+
+## Saved hourly study
+
+Expand **Saved hourly study** to view the five fixed study points, charts, air quality and waterlogging. The archive retains its original coordinates even when a neighbourhood shortcut uses a more recent map pin. The model day, hour, conditions card and hourly chart use Bengaluru time (IST). Each model hour falls on the half hour in IST. For example, the provider’s 01:00 UTC reading appears at 06:30 IST, and its 19:00 UTC reading appears at 00:30 IST on the following day. Line, scatter, bar and area show model values. Pie shows coverage for the selected local day.
 
 On native Windows, the hourly database refresh and the virtual sensor clock each need their worker process running. Follow the weather worker commands below and the [virtual sensor worker instructions](SENSORS.md). The Compose setup runs both services.
 

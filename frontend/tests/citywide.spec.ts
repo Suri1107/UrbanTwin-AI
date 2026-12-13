@@ -8,13 +8,17 @@ test("citywide coverage opens first and weather follows the chosen neighbourhood
     "Requires demo accounts",
   );
   await page.clock.setFixedTime(new Date("2026-12-07T10:35:00+05:30"));
-  await page.route("https://api.open-meteo.com/v1/forecast?**", (route) =>
+  await page.route("**/api/v1/environment/current", (route) =>
     route.fulfill({
       json: {
-        latitude: 12.97,
-        longitude: 77.75,
-        current_units: { temperature_2m: "°C" },
-        current: { time: "2026-12-07T10:30", temperature_2m: 24 },
+        time: "2026-12-07T05:00:00Z",
+        checked_at: "2026-12-07T05:05:00Z",
+        temperature: 24,
+        humidity: 54,
+        speed: 8,
+        chance: 15,
+        amount: 0,
+        provider: "Open-Meteo",
       },
     }),
   );
@@ -26,23 +30,30 @@ test("citywide coverage opens first and weather follows the chosen neighbourhood
   const city = page.getByRole("region", { name: "Citywide Bengaluru map" });
   await city.getByRole("combobox").selectOption("Whitefield");
   const request = page.waitForRequest((r) =>
-    r.url().startsWith("https://api.open-meteo.com/v1/forecast?"),
+    r.url().endsWith("/api/v1/environment/current"),
   );
   await city.getByRole("button", { name: "Weather · Whitefield" }).click();
-  const url = new URL((await request).url());
-  expect(url.searchParams.get("longitude")).toBe("77.749");
-  await expect(city.getByText(/24 °C · 2026-12-07 10:30 IST/)).toBeVisible();
+  expect((await request).postDataJSON()).toEqual({
+    latitude: 12.9696,
+    longitude: 77.7497,
+  });
+  await expect(city.locator("[data-metric=temperature] strong")).toHaveText(
+    "24 °C",
+  );
+  await expect(city.locator(".weather-stamp")).toContainText(
+    "7 Dec 2026, 10:30 IST",
+  );
   await city.getByRole("button", { name: "Fit entire city" }).click();
   await expect(
     city.getByRole("button", { name: "Weather · City centre" }),
   ).toBeVisible();
   await expect(city.getByText(/24 °C/)).toHaveCount(0);
-  await page.route("https://api.open-meteo.com/v1/forecast?**", (route) =>
+  await page.route("**/api/v1/environment/current", (route) =>
     route.abort("internetdisconnected"),
   );
   await city.getByRole("button", { name: "Weather · City centre" }).click();
   await expect(
-    city.getByText(/IST · cached modelled temperature/),
+    city.getByText(/Current update unavailable. Archive/),
   ).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
 });
