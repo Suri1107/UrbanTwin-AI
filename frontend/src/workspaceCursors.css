@@ -1,0 +1,62 @@
+@media (any-pointer: fine) and (forced-colors: none) {
+  body:has(.command-layout[data-workspace="traffic"]) {
+    --workspace-cursor: url("/cursors/traffic.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="environment"]) {
+    --workspace-cursor: url("/cursors/environment.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="overview"]) {
+    --workspace-cursor: url("/cursors/overview.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="map"]) {
+    --workspace-cursor: url("/cursors/map.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="sensors"]) {
+    --workspace-cursor: url("/cursors/sensors.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="simulations"]) {
+    --workspace-cursor: url("/cursors/simulations.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="copilot"]) {
+    --workspace-cursor: url("/cursors/copilot.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="predictions"]) {
+    --workspace-cursor: url("/cursors/predictions.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="pipeline"]) {
+    --workspace-cursor: url("/cursors/pipeline.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="reports"]) {
+    --workspace-cursor: url("/cursors/reports.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace="settings"]) {
+    --workspace-cursor: url("/cursors/settings.svg") 2 2;
+  }
+  body:has(.command-layout[data-workspace]) {
+    cursor: var(--workspace-cursor), auto;
+  }
+  body:has(.command-layout[data-workspace])
+    :is(
+      button:enabled,
+      a[href],
+      summary,
+      select,
+      [role="button"],
+      .maplibregl-canvas,
+      .trip-map canvas,
+      label[for]
+    ) {
+    cursor: var(--workspace-cursor), pointer;
+  }
+  body:has(.command-layout[data-workspace])
+    :is(
+      input:not([type="checkbox"], [type="range"], [type="radio"]),
+      textarea,
+      [contenteditable="true"]
+    ) {
+    cursor: text;
+  }
+  body:has(.command-layout[data-workspace]) .maplibregl-canvas:active {
+    cursor: grabbing;
+  }
+}

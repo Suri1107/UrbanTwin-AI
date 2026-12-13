@@ -41,6 +41,47 @@ def sector(x, y):
     return "North" if dy > 0 else "South"
 
 
+# Synthetic running-delay multipliers by free-flow speed in the street index.
+# Junction waits are priced separately, on arrival at the directed edge's end.
+RUNNING = {75: 0.18, 55: 0.29, 45: 0.38, 38: 0.50, 32: 0.56, 25: 0.48, 15: 0.55}
+
+
+def junction_waits(graphs, n):
+    waits = bytearray(n)
+    (outgoing, out), (incoming, inc) = graphs
+    for v in range(n):
+        i, j = outgoing[v], outgoing[v + 1]
+        k, m = incoming[v], incoming[v + 1]
+        if j - i + m - k < 3:
+            continue
+        # Count distinct connecting streets once, including one-way approaches.
+        arms = dict(zip(out[3*i:3*j:3], out[3*i+2:3*j:3], strict=True))
+        arms.update(zip(inc[3*k:3*m:3], inc[3*k+2:3*m:3], strict=True))
+        if len(arms) < 3:
+            continue
+        major = sum(speed >= 32 for speed in arms.values())
+        if major >= 3:
+            waits[v] = 18 if max(arms.values()) >= 38 else 10
+        elif len(arms) >= 4:
+            waits[v] = 5 if major else 3
+        else:
+            waits[v] = 1
+    return waits
+
+
+def profile(factors, speeds):
+    result = {}
+    for sector_name, factor in factors.items():
+        pressure = 1 / factor - 1
+        # The seed's running delay grows with the fourth power of demand.
+        load = min(1.0, (pressure / 0.55) ** 0.25)
+        result[sector_name] = {
+            speed: (0.36 / speed * (1 + RUNNING.get(speed, 1) * pressure), load)
+            for speed in speeds
+        }
+    return result
+
+
 class Streets:
     def __init__(self, file):
         def block(n):
@@ -52,6 +93,8 @@ class Streets:
         coords = block(self.n * 2)
         self.points = [(x / 1e6, y / 1e6) for x, y in zip(coords[::2], coords[1::2])]
         self.graphs = [(block(self.n + 1), block(3 * count)) for _ in range(2)]
+        self.waits = junction_waits(self.graphs, self.n)
+        self.speeds = set(self.graphs[0][1][2::3])
         self.cells = defaultdict(list)
         self.sectors = []
         for i, (x, y) in enumerate(self.points):
@@ -63,7 +106,7 @@ class Streets:
         self.study_paths = lru_cache(maxsize=16)(self._study_paths)
 
     def _study_paths(self, start, end, sector_speeds):
-        factors = dict(sector_speeds)
+        factors = profile(dict(sector_speeds), self.speeds)
         paths = [self.shortest(start, end)]
         for penalty in (False, True):
             avoid = (
@@ -129,11 +172,11 @@ class Streets:
             for j in range(3 * offsets[v], 3 * offsets[v + 1], 3):
                 w, length, speed = edges[j], edges[j + 1], edges[j + 2]
                 a, b = (w, v) if side else (v, w)
-                weight = (
-                    length
-                    if factors is None
-                    else length / (speed * factors[self.sectors[a]])
-                )
+                if factors is None:
+                    weight = length
+                else:
+                    rate, load = factors[self.sectors[a]][speed]
+                    weight = length * rate + self.waits[b] * load
                 alt = cost + weight * (2.5 if (a, b) in avoid else 1)
                 if alt >= costs[side][w]:
                     continue
@@ -159,21 +202,43 @@ class Streets:
         return tuple(path)
 
     def describe(self, path, factors, name):
-        distance = free = duration = 0
+        distance = free = duration = 0.0
+        costs = profile(factors, self.speeds)
         parts = []
+        # Classify travel time over street stretches, not individual tile vertices.
+        total = sum(edge[2] for edge in path)
+        section_free = section_time = start = 0.0
+        points = [self.points[path[0][0]]]
         for a, b, length, speed in path:
-            factor = factors[self.sectors[a]]
+            rate, load = costs[self.sectors[a]][speed]
             distance += length
-            free += length * 0.36 / speed
-            duration += length * 0.36 / speed / factor
-            level = band(1 - factor)
+            section_free += length * 0.36 / speed
+            section_time += length * rate + self.waits[b] * load
+            points.append(self.points[b])
+            if distance < total and (distance - start < 2000 or total - distance < 800):
+                continue
+            free += section_free
+            duration += section_time
+            level = band(1 - section_free / section_time)
             if not parts or parts[-1]["level"] != level:
-                parts.append({"level": level, "points": [self.points[a]]})
-            parts[-1]["points"].append(self.points[b])
+                parts.append(dict(level=level, points=[points[0]], metres=0, seconds=0, free=0))
+            part = parts[-1]
+            part["points"].extend(points[1:])
+            part["metres"] += (distance - start) / 10
+            part["seconds"] += section_time
+            part["free"] += section_free
+            points = [points[-1]]
+            start = distance
+            section_free = section_time = 0.0
+        for part in parts:
+            seconds = part.pop("seconds")
+            part["speed"] = round(3.6 * part["metres"] / seconds, 1)
+            part["delay_s"] = round(seconds - part.pop("free"))
         return summary(name, distance / 10, duration, free, parts)
 
 
 def band(loss):
+    loss = round(loss, 9)
     return "Heavy" if loss >= 0.4 else "Moderate" if loss >= 0.2 else "Light"
 
 
@@ -196,6 +261,43 @@ _load_lock = Lock()
 def graph(path, modified_ns=None):
     with path.open("rb") as file:
         return Streets(file)
+
+
+def traffic_sections(points, sections, metres):
+    # Split overlaps at provider boundaries. Never infer clear roads from gaps.
+    levels = {1: "Minor", 2: "Moderate", 3: "Heavy", 4: "Indefinite"}
+    spans = []
+    cuts = {0, len(points) - 1}
+    for section in sections:
+        if section.get("sectionType") != "TRAFFIC":
+            continue
+        a, b = section["startPointIndex"], section["endPointIndex"]
+        if not 0 <= a < b < len(points):
+            continue
+        magnitude = section.get("magnitudeOfDelay")
+        spans.append((a, b, magnitude if magnitude in levels else 0))
+        cuts.update((a, b))
+    parts = []
+    total = 0
+    boundaries = sorted(cuts)
+    for a, b in zip(boundaries, boundaries[1:]):
+        rank = max((m for start, end, m in spans if start <= a < end), default=-1)
+        level = "Route" if rank < 0 else levels.get(rank, "Delay")
+        length = sum(
+            hypot((points[i+1][0] - points[i][0]) * 108450,
+                  (points[i+1][1] - points[i][1]) * 110640)
+            for i in range(a, b)
+        )
+        if not length:
+            continue
+        total += length
+        if not parts or parts[-1]["level"] != level:
+            parts.append(dict(level=level, points=[points[a]], metres=0))
+        parts[-1]["points"].extend(points[a+1:b+1])
+        parts[-1]["metres"] += length
+    for part in parts:
+        part["metres"] *= metres / total
+    return parts
 
 
 def live_routes(trip, key):
@@ -224,23 +326,9 @@ def live_routes(trip, key):
         free = data["noTrafficTravelTimeInSeconds"]
         if min(seconds, free) <= 0 or len(points) < 2:
             continue
-        parts = []
-        cursor = 0
-        for s in sorted(
-            route.get("sections", []), key=lambda section: section["startPointIndex"]
-        ):
-            if s["sectionType"] != "TRAFFIC":
-                continue
-            a, b = s["startPointIndex"], s["endPointIndex"]
-            a = max(a, cursor)
-            if not 0 <= a < b < len(points):
-                continue
-            if cursor < a:
-                parts.append({"level": "Route", "points": points[cursor : a + 1]})
-            parts.append({"level": "Delay", "points": points[a : b + 1]})
-            cursor = max(cursor, b)
-        if cursor < len(points) - 1:
-            parts.append({"level": "Route", "points": points[cursor:]})
+        parts = traffic_sections(points, route.get("sections", []), data["lengthInMeters"])
+        if not parts:
+            continue
         results.append(
             summary(
                 "Fastest" if not results else f"Alternative {len(results)}",

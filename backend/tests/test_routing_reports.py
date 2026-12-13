@@ -129,6 +129,44 @@ def test_routes(monkeypatch, tmp_path):
         routing.Trip(start=[0, 0], end=trip.end)
 
 
+def test_local_junctions_change_speed_in_the_same_sector():
+    s = routing.Streets(BytesIO(street_data()))
+    # Split a single-sector road into three 220 m stretches.
+    s.points = [(77.5 + i * .002, 12.98) for i in range(4)]
+    path = [(i, i+1, 2200, 45) for i in range(3)]
+    s.speeds = {45}
+    s.waits = bytearray([0, 0, 18, 0])
+    route = s.describe(path, {"West": .8}, "Test")
+    assert [p["level"] for p in route["parts"]] == ["Light", "Heavy", "Light"]
+    assert sum(p["metres"] for p in route["parts"]) == 660
+    assert route["parts"][1]["speed"] < route["parts"][0]["speed"]
+    assert route["parts"][1]["delay_s"] > 10
+    assert s.describe(path, {"West": 1}, "Test")["delay"] == 0
+
+
+def test_shortest_time_prices_junction_on_arrival_in_both_directions():
+    s = routing.Streets(BytesIO(street_data()))
+    # Add a long stop to the faster branch in this small directed fixture.
+    costs = routing.profile({"West": .68}, s.speeds)
+    assert s.path(0, 3, costs)[0][1] == 2
+    s.waits[2] = 25
+    assert s.path(0, 3, costs)[0][1] == 1
+
+
+def test_live_overlap_preserves_major_section_and_unreported_gaps():
+    points = [(77.5 + i * .001, 12.98) for i in range(6)]
+    sections = [
+        dict(sectionType="TRAFFIC", startPointIndex=a, endPointIndex=b, magnitudeOfDelay=m)
+        for a, b, m in [(1, 4, 2), (2, 3, 3), (4, 5, 4)]
+    ]
+    parts = routing.traffic_sections(points, sections, 550)
+    assert [p["level"] for p in parts] == [
+        "Route", "Moderate", "Heavy", "Moderate", "Indefinite"
+    ]
+    assert sum(p["metres"] for p in parts) == pytest.approx(550)
+    assert parts[2]["points"] == points[2:4]
+
+
 def test_live_sections(monkeypatch):
     def reply(url, timeout):
         assert "12.980000,77.500000:12.990000,77.510000" in url

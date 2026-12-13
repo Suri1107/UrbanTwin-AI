@@ -20,6 +20,7 @@ import { PipelinePanel } from "./PipelinePanel";
 import { PipelineMonitor, Reports } from "./Operations";
 import { sessionExpired, workspaceRequest } from "./workspaceRequest";
 import "./motion.css";
+import "./workspaceCursors.css";
 const RoutePlanner = lazy(() => import("./RoutePlanner"));
 import { EnvironmentPanel, type EnvironmentData } from "./EnvironmentPanel";
 import { bengaluruTime } from "./bengaluruTime";
@@ -811,7 +812,7 @@ function PrivateView({
     }
   }
   return (
-    <div className="command-layout">
+    <div className="command-layout" data-workspace={section.id}>
       <aside className="command-rail">
         <div className="rail-city">
           <Box size={22} />

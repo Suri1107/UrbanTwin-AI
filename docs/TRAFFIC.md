@@ -6,6 +6,14 @@ Open [Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) and se
 
 Choose an alternative to compare time, distance, traffic, mapped flood vulnerability and saved weather. The shortcut for fewer mapped sites compares the returned options only. The count cannot establish which route is safer.
 
+## Locate a delay
+
+Read the A–B strip from left to right. Its colours follow the selected route in travel order. The summary gives the distance affected by each traffic level. Red marks heavy sections, amber marks moderate traffic and green marks light traffic in the simulation. Blue numbered circles belong to the flood study. Other routes are muted. A light overall rating can include short heavy stretches.
+
+Select a segment on the map, the strip or the section list to zoom to that section. Each entry gives the distance range from the connected start, and when available the nearest indexed name within 1.2 km of its midpoint. This name is a reference point, not a street address. The local simulation also gives estimated speed and extra seconds. Select **All sections** to see every stretch or **Show full route** to reset the zoom. Click off the selected line to reposition a pin.
+
+The comparison shortcut selects the returned alternative with the least distance in heavy traffic when it improves on the current selection. The quickest route may be different. Try the same endpoints at 02:00 and 18:00 to compare simulated departures.
+
 ### Install local routing
 
 After the [native dependencies](SETUP.md), database migration and seed are ready, run these commands from the repository root with the virtual environment active. Use Node 22.13 or newer. Skip the download if the local archive is already installed. Rebuild both indexes whenever you replace the archive.
@@ -36,11 +44,16 @@ The route endpoint requires a demo or registered session and the workspace reque
 
 The local planner snaps each point to a connected vertex within 800 m and reports both gaps. If a pin is farther away, users can opt into a 3 km search. Gaps are excluded from distance, traffic and flood checks. Bidirectional Dijkstra minimises summed edge length. A second search minimises estimated travel time. A final search multiplies the cost of previously used edges by 2.5 to seek another alternative. The planner discards candidates with at least 95% shared distance against an earlier route. Reported durations exclude the search penalty.
 
-Study hours use **simulated** flows. The router averages historical synthetic speed loss by hour and sector, then applies it to each street's assumed free-flow speed. Assumptions range from 15 km/h on service streets to 75 km/h on motorways. A route's speed loss is one minus free-flow time divided by estimated time. Light means below 20%, moderate starts at 20% and heavy starts at 40%. The study cannot detect current queues, road closures or local incidents.
+Study hours use **simulated** flows. The mean synthetic speed loss for the sector and hour supplies the baseline. The following road and junction adjustments are modelling assumptions. There is no calibration against measured queues.
+
+- Set `f = max(0.1, 1 − loss / 100)`, `pressure = 1 / f − 1` and `load = min(1, (pressure / 0.55)^0.25)`. The demand exponent follows the seed formula below.
+- An edge takes `free seconds × (1 + multiplier × pressure) + junction seconds × load`. The multipliers for motorway, trunk, primary, secondary, tertiary, residential and service roads are 0.18, 0.29, 0.38, 0.50, 0.56, 0.48 and 0.55. Both directions of the travel-time search charge the wait at the original directed edge’s destination.
+- Count distinct adjacent vertices at the junction. Fewer than three incur no wait. Three or more arms rated at least 32 km/h incur 18 seconds if any arm reaches 38 km/h, otherwise 10. Other junctions with four or more arms incur 5 seconds if any arm reaches 32 km/h and 3 seconds otherwise. Remaining three-arm junctions incur 1 second.
+- Group consecutive edges until at least 200 m, absorbing a final remainder under 80 m. Calculate speed loss as one minus free-flow time divided by estimated time. Light means below 20%, moderate starts at 20% and heavy starts at 40%. Merge adjacent stretches of the same level. The overall rating uses summed times across the entire route. Distances round independently.
 
 ### Optional traffic provider
 
-Set `TOMTOM_API_KEY` in the root's ignored `.env` file. For native Windows startup, dot-source `. ./scripts/Use-LocalDatabase.ps1 -Role reader` again and restart the API. For Compose, recreate the API service. Keep this key on the server. With a key, **Now · IST** sends both points to the [TomTom Routing API](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) and requests up to two alternatives. Blue shows the provider path and red marks reported traffic sections. The app compares the provider's incident-aware and free-flow durations. Select the Dijkstra button to inspect the local shortest path separately. If a key or usable response is missing, the planner labels local estimates as simulated. An explicit study hour always stays local.
+Set `TOMTOM_API_KEY` in the root's ignored `.env` file. For native Windows startup, dot-source `. ./scripts/Use-LocalDatabase.ps1 -Role reader` again and restart the API. For Compose, recreate the API service. Keep this key on the server. With a key, **Now · IST** sends both points to the [TomTom Routing API](https://docs.tomtom.com/routing-api/documentation/tomtom-maps/v1/calculate-route) and requests up to two alternatives. Minor, moderate, major (heavy) and indefinite delays use the provider’s severity. Overlaps use the highest reported magnitude. Blue-grey sections have no reported classification and their speed is unknown. Section distances are estimated from the supplied geometry scaled to the provider's total distance. The overall rating compares incident-aware and free-flow durations. Select the Dijkstra button to inspect the local shortest path separately. If a key or usable response is missing, the planner labels local estimates as simulated. An explicit study hour always stays local.
 
 ## Historical corridor explorer
 

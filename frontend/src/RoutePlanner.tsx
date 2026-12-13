@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Map as CityMap,
   Marker,
@@ -12,6 +12,7 @@ import { cityBounds, cityMapStyle, neighbourhoods } from "./cityMapStyle";
 import { bengaluruTime } from "./bengaluruTime";
 import type { Place } from "./LocalityWeather";
 import { workspaceRequest } from "./workspaceRequest";
+import "./routeTraffic.css";
 
 type Point = [number, number];
 type Site = {
@@ -38,7 +39,13 @@ type Option = {
   minutes: number;
   delay: number;
   level: string;
-  parts: { level: string; points: Point[] }[];
+  parts: {
+    level: string;
+    points: Point[];
+    metres: number;
+    speed?: number;
+    delay_s?: number;
+  }[];
 };
 type Result = {
   flood_source?: string | null;
@@ -55,12 +62,76 @@ const presets = Object.entries(neighbourhoods).map(([name, point]) => ({
   point,
 }));
 const colors: Record<string, string> = {
-  Light: "#47eac1",
-  Moderate: "#ffca57",
-  Heavy: "#ff6069",
-  Delay: "#ff6069",
-  Route: "#66cdff",
+  Light: "#40e78c",
+  Moderate: "#ffbe28",
+  Heavy: "#ff3049",
+  Minor: "#e7e956",
+  Indefinite: "#ec84ff",
+  Delay: "#ff8441",
+  Route: "#99c5e0",
 };
+const levelName = (level: string) =>
+  (
+    ({
+      Route: "Unreported",
+      Delay: "Reported delay",
+      Indefinite: "Indefinite delay",
+    }) as Record<string, string>
+  )[level] ?? level;
+function distance(m: number) {
+  return m < 1000 ? Math.round(m) + " m" : (m / 1000).toFixed(2) + " km";
+}
+function heavyMetres(route: Option) {
+  return route.parts.reduce(
+    (m, p) => m + (p.level === "Heavy" ? p.metres : 0),
+    0,
+  );
+}
+function midpoint(points: Point[]): Point {
+  const lengths = points
+    .slice(1)
+    .map(([x, y], i) =>
+      Math.hypot((x - points[i][0]) * 108450, (y - points[i][1]) * 110640),
+    );
+  let left = lengths.reduce((sum, d) => sum + d, 0) / 2;
+  for (const [i, d] of lengths.entries()) {
+    if (d > 0 && left <= d) {
+      const [x, y] = points[i];
+      return [
+        x + ((points[i + 1][0] - x) * left) / d,
+        y + ((points[i + 1][1] - y) * left) / d,
+      ];
+    }
+    left -= d;
+  }
+  return points[0];
+}
+function stretches(route: Option, localities: Place[]) {
+  let start = 0;
+  return route.parts.map((part, index) => {
+    const from = start;
+    const to = start + part.metres;
+    start = to;
+    const centre = midpoint(part.points);
+    let near = "",
+      gap = 1200;
+    for (const p of localities) {
+      const d = Math.hypot(
+        (centre[0] - p.point[0]) * 108450,
+        (centre[1] - p.point[1]) * 110640,
+      );
+      if (d < gap) {
+        gap = d;
+        near = p.name;
+      }
+    }
+    return { ...part, from, to, index, near };
+  });
+}
+type Stretch = ReturnType<typeof stretches>[number];
+function rangeLabel(p: Stretch) {
+  return (p.from / 1000).toFixed(2) + "–" + (p.to / 1000).toFixed(2) + " km";
+}
 const labels = ["Starting point", "Destination"];
 const empty = { type: "FeatureCollection" as const, features: [] };
 
@@ -78,11 +149,13 @@ function bufferRing(site: Site) {
 
 function PlannerMap({
   places,
+  localities,
   result,
   selected,
   pick,
 }: {
   places: (Place | null)[];
+  localities: Place[];
   result: Result | null;
   selected: number;
   pick: (p: Point) => void;
@@ -92,8 +165,39 @@ function PlannerMap({
   const [error, fail] = useState(false);
   const [attempt, retry] = useState(0);
   const active = result?.routes[selected];
+  const segments = useMemo(
+    () => (active ? stretches(active, localities) : []),
+    [active, localities],
+  );
+  const [focus, setFocus] = useState<Stretch | null>(null);
+  const [all, showAll] = useState(false);
+  const heavy = segments.filter((p) => p.level === "Heavy");
+  const alerts = segments.filter(
+    (p) => p.level !== "Light" && p.level !== "Route",
+  );
+  const primary = result?.live ? alerts : heavy.length ? heavy : alerts;
+  const visible = all || !primary.length ? segments : primary;
+  useEffect(() => {
+    setFocus(null);
+    showAll(false);
+  }, [segments]);
   const fullBounds = useRef<LngLatBounds | null>(null);
+  function zoom(p: Stretch) {
+    setFocus(p);
+    if (!map) return;
+    const extent = new LngLatBounds();
+    p.points.forEach((pt) => extent.extend(pt));
+    map.fitBounds(extent, {
+      padding: 60,
+      maxZoom: 16,
+      duration: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : 450,
+    });
+    host.current?.scrollIntoView({ block: "center" });
+  }
   function inspect(site?: Site) {
+    setFocus(null);
     if (!map) return;
     const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
       ? 0
@@ -132,7 +236,11 @@ function PlannerMap({
         observer.observe(host.current!);
         view.once("load", () => {
           if (ctrl.signal.aborted) return;
-          view.addSource("journeys", { type: "geojson", data: empty });
+          view.addSource("journeys", {
+            type: "geojson",
+            data: empty,
+            tolerance: 0,
+          });
           view.addSource("vulnerability", { type: "geojson", data: empty });
           view.addLayer({
             id: "site-areas",
@@ -156,12 +264,20 @@ function PlannerMap({
               type: "line",
               source: "journeys",
               layout: {
-                "line-cap": "round",
+                "line-cap": casing ? "round" : "butt",
                 "line-join": "round",
                 "line-sort-key": ["get", "rank"],
               },
               paint: {
-                "line-width": casing ? 9 : 5,
+                "line-width": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  10,
+                  ["+", ["*", 0.65, ["get", "width"]], casing ? 3 : 0],
+                  12.5,
+                  ["+", ["get", "width"], casing ? 4 : 0],
+                ],
                 "line-color": casing ? "#261327" : ["get", "color"],
                 "line-opacity": ["get", "alpha"],
               },
@@ -180,14 +296,21 @@ function PlannerMap({
   }, [attempt]);
   useEffect(() => {
     if (!map) return;
-    function click(e: { lngLat: { lng: number; lat: number } }) {
+    function click(e: import("maplibre-gl").MapMouseEvent) {
+      const hit = map
+        ?.queryRenderedFeatures(e.point, { layers: ["route-casing"] })
+        .find((f) => f.properties?.active);
+      if (hit && segments[hit.properties.index]) {
+        zoom(segments[hit.properties.index]);
+        return;
+      }
       pick([+e.lngLat.lng.toFixed(5), +e.lngLat.lat.toFixed(5)]);
     }
     map.on("click", click);
     return () => {
       map.off("click", click);
     };
-  }, [map, pick]);
+  }, [map, pick, segments]);
   useEffect(() => {
     if (!map) return;
     const markers = places.map((p, i) => {
@@ -201,15 +324,25 @@ function PlannerMap({
     const bounds = new LngLatBounds();
     for (const p of places) if (p) bounds.extend(p.point);
     const features = (result?.routes ?? []).flatMap((route, i) =>
-      route.parts.map((part) => {
+      route.parts.map((part, index) => {
         for (const point of part.points) bounds.extend(point);
         return {
           type: "Feature" as const,
           geometry: { type: "LineString" as const, coordinates: part.points },
           properties: {
             color: selected === i ? colors[part.level] : "#ded0ea",
+            active: selected === i,
+            index,
+            width: selected !== i ? 4 : part.level === "Heavy" ? 9 : 6,
             alpha: selected === i ? 1 : 0.55,
-            rank: selected === i ? 1 : 0,
+            rank:
+              selected !== i
+                ? 0
+                : part.level === "Heavy"
+                  ? 3
+                  : part.level === "Moderate"
+                    ? 2
+                    : 1,
           },
         };
       }),
@@ -227,6 +360,7 @@ function PlannerMap({
         el.setAttribute("aria-label", el.title);
         el.onclick = (e) => {
           e.stopPropagation();
+          setFocus(null);
           map.easeTo({
             center: site.point,
             zoom: Math.min(16, 14 - Math.log2(site.radius / 300)),
@@ -263,11 +397,150 @@ function PlannerMap({
   }, [map, places, result, selected]);
   return (
     <>
+      {active && result && (
+        <section className="flow-panel" aria-label="Traffic along this route">
+          <div className="trip-subhead">
+            <div>
+              <small>
+                {result.live
+                  ? "TomTom · Reported traffic"
+                  : "Simulated traffic · " +
+                    String(result.hour).padStart(2, "0") +
+                    ":00 IST"}{" "}
+                · {active.name}
+              </small>
+              <h3>
+                {heavy.length
+                  ? distance(heavyMetres(active)) + " of heavy traffic"
+                  : result.live
+                    ? "No major delays reported"
+                    : "No heavy traffic in this simulation"}
+              </h3>
+            </div>
+            {map && <button onClick={() => inspect()}>Show full route</button>}
+          </div>
+          <div
+            className="flow-track"
+            aria-label="Traffic from start to destination"
+          >
+            {segments.map((p) => (
+              <button
+                key={p.index}
+                style={{ flexGrow: p.metres, backgroundColor: colors[p.level] }}
+                aria-label={levelName(p.level) + " · " + rangeLabel(p)}
+                title={levelName(p.level) + " · " + rangeLabel(p)}
+                aria-pressed={focus === p}
+                onClick={() => zoom(p)}
+              />
+            ))}
+          </div>
+          <div className="flow-axis">
+            <span>A · 0 km</span>
+            <span>B · {active.km} km</span>
+          </div>
+          <p className="trip-key">
+            {(result.live
+              ? Object.keys(colors).filter((l) =>
+                  segments.some((p) => p.level === l),
+                )
+              : ["Light", "Moderate", "Heavy"]
+            ).map((level) => (
+              <span key={level}>
+                <i
+                  aria-hidden="true"
+                  style={{ backgroundColor: colors[level] }}
+                />
+                {levelName(level)}{" "}
+                {distance(
+                  segments.reduce(
+                    (n, p) => n + (p.level === level ? p.metres : 0),
+                    0,
+                  ),
+                )}
+              </span>
+            ))}
+            {result.routes.length > 1 && (
+              <span>
+                <i aria-hidden="true" style={{ backgroundColor: "#ded0ea" }} />
+                Other routes
+              </span>
+            )}
+          </p>
+          <small>
+            {result.live
+              ? "Unreported sections have unknown traffic. "
+              : "Heavy means at least 40% speed loss. "}
+            Select a coloured section to inspect it. Click off the line to move
+            a pin.
+          </small>
+        </section>
+      )}
       <div
         className="trip-map"
         ref={host}
         aria-label="Select route endpoints on the Bengaluru street map"
       />
+      {active && (
+        <section className="flow-details">
+          {focus && (
+            <div
+              className="flow-focus"
+              role="status"
+              style={{ borderColor: colors[focus.level] }}
+            >
+              <strong>
+                {levelName(focus.level)} · {rangeLabel(focus)}
+                {focus.near && " · Near " + focus.near}
+              </strong>
+              {focus.speed != null && (
+                <span>
+                  {focus.speed} km/h · +{focus.delay_s} sec simulated delay
+                </span>
+              )}
+              <button onClick={() => inspect()}>Back to full route</button>
+            </div>
+          )}
+          <div className="trip-subhead">
+            <h3>
+              {primary.length && !all
+                ? result?.live
+                  ? "Reported delays"
+                  : heavy.length
+                    ? "Heavy sections"
+                    : "Moderate sections"
+                : "All sections"}{" "}
+              · {visible.length}
+            </h3>
+            {primary.length > 0 && primary.length !== segments.length && (
+              <button onClick={() => showAll(!all)}>
+                {all ? "Only delays" : "All sections"}
+              </button>
+            )}
+          </div>
+          <div className="flow-list">
+            {visible.map((p) => (
+              <button
+                key={p.index}
+                aria-pressed={focus === p}
+                onClick={() => zoom(p)}
+              >
+                <i style={{ backgroundColor: colors[p.level] }} />
+                <span>
+                  <b>
+                    {levelName(p.level)}
+                    {p.near ? " · Near " + p.near : ""}
+                  </b>
+                  <small>{rangeLabel(p)} from A</small>
+                </span>
+                <span>
+                  {p.speed != null ? p.speed + " km/h" : distance(p.metres)}
+                  {p.delay_s != null && <small>+{p.delay_s} sec</small>}
+                </span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
       {error && (
         <button
           onClick={() => {
@@ -282,7 +555,6 @@ function PlannerMap({
         <div className="trip-exposure">
           <div className="trip-subhead">
             <h3>Flood vulnerability along this route</h3>
-            {map && <button onClick={() => inspect()}>Show full route</button>}
           </div>
           {active.flood_sites == null ? (
             <p>Flood layer unavailable. Exposure is unknown.</p>
@@ -518,6 +790,12 @@ export default function RoutePlanner() {
     }
   }
   const chosen = result?.routes[selected];
+  const leastHeavy =
+    result?.routes.reduce(
+      (best, r, i, items) =>
+        heavyMetres(r) < heavyMetres(items[best]) ? i : best,
+      0,
+    ) ?? 0;
   const fastest = result ? Math.min(...result.routes.map((r) => r.minutes)) : 0;
   return (
     <section className="traffic-card trip">
@@ -701,9 +979,9 @@ export default function RoutePlanner() {
           )}
           {!result.live && (
             <p>
-              Delay estimates use average synthetic speed loss by sector and
-              hour. Road geometry comes from map tiles and may omit turn
-              restrictions.
+              Estimates use simulated hourly demand, street type and junctions.
+              Map tiles may omit turn restrictions. Try 18:00 to compare rush
+              hour.
             </p>
           )}
           <div className="trip-options">
@@ -721,7 +999,14 @@ export default function RoutePlanner() {
                     aria-hidden="true"
                     style={{ backgroundColor: colors[r.level] }}
                   />
-                  {r.km} km · {r.level} traffic
+                  {r.km} km · {r.level} overall
+                </span>
+                <span>
+                  {heavyMetres(r) > 0
+                    ? distance(heavyMetres(r)) + " heavy"
+                    : result.live
+                      ? "No major delays reported"
+                      : "No heavy sections"}
                 </span>
                 {r.flood_sites != null && (
                   <span className="trip-flood-count">
@@ -783,26 +1068,18 @@ export default function RoutePlanner() {
               </p>
             )
           )}
-          <p className="trip-key">
-            {(result.live
-              ? ["Route", "Delay"]
-              : ["Light", "Moderate", "Heavy"]
-            ).map((level) => (
-              <span key={level}>
-                <i
-                  aria-hidden="true"
-                  style={{ backgroundColor: colors[level] }}
-                />
-                {level}
-              </span>
-            ))}
-            {result.routes.length > 1 && (
-              <span>
-                <i aria-hidden="true" style={{ backgroundColor: "#ded0ea" }} />
-                Other routes
-              </span>
-            )}
-          </p>
+          {heavyMetres(chosen) > heavyMetres(result.routes[leastHeavy]) && (
+            <button
+              className="trip-faster"
+              onClick={() => setSelected(leastHeavy)}
+            >
+              Compare {result.routes[leastHeavy].name} ·{" "}
+              {distance(
+                heavyMetres(chosen) - heavyMetres(result.routes[leastHeavy]),
+              )}{" "}
+              less {result.live ? "reported " : ""}heavy traffic
+            </button>
+          )}
           {result.snap && !result.live && (
             <small>
               Nearest connected street · A {result.snap[0]} m away · B{" "}
@@ -820,6 +1097,7 @@ export default function RoutePlanner() {
       )}
       <PlannerMap
         places={places}
+        localities={list}
         result={result}
         selected={selected}
         pick={pick}

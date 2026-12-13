@@ -46,7 +46,15 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
                 severity: "Moderate",
               },
             ],
-            parts: [{ level: "Heavy", points }],
+            parts: [
+              {
+                level: "Heavy",
+                points,
+                metres: 27000,
+                speed: 26,
+                delay_s: 1620,
+              },
+            ],
           },
           {
             name: "Alternative 1",
@@ -55,7 +63,7 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
             delay: 9,
             level: "Light",
             flood_sites: [],
-            parts: [{ level: "Light", points }],
+            parts: [{ level: "Light", points, metres: 31000 }],
           },
         ],
       },
@@ -80,11 +88,29 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
   await expect(page.getByText(/Simulation · 18:00 IST/)).toBeVisible();
   expect(studyRequests).toEqual([]);
   await expect(page.getByText("Study location")).toBeVisible();
+  await expect(page.getByText("27.00 km of heavy traffic")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /less heavy traffic/ }),
+  ).toBeVisible();
+  await expect(page.locator(".flow-track button")).toHaveCSS(
+    "background-color",
+    "rgb(255, 48, 73)",
+  );
+  await expect(page.locator(".flow-track button")).toHaveCSS(
+    "cursor",
+    /traffic\.svg/,
+  );
+  await page.locator(".flow-list button").first().click();
+  await expect(page.locator(".flow-focus")).toContainText("26 km/h");
   await expect(
     page.getByRole("button", { name: /fewest mapped/ }),
   ).toBeVisible();
   await page.getByRole("button", { name: /save 10 min/ }).click();
   await expect(page.getByText(/No mapped buffers/)).toBeVisible();
+  await expect(page.locator(".flow-focus")).toHaveCount(0);
+  await expect(
+    page.getByText("No heavy traffic in this simulation"),
+  ).toBeVisible();
   await expect(
     page.getByRole("button", { name: /Alternative 1/ }),
   ).toHaveAttribute("aria-pressed", "true");

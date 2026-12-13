@@ -18,6 +18,13 @@ Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipelin
 
 Milestone 15 covers clean Compose startup, CI, screenshots and release acceptance. No release tag has been created.
 
+## Route traffic and workspace cursors · 13 December 2026
+
+- The [planner](docs/TRAFFIC.md#locate-a-delay) models running time by street class and junction waits. Route choices show heavy distance separately from the overall rating. The map, distance strip and list use the same sections and support zooming to a delay. Provider gaps are marked unreported. No live TomTom key was available, so provider overlaps were verified with fixtures.
+- Checked four pairs on the installed graph at 02:00, 13:00, 18:00 and 20:00 IST. These covered Kengeri to Jayanagar, Yelahanka to Electronic City, Indiranagar to Whitefield and Malleshwaram to Hebbal. The 13.42 km Kengeri route showed 5.04 km of synthetic heavy traffic at 20:00 and none at 02:00. In Edge, clicking the red line near Ideal Homes Layout opened the 3.77–4.01 km section. These checks validate model behaviour and rendering. Actual queues remain unverified.
+- Verified the desktop and 375 px layouts and the cursor assigned to all 11 workspace views in Edge. Original SVG artwork uses a glass water pointer for Environment and a blue car for Traffic intelligence. Text input, active map dragging, touch and forced-colour modes retain native behaviour.
+- Passed 69 backend tests and 25 Edge tests, plus two repeat browser checks after refining small-screen lines. TypeScript, ESLint, Prettier and the production build passed.
+
 ## Current weather verification · 13 December 2026
 
 - The [Environment dashboard](docs/ENVIRONMENT.md) opens on current conditions. It identifies the provider, selected coordinates, sample time and check time. The hourly archive is a separate study with its own coordinates and forecast timestamps. Nine shared neighbourhood shortcuts now use the local map index pins.
