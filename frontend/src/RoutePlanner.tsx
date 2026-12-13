@@ -32,22 +32,33 @@ type Sample = {
   download: number;
 };
 type Option = {
+  covered_m?: number;
   flood_sites?: Site[] | null;
   weather?: (Sample | null)[];
   name: string;
   km: number;
   minutes: number;
   delay: number;
-  level: string;
+  level?: string;
   parts: {
     level: string;
     points: Point[];
     metres: number;
     speed?: number;
     delay_s?: number;
+    bus_kmh?: number;
+    baseline_kmh?: number;
+    buses?: number;
+    from_stop?: string;
+    to_stop?: string;
   }[];
 };
 type Result = {
+  bus_feed?: {
+    updated: string | null;
+    checked: string;
+    window_minutes: number;
+  };
   flood_source?: string | null;
   live: boolean;
   time: string;
@@ -68,7 +79,7 @@ const colors: Record<string, string> = {
   Minor: "#e7e956",
   Indefinite: "#ec84ff",
   Delay: "#ff8441",
-  Route: "#99c5e0",
+  Route: "#a8b3be",
 };
 const levelName = (level: string) =>
   (
@@ -86,6 +97,19 @@ function heavyMetres(route: Option) {
     (m, p) => m + (p.level === "Heavy" ? p.metres : 0),
     0,
   );
+}
+function coverage(route: Option) {
+  const total = route.parts.reduce((n, p) => n + p.metres, 0);
+  return total
+    ? Math.min(100, Math.round((100 * (route.covered_m ?? 0)) / total))
+    : 0;
+}
+function observedLabel(route: Option) {
+  if (!route.covered_m) return "No matching bus observations";
+  const heavy = heavyMetres(route);
+  return heavy
+    ? distance(heavy) + " heavy on observed roads"
+    : "No heavy slowdown on observed roads";
 }
 function midpoint(points: Point[]): Point {
   const lengths = points
@@ -232,7 +256,22 @@ function PlannerMap({
         });
         const view = m;
         view.addControl(new NavigationControl({ showCompass: false }));
-        observer = new ResizeObserver(() => view.resize());
+        let lastWidth = host.current!.clientWidth;
+        observer = new ResizeObserver(() => {
+          view.resize();
+          const width = host.current?.clientWidth;
+          if (width && Math.abs(width - lastWidth) > 80) {
+            lastWidth = width;
+            if (fullBounds.current) {
+              setFocus(null);
+              view.fitBounds(fullBounds.current, {
+                padding: 48,
+                maxZoom: 14,
+                duration: 0,
+              });
+            }
+          }
+        });
         observer.observe(host.current!);
         view.once("load", () => {
           if (ctrl.signal.aborted) return;
@@ -402,19 +441,25 @@ function PlannerMap({
           <div className="trip-subhead">
             <div>
               <small>
-                {result.live
-                  ? "TomTom · Reported traffic"
-                  : "Simulated traffic · " +
-                    String(result.hour).padStart(2, "0") +
-                    ":00 IST"}{" "}
+                {result.bus_feed
+                  ? "BMTC bus speeds · " +
+                    coverage(active) +
+                    "% of route observed"
+                  : result.live
+                    ? "TomTom · Reported traffic"
+                    : "Simulated traffic · " +
+                      String(result.hour).padStart(2, "0") +
+                      ":00 IST"}{" "}
                 · {active.name}
               </small>
               <h3>
-                {heavy.length
-                  ? distance(heavyMetres(active)) + " of heavy traffic"
-                  : result.live
-                    ? "No major delays reported"
-                    : "No heavy traffic in this simulation"}
+                {result.bus_feed
+                  ? observedLabel(active)
+                  : heavy.length
+                    ? distance(heavyMetres(active)) + " of heavy traffic"
+                    : result.live
+                      ? "No major delays reported"
+                      : "No heavy traffic in this simulation"}
               </h3>
             </div>
             {map && <button onClick={() => inspect()}>Show full route</button>}
@@ -439,7 +484,7 @@ function PlannerMap({
             <span>B · {active.km} km</span>
           </div>
           <p className="trip-key">
-            {(result.live
+            {(result.live || result.bus_feed
               ? Object.keys(colors).filter((l) =>
                   segments.some((p) => p.level === l),
                 )
@@ -467,9 +512,11 @@ function PlannerMap({
             )}
           </p>
           <small>
-            {result.live
-              ? "Unreported sections have unknown traffic. "
-              : "Heavy means at least 40% speed loss. "}
+            {result.bus_feed
+              ? "Grey means no matched reading. Green means under 20% bus speed loss, amber starts at 20% and red at 40%. "
+              : result.live
+                ? "Unreported sections have unknown traffic. "
+                : "Heavy means at least 40% speed loss. "}
             Select a coloured section to inspect it. Click off the line to move
             a pin.
           </small>
@@ -495,6 +542,13 @@ function PlannerMap({
               {focus.speed != null && (
                 <span>
                   {focus.speed} km/h · +{focus.delay_s} sec simulated delay
+                </span>
+              )}
+              {focus.bus_kmh != null && (
+                <span>
+                  {focus.from_stop} → {focus.to_stop} · {focus.buses} buses ·{" "}
+                  {focus.bus_kmh} km/h median · {focus.baseline_kmh} km/h free
+                  flow
                 </span>
               )}
               <button onClick={() => inspect()}>Back to full route</button>
@@ -528,12 +582,21 @@ function PlannerMap({
                 <span>
                   <b>
                     {levelName(p.level)}
-                    {p.near ? " · Near " + p.near : ""}
+                    {p.from_stop
+                      ? " · " + p.from_stop + " → " + p.to_stop
+                      : p.near
+                        ? " · Near " + p.near
+                        : ""}
                   </b>
                   <small>{rangeLabel(p)} from A</small>
                 </span>
                 <span>
-                  {p.speed != null ? p.speed + " km/h" : distance(p.metres)}
+                  {p.bus_kmh != null
+                    ? p.bus_kmh + " km/h"
+                    : p.speed != null
+                      ? p.speed + " km/h"
+                      : distance(p.metres)}
+                  {p.buses != null && <small>{p.buses} buses</small>}
                   {p.delay_s != null && <small>+{p.delay_s} sec</small>}
                 </span>
               </button>
@@ -644,6 +707,19 @@ function PlannerMap({
           © OpenStreetMap contributors
         </a>
         {result?.live && " · Traffic © TomTom"}
+        {result?.bus_feed && (
+          <>
+            {" "}
+            ·{" "}
+            <a
+              href="https://api.reclaim.city/docs/"
+              target="_blank"
+              rel="noreferrer"
+            >
+              BMTC bus speeds via Reclaim City ↗
+            </a>
+          </>
+        )}
       </small>
     </>
   );
@@ -694,6 +770,7 @@ export default function RoutePlanner() {
   const request = useRef<AbortController | null>(null);
   const recalculate = useRef(false);
   const [offerWider, setOfferWider] = useState(false);
+  const widerSearch = useRef(false);
   useEffect(() => {
     const ctrl = new AbortController();
     fetch("/api/v1/city/tiles/places", { signal: ctrl.signal })
@@ -746,10 +823,19 @@ export default function RoutePlanner() {
     const name = y + ", " + x;
     change(target, { name, point }, name);
   }
-  async function find(departure = hour, endpoints = places, wider = false) {
+  async function find(
+    departure = hour,
+    endpoints = places,
+    wider = false,
+    refresh = false,
+  ) {
     if (!endpoints[0] || !endpoints[1]) return;
     recalculate.current = true;
-    clear();
+    if (refresh) {
+      request.current?.abort();
+      setError("");
+    } else clear();
+    widerSearch.current = wider;
     setOpen(-1);
     setBusy(true);
     const ctrl = new AbortController();
@@ -777,8 +863,20 @@ export default function RoutePlanner() {
             ? data.detail
             : "Choose two points within Bengaluru.",
         );
-      if (!ctrl.signal.aborted) setResult(data);
+      if (!ctrl.signal.aborted) {
+        if (refresh)
+          setSelected((index) =>
+            data.routes[index]?.name === result?.routes[index]?.name
+              ? index
+              : 0,
+          );
+        setResult(data);
+      }
     } catch (e) {
+      if (refresh && !ctrl.signal.aborted) {
+        setResult(null);
+        setSelected(0);
+      }
       if (!ctrl.signal.aborted)
         setError(
           e instanceof Error
@@ -790,11 +888,32 @@ export default function RoutePlanner() {
     }
   }
   const chosen = result?.routes[selected];
+  const feed = result?.bus_feed;
+  useEffect(() => {
+    if (!feed || busy) return;
+    const due = Date.now() + 240000;
+    const refresh = () => {
+      if (document.visibilityState === "visible" && Date.now() >= due)
+        void find("", places, widerSearch.current, true);
+    };
+    const timer = window.setTimeout(
+      refresh,
+      Math.max(0, due - Date.now()) + 100,
+    );
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [feed, busy, places]);
   const leastHeavy =
     result?.routes.reduce(
       (best, r, i, items) =>
-        heavyMetres(r) < heavyMetres(items[best]) ? i : best,
-      0,
+        (!feed || coverage(r) >= coverage(items[selected])) &&
+        heavyMetres(r) < heavyMetres(items[best])
+          ? i
+          : best,
+      selected,
     ) ?? 0;
   const fastest = result ? Math.min(...result.routes.map((r) => r.minutes)) : 0;
   return (
@@ -826,7 +945,7 @@ export default function RoutePlanner() {
         Choose any two points on the map, search a locality or enter latitude,
         longitude.{" "}
         {hour === "" &&
-          "When enabled, TomTom receives both points for traffic checks."}
+          "Now uses recent bus speeds. If TomTom is enabled, it receives the two endpoints for car traffic."}
       </p>
       <div className="trip-fields">
         {labels.map((label, i) => {
@@ -952,16 +1071,20 @@ export default function RoutePlanner() {
             {texts[0]} → {texts[1]}
           </h3>
           <strong>
-            {result.live
-              ? "TomTom traffic · " + bengaluruTime(result.time)
-              : "Simulation · " +
-                String(result.hour).padStart(2, "0") +
-                ":00 IST" +
-                (hour !== ""
-                  ? " · study hour"
-                  : result.provider_configured
-                    ? " · traffic provider unavailable"
-                    : " · live traffic not connected")}
+            {feed
+              ? feed.updated
+                ? "Observed bus speeds · " + bengaluruTime(feed.updated)
+                : "Current bus speeds unavailable"
+              : result.live
+                ? "TomTom traffic · " + bengaluruTime(result.time)
+                : "Simulation · " +
+                  String(result.hour).padStart(2, "0") +
+                  ":00 IST" +
+                  (hour !== ""
+                    ? " · study hour"
+                    : result.provider_configured
+                      ? " · traffic provider unavailable"
+                      : " · live traffic not connected")}
           </strong>
           {result.live && result.shortest_km != null && (
             <p>
@@ -977,7 +1100,24 @@ export default function RoutePlanner() {
               </button>
             </p>
           )}
-          {!result.live && (
+          {feed && (
+            <div className="trip-subhead bus-source">
+              <p>
+                {result.provider_configured && "TomTom unavailable. "}
+                {feed.updated
+                  ? "Route colours compare the last hour of BMTC bus speeds with their usual free flow. Stops and signals count. Checked every four minutes."
+                  : "Grey means no current evidence. Select a study hour to see a simulation."}{" "}
+                Car times and delays are simulated.
+              </p>
+              <button
+                disabled={busy}
+                onClick={() => find("", places, widerSearch.current, true)}
+              >
+                {busy ? "Updating…" : "Refresh speeds"}
+              </button>
+            </div>
+          )}
+          {!result.live && !feed && (
             <p>
               Estimates use simulated hourly demand, street type and junctions.
               Map tiles may omit turn restrictions. Try 18:00 to compare rush
@@ -992,21 +1132,31 @@ export default function RoutePlanner() {
                 onClick={() => setSelected(i)}
               >
                 <b>
-                  {r.name} · {r.minutes} min
+                  {r.name} · {r.minutes} min{feed ? " est." : ""}
                 </b>
                 <span className="trip-rating">
-                  <i
-                    aria-hidden="true"
-                    style={{ backgroundColor: colors[r.level] }}
-                  />
-                  {r.km} km · {r.level} overall
+                  {feed ? (
+                    <>
+                      {r.km} km · {coverage(r)}% observed
+                    </>
+                  ) : (
+                    <>
+                      <i
+                        aria-hidden="true"
+                        style={{ backgroundColor: colors[r.level ?? "Route"] }}
+                      />
+                      {r.km} km · {r.level} overall
+                    </>
+                  )}
                 </span>
                 <span>
-                  {heavyMetres(r) > 0
-                    ? distance(heavyMetres(r)) + " heavy"
-                    : result.live
-                      ? "No major delays reported"
-                      : "No heavy sections"}
+                  {feed
+                    ? observedLabel(r)
+                    : heavyMetres(r) > 0
+                      ? distance(heavyMetres(r)) + " heavy"
+                      : result.live
+                        ? "No major delays reported"
+                        : "No heavy sections"}
                 </span>
                 {r.flood_sites != null && (
                   <span className="trip-flood-count">
@@ -1015,7 +1165,7 @@ export default function RoutePlanner() {
                   </span>
                 )}
                 <span>
-                  {r.delay} min delay
+                  {r.delay} min {feed ? "simulated " : ""}delay
                   {r.minutes === fastest && result.routes.length > 1
                     ? " · Quickest"
                     : ""}
@@ -1058,6 +1208,7 @@ export default function RoutePlanner() {
             >
               {chosen.level === "Heavy" ? "Heavy traffic · " : ""}Switch to the
               quickest route and save {chosen.minutes - fastest} min
+              {feed ? " in the simulation" : ""}
             </button>
           ) : (
             chosen.level === "Heavy" && (
@@ -1077,7 +1228,8 @@ export default function RoutePlanner() {
               {distance(
                 heavyMetres(chosen) - heavyMetres(result.routes[leastHeavy]),
               )}{" "}
-              less {result.live ? "reported " : ""}heavy traffic
+              less {feed ? "observed " : result.live ? "reported " : ""}heavy
+              traffic
             </button>
           )}
           {result.snap && !result.live && (

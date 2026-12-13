@@ -25,7 +25,7 @@ Open [My workspace](http://127.0.0.1:5173/workspace) to create an account or try
 
 ## Plan a route and save a report
 
-[Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) compares routes between two Bengaluru points selected by name, coordinates or map pins. Follow the [road and flood index setup](docs/TRAFFIC.md) to enable local Dijkstra routing and route-specific checks against mapped flood vulnerability. Each route shows saved weather samples where available. Live flooding is unverified. Local congestion is simulated. A server-side TomTom key enables a separate provider check for current trips.
+[Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) compares routes between Bengaluru points selected by name, coordinates or map pins. Follow the [road and flood index setup](docs/TRAFFIC.md) to enable local Dijkstra routing. **Now · IST** colours matching route sections using the past hour of [observed BMTC bus speeds](docs/TRAFFIC.md#current-bengaluru-observations) via Reclaim City. Grey means unknown. Local car times and study hours are simulated. A server-side TomTom key enables a separate car traffic check. Each route shows mapped flood vulnerability and saved weather samples where available. Live flooding is unverified.
 
 **Data engineering** shows pipeline counts and feed freshness. **Reports** saves timestamped summaries to your account and downloads the same snapshot as PDF, CSV or JSON. [Monitoring and exports](docs/PIPELINE.md#monitoring-and-exports)
 

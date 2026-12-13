@@ -6,6 +6,97 @@ test.beforeEach(async ({ page }) => {
   );
   await page.setViewportSize({ width: 375, height: 812 });
 });
+test("current traffic reports partial coverage and clears colours when the feed expires", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.route("**/city/tiles/source", (r) => r.fulfill({ status: 503 }));
+  let requests = 0;
+  await page.route("**/traffic/route", (route) => {
+    const { start, end, hour } = route.request().postDataJSON();
+    expect(hour).toBeNull();
+    const online = ++requests === 1;
+    const mid = [77.56, 12.93];
+    return route.fulfill({
+      json: {
+        live: false,
+        hour: 20,
+        snap: [0, 0],
+        bus_feed: {
+          updated: online ? "2026-12-13T15:28:12Z" : null,
+          checked: "2026-12-13T15:37:26Z",
+          window_minutes: 60,
+        },
+        routes: [
+          {
+            name: "Shortest",
+            minutes: 20,
+            km: 10,
+            delay: 7,
+            covered_m: online ? 4000 : 0,
+            parts: online
+              ? [
+                  {
+                    level: "Heavy",
+                    metres: 4000,
+                    points: [start, mid],
+                    buses: 7,
+                    bus_kmh: 10,
+                    baseline_kmh: 22,
+                    from_stop: "West",
+                    to_stop: "Central",
+                  },
+                  { level: "Route", metres: 6000, points: [mid, end] },
+                ]
+              : [{ level: "Route", metres: 10000, points: [start, end] }],
+          },
+          {
+            name: "Alternative 1",
+            minutes: 25,
+            km: 12,
+            delay: 6,
+            covered_m: 0,
+            parts: [{ level: "Route", metres: 12000, points: [start, end] }],
+          },
+        ],
+      },
+    });
+  });
+  await page.goto("/workspace?view=traffic");
+  await page.getByRole("button", { name: "Try a demo" }).click();
+  for (const [label, name] of [
+    ["Starting point", "Kengeri"],
+    ["Destination", "Jayanagar"],
+  ]) {
+    const f = page.getByLabel(label, { exact: true });
+    await f.fill(name);
+    await f.press("Enter");
+  }
+  await page.getByRole("button", { name: "Find routes" }).click();
+  await expect(page.locator(".flow-panel")).toContainText(
+    "40% of route observed",
+  );
+  await expect(page.getByText(/less observed heavy/)).toHaveCount(0);
+  await expect(page.locator(".flow-track button").nth(1)).toHaveCSS(
+    "background-color",
+    "rgb(168, 179, 190)",
+  );
+  await page.locator(".flow-list button").first().click();
+  await expect(page.locator(".flow-focus")).toContainText("7 buses");
+  await page.clock.fastForward(241000);
+  await expect(page.getByText("Current bus speeds unavailable")).toBeVisible();
+  await expect(page.locator(".flow-focus")).toHaveCount(0);
+  await expect(page.locator(".flow-track button")).toHaveCount(1);
+  await expect(page.locator(".flow-panel")).toContainText(
+    "No matching bus observations",
+  );
+  await expect(page.locator(".flow-track button")).toHaveCSS(
+    "background-color",
+    "rgb(168, 179, 190)",
+  );
+  await page.getByRole("button", { name: "Sign out" }).click();
+});
+
 test("compare a heavy trip, switch to the quicker path and reset on edit", async ({
   page,
 }) => {

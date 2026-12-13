@@ -17,6 +17,7 @@ from app.copilot import QUESTIONS, Question, answer
 from app import reports
 from app.route_conditions import enrich
 from app.current_weather import Location, current_weather
+from app.observed_traffic import observe
 from app.routing import Trip, plan
 
 COOKIE = "urbantwin_session"
@@ -272,7 +273,10 @@ def routes(engine, environment: str, query):
 
     @router.post("/traffic/route", dependencies=writes, tags=["traffic"])
     def route(trip: Trip, user: Profile = Depends(profile)):
-        return enrich(plan(trip, query), trip, query)
+        result = enrich(plan(trip, query), trip, query)
+        if trip.hour is None and not result["live"]:
+            return observe(result)
+        return result
 
     @router.post("/simulations", dependencies=writes, status_code=201)
     def run_simulation(

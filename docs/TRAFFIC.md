@@ -6,6 +6,14 @@ Open [Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) and se
 
 Choose an alternative to compare time, distance, traffic, mapped flood vulnerability and saved weather. The shortcut for fewer mapped sites compares the returned options only. The count cannot establish which route is safer.
 
+## Current Bengaluru observations
+
+Leave **Departure** on **Now · IST**. The default local planner colours each alternative with [Reclaim City's observed BMTC bus speeds](https://api.reclaim.city/docs/) from the last 60 minutes. No account or private key is required. The API calls [one citywide feed](https://api.reclaim.city/traffic/v1/bengaluru/speeds?when=now&min_buses=3&limit=20000) without trip coordinates. The speed layer is transient and does not change the archived study. The source timestamp is shown in IST. The visible planner refreshes after four minutes and checks again when a hidden tab returns after that deadline. **Refresh speeds** also rechecks the current route. A backend process shares one snapshot for up to four minutes, retries failed downloads after one minute, and rejects source data more than 20 minutes old.
+
+Each matched portion uses the median speed on a stop-to-stop link with at least three buses in the past hour. Free flow is the provider’s 90th percentile of hourly median speeds. UrbanTwin computes the slowdown as `1 − median / free flow`. Green is below 20%, amber starts at 20% and red starts at 40%. Select a section to see the stops, sample size and speeds. Bus dwell time and traffic signals affect the readings. **Car journey times, delay and the quickest local path still use the simulation.** A bus slowdown cannot establish current car speed, a closure or its cause.
+
+The server samples the connected path at intervals of at most 20 m. It selects the closest observed line within 18 m and 30 degrees of travel direction, then rejects matches shorter than 35 m. Geometry matching can confuse nearby service roads and flyovers. Route coverage is matched distance divided by connected route distance. Grey sections have insufficient evidence. If the source fails the route stays grey. The heavy-distance shortcut excludes options with lower displayed coverage. A shorter time in the simulation does not guarantee less congestion.
+
 ## Locate a delay
 
 Read the A–B strip from left to right. Its colours follow the selected route in travel order. The summary gives the distance affected by each traffic level. Red marks heavy sections, amber marks moderate traffic and green marks light traffic in the simulation. Blue numbered circles belong to the flood study. Other routes are muted. A light overall rating can include short heavy stretches.

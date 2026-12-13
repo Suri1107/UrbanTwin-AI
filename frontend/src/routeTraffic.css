@@ -1,3 +1,9 @@
+.bus-source p {
+  flex: 1 1 390px;
+}
+.trip .bus-source {
+  margin-bottom: 14px;
+}
 .flow-panel,
 .flow-details {
   background: #321120;

@@ -18,6 +18,14 @@ Milestones 1–13 deliver the Bengaluru workspace, geospatial twin, data pipelin
 
 Milestone 15 covers clean Compose startup, CI, screenshots and release acceptance. No release tag has been created.
 
+## Public Bengaluru speed layer · 13 December 2026
+
+- **Now · IST** on the local route planner uses [recent BMTC observations via Reclaim City](docs/TRAFFIC.md#current-bengaluru-observations). The public feed requires no credential and receives no trip endpoints. A single snapshot supplies all route options. Simulated car times remain separate. The existing optional TomTom route mode still needs the owner's account key. OpenWeb Ninja was evaluated but is not enabled.
+- The citywide test response contained 3,087 stop-to-stop features, with 3,085 providing current data and a free-flow reference. Verified matches in both directions for Kengeri–Jayanagar, Yelahanka–Electronic City, Indiranagar–Whitefield and Malleshwaram–Hebbal. Coverage varies with direction, service and time. It does not measure private-car speeds.
+- In the 20:58 IST source snapshot, 6,301 m of the 13.42 km shortest Kengeri–Jayanagar path matched the feed, including 1.45 km of heavy bus slowdown. The Edge check compared all 34 rendered section colours against their data, clicked a red stretch, verified its 13.6 km/h median against 22.7 km/h free flow, refreshed an alternative and checked the full route at 375 px.
+
+- Passed 74 backend tests with PostGIS, 26 Edge tests including automatic refresh during a feed outage, TypeScript, ESLint, Prettier and the production build.
+
 ## Route traffic and workspace cursors · 13 December 2026
 
 - The [planner](docs/TRAFFIC.md#locate-a-delay) models running time by street class and junction waits. Route choices show heavy distance separately from the overall rating. The map, distance strip and list use the same sections and support zooming to a delay. Provider gaps are marked unreported. No live TomTom key was available, so provider overlaps were verified with fixtures.
