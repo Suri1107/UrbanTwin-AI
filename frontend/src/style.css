@@ -1372,7 +1372,9 @@ button:disabled {
 .city-canvas {
   width: 100%;
   height: clamp(380px, 65vh, 760px);
-  background: #402535;
+  background: #717e50;
+  border-radius: 12px;
+  overflow: hidden;
 }
 .city-canvas .maplibregl-ctrl button {
   min-height: 0;

@@ -15,6 +15,7 @@ import {
   neighbourhoods,
 } from "./cityMapStyle";
 import { bengaluruTime } from "./bengaluruTime";
+import { installLandscape } from "./landscape";
 import type { Place } from "./LocalityWeather";
 import { workspaceRequest } from "./workspaceRequest";
 import "./routeTraffic.css";
@@ -266,7 +267,9 @@ function PlannerMap({
         if (!r.ok) throw Error();
         const style = cityMapStyle(await r.json());
         if (ctrl.signal.aborted) return;
-        style.layers = style.layers.filter((l) => l.type !== "fill-extrusion");
+        style.layers = style.layers.filter(
+          (l) => l.type !== "fill-extrusion" && l.id !== "building-shade",
+        );
         m = new CityMap({
           container: host.current!,
           style,
@@ -277,6 +280,7 @@ function PlannerMap({
           renderWorldCopies: false,
         });
         const view = m;
+        view.once("style.load", () => installLandscape(view));
         view.addControl(new NavigationControl({ showCompass: false }));
         let lastWidth = host.current!.clientWidth;
         observer = new ResizeObserver(() => {
@@ -450,6 +454,11 @@ function PlannerMap({
       .getSource<GeoJSONSource>("vulnerability")
       ?.setData({ type: "FeatureCollection", features: zones });
     fullBounds.current = bounds.isEmpty() ? null : bounds;
+    map.setLayoutProperty(
+      "district-signs",
+      "visibility",
+      places.some(Boolean) ? "none" : "visible",
+    );
     if (!places.some(Boolean))
       map.fitBounds(cityBounds, { padding: 18, duration: 0 });
     else if (places.every(Boolean) && !bounds.isEmpty())

@@ -8,6 +8,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { installFacadeImages } from "./buildingMaterials";
+import { installLandscape } from "./landscape";
 import { prepareBuildingTile, releaseBuildingWorker } from "./buildingTiles";
 import { NeighbourhoodWeather } from "./NeighbourhoodWeather";
 import type { SensorFrame } from "./SensorPanel";
@@ -91,6 +92,7 @@ export default function BengaluruMap({
         });
         instance = m;
         m.once("style.load", () => {
+          installLandscape(m);
           // The overview has no facade layers. Prepare the images on the first
           // approach to street level, before the first textured frame.
           const prepareWindows = () => {
@@ -120,7 +122,7 @@ export default function BengaluruMap({
           setStatus("");
           if (
             hadError &&
-            m.queryRenderedFeatures({ layers: ["roads"] }).length
+            m.queryRenderedFeatures({ layers: ["roads", "boulevards"] }).length
           ) {
             hadError = false;
             setProblem("");
@@ -164,12 +166,21 @@ export default function BengaluruMap({
                 "footprints",
                 "road-names",
                 "roads",
+                "boulevards",
                 "place-names",
+                "district-signs",
+                "lake-names",
+                "park-names",
               ],
             },
           );
           const feature =
             hits.find((f) => f.layer.id === "traffic-corridors") ||
+            hits.find((f) =>
+              ["district-signs", "lake-names", "park-names"].includes(
+                f.layer.id,
+              ),
+            ) ||
             hits.find((f) => f.sourceLayer === "building") ||
             hits.find((f) => f.sourceLayer === "transportation_name") ||
             hits[0];
@@ -212,9 +223,14 @@ export default function BengaluruMap({
             name,
             kind: building
               ? "Building"
-              : feature.sourceLayer === "place"
-                ? "Place"
-                : "Road or path",
+              : feature.sourceLayer === "water_name"
+                ? "Lake"
+                : feature.sourceLayer === "park"
+                  ? "Park"
+                  : feature.sourceLayer === "place" ||
+                      feature.source === "districts"
+                    ? "Place"
+                    : "Road or path",
             detail:
               building && height > 0
                 ? "Map display height " +
@@ -248,6 +264,15 @@ export default function BengaluruMap({
       map.current = null;
     };
   }, [attempt, Transit]);
+  useEffect(() => {
+    // Reserve the space for stations, corridors or sensor markers when active.
+    if (ready)
+      map.current?.setLayoutProperty(
+        "district-signs",
+        "visibility",
+        Transit || traffic || sensors ? "none" : "visible",
+      );
+  }, [ready, Transit, traffic, sensors]);
   useEffect(() => {
     const source = ready
       ? map.current?.getSource<GeoJSONSource>("traffic")

@@ -57,11 +57,36 @@ test("mobile navigation keeps the current section in view and reaches every tab"
         await page.evaluate(() =>
           performance
             .getEntriesByType("resource")
-            .some((item) => item.name.includes("/maplibre-gl-")),
+            .some((item) => /\/(maplibre-gl|landscape)-/.test(item.name)),
         ),
       ).toBe(false);
     }
   }
+  await page.getByRole("button", { name: "Sign out" }).click();
+});
+
+test("the city overview prioritises Bengaluru above its road network", async ({
+  page,
+}) => {
+  const source = await page.request.get("/api/v1/city/tiles/source");
+  test.skip(
+    !source.ok() || (await source.json()).mode !== "local",
+    "Needs the local Bengaluru street archive",
+  );
+  await page.setViewportSize({ width: 1440, height: 960 });
+  await page.goto("/workspace?view=map");
+  await page.getByRole("button", { name: "Try a demo" }).click();
+  const city = page.getByRole("region", { name: "Citywide Bengaluru map" });
+  const canvas = city.locator(".city-canvas canvas");
+  await expect(canvas).toBeVisible();
+  await expect(city.locator(".city-notice")).toHaveCount(0, { timeout: 15000 });
+  // The city label sits slightly west and south of the fitted bounds' centre.
+  const box = await canvas.boundingBox();
+  await canvas.click({
+    position: { x: box!.width * 0.47, y: box!.height * 0.517 },
+  });
+  await expect(city.locator(".city-inspector strong")).toHaveText("Bengaluru");
+  await expect(city.locator(".city-inspector")).toContainText("Place");
   await page.getByRole("button", { name: "Sign out" }).click();
 });
 
