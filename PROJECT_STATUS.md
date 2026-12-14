@@ -4,7 +4,24 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 14 December 2026
 
-The local MVP is complete at `v1.0.0`. [Phase 2](ROADMAP.md#phase-2--website-completion) starts with route traffic and alternatives using the public feed. Website improvements and a desktop and mobile walkthrough come before public deployment, now scheduled last as milestone 20. No hosting changes have been made.
+The local MVP is complete at `v1.0.0`. [Phase 2](ROADMAP.md#phase-2--website-completion) continues with milestone 17, neighbourhood weather and flood information. Website improvements and a desktop and mobile walkthrough come before public deployment, scheduled last as milestone 20. No hosting changes have been made.
+
+## Milestone 16 · Traffic and alternatives
+
+[Route cards](docs/TRAFFIC.md) now show distance-based colour strips and unreported kilometres. The comparison shortcut accounts for every grey metre on the alternative. The planner shows source and check times in IST and schedules an earlier refresh as readings approach expiry. Clicking a pale purple alternative switches routes without moving A or B.
+
+On 14 December 2026, a local Edge walkthrough compared the route responses and rendered card and detail strips against the public Reclaim City snapshot from 06:31:08 IST. The check reversed the endpoints for each pair. All 870 matched stretches across 22 options agreed on stop pair, bus count, speeds and slowdown band. Ten stretches were red, including repeated sections shared between options. These figures describe that snapshot only.
+
+| Trip | Outbound coverage in route order | Return coverage in route order |
+| --- | --- | --- |
+| Kengeri to Jayanagar | 45%, 74%, 85% | 29%, 60%, 75% |
+| Malleshwaram to Hebbal | 50%, 57%, 29% | 43%, 45%, 43% |
+| Indiranagar to Whitefield | 94%, 98% | 60%, 84% |
+| Yelahanka to Electronic City | 48%, 71%, 73% | 80%, 78%, 83% |
+
+The live check verified feed agreement. Exact road matching at flyovers remains uncertain. No authorised car feed was configured. Car times and delays remain simulations. The Kengeri map click selected Alternative 2 with one total route request, unchanged endpoints and no horizontal overflow at 375 px. The mobile regression covers misleading coverage percentages, early expiry, partial readings above 99%, recommendation bounds and offline grey sections.
+
+All 74 backend and 26 Edge tests passed locally. TypeScript, ESLint and the production build passed. Vite still flags large bundles including MapLibre for the milestone 19 performance review.
 
 ## Foundation evidence
 

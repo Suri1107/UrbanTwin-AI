@@ -4,7 +4,7 @@
 
 Open [Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) and set A and B anywhere inside the Bengaluru map. Click the map twice, select locality suggestions or paste latitude and longitude and press Enter. You can also choose a point on **City map** and follow **Plan a drive from this point**. Select **Find routes** once. Changing a point, switching direction or changing the departure hour recalculates the trip. **New trip** clears the pins and returns to the city view. **Check this trip in Google Maps** sends the endpoints to Google when you open the link. Google can choose a different route.
 
-Choose an alternative to compare time, distance, traffic, mapped flood vulnerability and saved weather. The shortcut for fewer mapped sites compares the returned options only. The count cannot establish which route is safer.
+Choose a route card or click a pale purple alternative on the map to compare time, distance, traffic, mapped flood vulnerability and saved weather. On overlapping sections a click inspects the selected route. Clicking off the routes moves a pin. The shortcut for fewer mapped sites compares the returned options only. The count cannot establish which route is safer.
 
 ## Current Bengaluru observations
 
@@ -12,7 +12,11 @@ Leave **Departure** on **Now · IST**. The default local planner colours each al
 
 Each matched portion uses the median speed on a stop-to-stop link with at least three buses in the past hour. Free flow is the provider’s 90th percentile of hourly median speeds. UrbanTwin computes the slowdown as `1 − median / free flow`. Green is below 20%, amber starts at 20% and red starts at 40%. Select a section to see the stops, sample size and speeds. Bus dwell time and traffic signals affect the readings. **Car journey times, delay and the quickest local path still use the simulation.** A bus slowdown cannot establish current car speed, a closure or its cause.
 
-The server samples the connected path at intervals of at most 20 m. It selects the closest observed line within 18 m and 30 degrees of travel direction, then rejects matches shorter than 35 m. Geometry matching can confuse nearby service roads and flyovers. Route coverage is matched distance divided by connected route distance. Grey sections have insufficient evidence. If the source fails the route stays grey. The heavy-distance shortcut excludes options with lower displayed coverage. A shorter time in the simulation does not guarantee less congestion.
+The server samples the connected path at intervals of at most 20 m. It selects the closest observed line within 18 m and 30 degrees of travel direction, then rejects matches shorter than 35 m. Geometry matching can confuse nearby service roads and flyovers. Route coverage is matched distance divided by connected route distance. Grey sections have insufficient evidence. If the source fails the route stays grey.
+
+Each card previews the route from A to B. The unreported distance is the sum of its grey stretches. Partial coverage near the extremes appears as `<1%` or `>99%`. The observed time comes from the provider. **Checked** is the time the server checked the snapshot, which may have come from its cache. Both times use IST. A snapshot nearing the 20-minute limit triggers an earlier refresh.
+
+The bus comparison shortcut uses metres before rounding. It adds all unreported distance on each alternative to its observed heavy distance. The best such total must beat the selected route’s observed heavy distance by at least one metre. For example, if the selected route has 4 km of red and another has 1 km of red and 2 km of grey, the shortcut shows at least 1 km less heavy slowdown. With 4 km of grey instead, the planner flags the uncertainty and leaves the choice to you. A shorter time in the simulation does not guarantee less congestion.
 
 ## Locate a delay
 

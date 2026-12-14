@@ -1,6 +1,24 @@
 .bus-source p {
   flex: 1 1 390px;
 }
+.trip-checked {
+  display: block;
+  margin-top: 6px;
+  color: #f2d9c4;
+}
+.trip-options button {
+  align-content: start;
+}
+.trip-preview {
+  display: flex;
+  height: 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #250e1b;
+}
+.trip-preview > span {
+  flex-basis: 0;
+}
 .trip .bus-source {
   margin-bottom: 14px;
 }

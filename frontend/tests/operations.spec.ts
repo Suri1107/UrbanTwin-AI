@@ -15,7 +15,10 @@ test("current traffic reports partial coverage and clears colours when the feed 
   await page.route("**/traffic/route", (route) => {
     const { start, end, hour } = route.request().postDataJSON();
     expect(hour).toBeNull();
-    const online = ++requests === 1;
+    const online = ++requests <= 2;
+    // The first alternative has better percentage coverage, but its gaps
+    // could still conceal more than the entire observed heavy distance.
+    const gap = requests === 1 ? 6500 : 50;
     const mid = [77.56, 12.93];
     return route.fulfill({
       json: {
@@ -23,7 +26,7 @@ test("current traffic reports partial coverage and clears colours when the feed 
         hour: 20,
         snap: [0, 0],
         bus_feed: {
-          updated: online ? "2026-12-13T15:28:12Z" : null,
+          updated: online ? "2026-12-13T15:18:26Z" : null,
           checked: "2026-12-13T15:37:26Z",
           window_minutes: 60,
         },
@@ -55,8 +58,13 @@ test("current traffic reports partial coverage and clears colours when the feed 
             minutes: 25,
             km: 12,
             delay: 6,
-            covered_m: 0,
-            parts: [{ level: "Route", metres: 12000, points: [start, end] }],
+            covered_m: online ? 12000 - gap : 0,
+            parts: online
+              ? [
+                  { level: "Light", metres: 12000 - gap, points: [start, mid] },
+                  { level: "Route", metres: gap, points: [mid, end] },
+                ]
+              : [{ level: "Route", metres: 12000, points: [start, end] }],
           },
         ],
       },
@@ -76,14 +84,36 @@ test("current traffic reports partial coverage and clears colours when the feed 
   await expect(page.locator(".flow-panel")).toContainText(
     "40% of route observed",
   );
-  await expect(page.getByText(/less observed heavy/)).toHaveCount(0);
+  await expect(page.getByText(/less heavy bus slowdown/)).toHaveCount(0);
+  await expect(page.getByText(/grey sections could hide/)).toBeVisible();
+  await expect(page.getByText(/Observed bus speeds/)).toContainText(
+    "20:48 IST",
+  );
+  await expect(page.locator(".trip-checked")).toContainText("21:07 IST");
+  const alternative = page.locator(".trip-options button").nth(1);
+  await expect(alternative).toContainText("46% observed");
+  await expect(alternative).toContainText("6.50 km unreported");
+  await expect(alternative.locator(".trip-preview span").first()).toHaveCSS(
+    "background-color",
+    "rgb(64, 231, 140)",
+  );
   await expect(page.locator(".flow-track button").nth(1)).toHaveCSS(
     "background-color",
     "rgb(168, 179, 190)",
   );
   await page.locator(".flow-list button").first().click();
   await expect(page.locator(".flow-focus")).toContainText("7 buses");
-  await page.clock.fastForward(241000);
+  await page.clock.fastForward(61000);
+  await expect(alternative).toContainText(">99% observed");
+  await expect(page.getByText(/grey sections could hide/)).toHaveCount(0);
+  await expect(alternative).toContainText("50 m unreported");
+  await page
+    .getByRole("button", { name: /at least 3.95 km less heavy bus slowdown/ })
+    .click();
+  await expect(alternative).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".flow-panel")).toContainText("Alternative 1");
+  await page.clock.fastForward(61000);
+  await expect(alternative).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByText("Current bus speeds unavailable")).toBeVisible();
   await expect(page.locator(".flow-focus")).toHaveCount(0);
   await expect(page.locator(".flow-track button")).toHaveCount(1);
