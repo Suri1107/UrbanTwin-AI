@@ -18,6 +18,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.accounts import routes as account_routes
+from app import city_sync
 from app.city_map import routes as city_routes
 from app.city_tiles import router as tile_routes
 from app.metro import router as metro_routes
@@ -83,9 +84,13 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
-        yield
-        if engine is not None:
-            engine.dispose()
+        stop_sync = city_sync.start()
+        try:
+            yield
+        finally:
+            stop_sync.set()
+            if engine is not None:
+                engine.dispose()
 
     app = FastAPI(title="UrbanTwin AI", version=VERSION, lifespan=lifespan, docs_url="/api/docs",
                   redoc_url=None, openapi_url="/api/openapi.json")

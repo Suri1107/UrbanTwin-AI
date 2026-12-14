@@ -1,5 +1,56 @@
 # Spatial database operations
 
+## Private Supabase city dashboard
+
+The native Windows installation can mirror the twelve city datasets to an existing
+Supabase project. Local PostgreSQL remains authoritative. The FastAPI lifespan
+starts a background worker for the configured local reader. The worker checks
+for changes on startup and 60 seconds after each attempt. The browser never
+connects to Postgres. Closing the browser leaves the worker running. Stopping
+the API or sleeping the laptop pauses it until the API can run again.
+
+In Supabase, open **Table Editor**, choose the **urbantwin** schema and select
+**dashboard**. Refresh the table to see `row_count` and `synced_at_ist`.
+The sync time describes the most recent successful copy. For data freshness
+check the model hour, observation time, edition or download time on the dataset.
+The simulation clock, synthetic corridors and experimental predictions keep their
+original provenance. Provider lookups that remain in memory are excluded.
+
+### Configuration on the prepared laptop
+
+- The local owner installed [city_sync_views.sql](../scripts/city_sync_views.sql)
+  after the app migrations. Each view selects specific city fields. Account data,
+  sessions, chats, user scenarios, saved reports and provider credentials stay local.
+- The remote database has PostGIS in `extensions`, twelve matching tables with
+  primary keys and a summary table with one row per dataset. The dedicated
+  `urbantwin_sync` login has schema usage and row policies for select, insert and
+  update on those datasets. On the summary it can read and update only the
+  counts and sync timestamps. It has no delete or administration grants.
+- The native reader setup uses ignored files under `.local`. The project reference
+  and session pooler host are in `city-sync.json`, the Supabase root certificate
+  in `supabase-ca.crt` and the generated login in `sync-login.dpapi` protected by
+  the current Windows account. The client checks both the certificate chain and
+  hostname with `verify-full`. Keep these files out of Git. A different computer
+  needs its own setup. Compose and test databases do not opt in by default.
+
+To start the configured API after the local database is running, use a dedicated
+PowerShell window from the checkout root.
+
+```powershell
+. ./scripts/Use-LocalDatabase.ps1 -Role reader
+.venv/Scripts/python.exe -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000
+```
+
+The environment and sensor producers still run independently. Start each in a
+separate terminal with the environment role as described in the setup guides.
+If the project is offline the app continues working locally. A failed copy rolls
+back, logs the error class and retries. Each scan reads a consistent snapshot,
+hashes ordered pages and upserts only changed pages. A process restart rechecks
+all pages using the same primary keys. A sync never removes old cloud records,
+so cloud counts can exceed local counts after local retention or a restore.
+To pause the mirror, move `.local/city-sync.json` out of the way and restart
+the API from a fresh reader shell.
+
 ## Start the database-backed workspace
 
 From the checkout root, use Python 3 and Docker Compose v2:

@@ -4,7 +4,11 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 14 December 2026
 
-The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval. No hosting changes have been made.
+The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
+
+## Private city database sync · 14 December 2026
+
+The [Supabase mirror](docs/DATABASE.md#private-supabase-city-dashboard) runs with the native API. Only the twelve selected city datasets are copied. The original 65,910 rows replayed twice with zero changes. After new weather, air and virtual sensor data arrived, the dashboard showed 67,153 rows and then 67,228 on the next automatic pass. The newest sampled records matched local values. All 84 backend tests passed with PostGIS, including replay and outage checks. The website and its accounts remain on the local backend.
 
 ## Namma Metro · 14 December 2026
 
