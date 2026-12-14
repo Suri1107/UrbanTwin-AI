@@ -8,7 +8,7 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { installFacadeImages } from "./buildingMaterials";
-import { prepareBuildingTile } from "./buildingTiles";
+import { prepareBuildingTile, releaseBuildingWorker } from "./buildingTiles";
 import { NeighbourhoodWeather } from "./NeighbourhoodWeather";
 import type { SensorFrame } from "./SensorPanel";
 import {
@@ -25,6 +25,7 @@ function overview(map: VectorMap) {
 export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<VectorMap | null>(null);
+  const weatherMarker = useRef<Marker | null>(null);
   const [weatherPoint, setWeatherPoint] = useState<[number, number] | null>(
     null,
   );
@@ -50,9 +51,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
   useEffect(() => {
     if (!host.current) return;
     const controller = new AbortController();
-    let instance: VectorMap | undefined,
-      resize: ResizeObserver | undefined,
-      weatherMarker: Marker | undefined;
+    let instance: VectorMap | undefined, resize: ResizeObserver | undefined;
     async function start() {
       try {
         const res = await fetch("/api/v1/city/tiles/source", {
@@ -85,7 +84,15 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
         });
         instance = m;
         m.once("style.load", () => {
-          installFacadeImages(m);
+          // The overview has no facade layers. Prepare the images on the first
+          // approach to street level, before the first textured frame.
+          const prepareWindows = () => {
+            if (m.getZoom() < 15) return;
+            m.off("zoom", prepareWindows);
+            installFacadeImages(m);
+          };
+          m.on("zoom", prepareWindows);
+          prepareWindows();
           setReady(true);
         });
         map.current = m;
@@ -96,14 +103,21 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           "top-right",
         );
         m.addControl(new ScaleControl({ unit: "metric" }), "bottom-left");
+        let hadError = false;
         m.on("error", () => {
+          hadError = true;
           setProblem("Some map detail could not load. Retry to reconnect.");
           setStatus("");
         });
         m.on("idle", () => {
           setStatus("");
-          if (m.queryRenderedFeatures({ layers: ["roads"] }).length)
+          if (
+            hadError &&
+            m.queryRenderedFeatures({ layers: ["roads"] }).length
+          ) {
+            hadError = false;
             setProblem("");
+          }
         });
         m.on("pitchend", () => setPitched(m.getPitch() > 1));
         m.on("dragstart", () => setArea(""));
@@ -116,17 +130,17 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
             lat <= cityBounds[3]
           ) {
             setWeatherPoint([+lng.toFixed(5), +lat.toFixed(5)]);
-            weatherMarker?.remove();
+            weatherMarker.current?.remove();
             const element = document.createElement("span");
             element.className = "weather-point-marker";
             element.setAttribute("aria-hidden", "true");
-            weatherMarker = new Marker({ element, color: "#a33f5d" })
+            weatherMarker.current = new Marker({ element, color: "#a33f5d" })
               .setLngLat([lng, lat])
               .addTo(m);
           } else {
             setWeatherPoint(null);
-            weatherMarker?.remove();
-            weatherMarker = undefined;
+            weatherMarker.current?.remove();
+            weatherMarker.current = null;
           }
           const hits = m.queryRenderedFeatures(
             [
@@ -219,8 +233,10 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
     return () => {
       controller.abort();
       resize?.disconnect();
-      weatherMarker?.remove();
+      weatherMarker.current?.remove();
+      weatherMarker.current = null;
       instance?.remove();
+      releaseBuildingWorker();
       map.current = null;
     };
   }, [attempt]);
@@ -312,11 +328,14 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
     };
   }, [sensors, ready]);
   function navigate(value: string) {
+    weatherMarker.current?.remove();
+    weatherMarker.current = null;
     setWeatherPoint(null);
     setArea(value);
     select(null);
     const m = map.current;
-    if (!m) return;
+    if (!m || !ready) return;
+    setStatus(value ? "Loading neighbourhood…" : "Loading city map…");
     if (value)
       m.jumpTo({
         center: neighbourhoods[value],
@@ -325,6 +344,23 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
         bearing: -12,
       });
     else overview(m);
+  }
+  function showBuildings() {
+    const m = map.current;
+    if (!m) return;
+    if (m.getZoom() < 14) {
+      if (!weatherPoint && m.getZoom() < 11) {
+        navigate("City centre");
+        return;
+      }
+      setStatus("Loading neighbourhood…");
+      m.jumpTo({
+        center: weatherPoint ?? m.getCenter(),
+        zoom: 17.2,
+        pitch: 60,
+        bearing: -12,
+      });
+    } else m.jumpTo({ pitch: 52 });
   }
   return (
     <section className="geo-twin citywide" aria-label="Citywide Bengaluru map">
@@ -336,13 +372,15 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
         <div role="group" aria-label="City perspective">
           <button
             aria-pressed={!pitched}
+            disabled={!ready}
             onClick={() => map.current?.jumpTo({ pitch: 0, bearing: 0 })}
           >
             2D
           </button>
           <button
             aria-pressed={pitched}
-            onClick={() => map.current?.jumpTo({ pitch: 52 })}
+            disabled={!ready}
+            onClick={showBuildings}
           >
             3D
           </button>
@@ -351,7 +389,11 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
       <div className="city-destinations">
         <label>
           Go to neighbourhood{" "}
-          <select value={area} onChange={(e) => navigate(e.target.value)}>
+          <select
+            disabled={!ready && !problem}
+            value={area}
+            onChange={(e) => navigate(e.target.value)}
+          >
             <option value="">All Bengaluru</option>
             {Object.keys(neighbourhoods)
               .sort()
@@ -360,7 +402,9 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
               ))}
           </select>
         </label>
-        <button onClick={() => navigate("")}>Fit entire city</button>
+        <button disabled={!ready && !problem} onClick={() => navigate("")}>
+          Fit entire city
+        </button>
         <label>
           <input
             type="checkbox"
@@ -409,6 +453,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
                 setStatus("Loading city map…");
                 select(null);
                 setArea("");
+                setWeatherPoint(null);
                 setPitched(false);
                 retry((n) => n + 1);
                 setReady(false);

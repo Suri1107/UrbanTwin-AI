@@ -922,6 +922,7 @@ button:disabled {
   font-weight: 650;
 }
 .command-nav {
+  position: relative;
   display: grid;
   height: auto;
   gap: 5px;
@@ -938,6 +939,9 @@ button:disabled {
 }
 .command-nav a:hover {
   background: #65243c;
+}
+.command-rail .rail-step {
+  display: none;
 }
 .command-nav [aria-current="page"] {
   background: #7c304b;
@@ -1070,17 +1074,36 @@ button:disabled {
   }
   .command-rail {
     position: static;
-    padding: 6px;
+    display: flex;
+    align-items: center;
+    padding: 4px;
+    min-width: 0;
+  }
+  .command-rail .rail-step {
+    display: grid;
+    place-items: center;
+    flex: 0 0 30px;
+    padding: 0;
+    height: 54px;
+    background: transparent;
+    color: var(--cream);
+    border: 0;
   }
   .rail-city {
     display: none;
   }
   .command-nav {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    min-width: 0;
+    flex: 1;
     margin: 0;
     gap: 4px;
   }
   .command-nav a {
+    flex: 0 0 86px;
+    min-height: 64px;
     flex-direction: column;
     text-align: center;
     justify-content: center;
@@ -1112,7 +1135,26 @@ button:disabled {
     flex-shrink: 0;
   }
   .command-main .workspace-title {
-    align-items: start;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+    margin-bottom: 14px;
+  }
+  .command-main .workspace-title > div {
+    display: contents;
+  }
+  .command-main .workspace-title h1 {
+    font-size: clamp(23px, 6.5vw, 30px);
+  }
+  .command-main .workspace-title p {
+    grid-column: 1 / -1;
+    font-size: 0.87rem;
+    overflow-wrap: anywhere;
+  }
+  .command-main .workspace-title button {
+    grid-area: 1 / 2;
+    padding: 8px;
+    font-size: 0.84rem;
   }
   .command-main .account-chart {
     padding: 16px;

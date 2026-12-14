@@ -94,6 +94,8 @@ try {
 
 The offline browser check blocks external browser traffic and the station lookup. It keeps the local API and PostgreSQL running. At a 375 px width, it uses saved model weather, saves a closure and compares the unreachable trip count with the copilot answer. At 1024 px, it reloads report history and checks the downloaded JSON against the same simulation ID and answer. A separate check removes the session cookie before a download and verifies the next demo user starts with empty history.
 
+For a focused website review, use the same spatial test settings and run `npm.cmd run test:e2e -- tests/review.spec.ts tests/integrated.spec.ts` in the frontend directory. The mobile navigation test uses simulated provider outages. The 3D interaction test requires the local Bengaluru tile archive and skips when the source is online. The [review record](../PROJECT_STATUS.md#milestone-19--website-review-and-3d-performance) explains the desktop and mobile measurements.
+
 ## Dependency changes
 
 Edit the appropriate `backend/requirements*.in`, resolve in a clean Python 3.12 virtual environment, and regenerate `backend/constraints.txt` with `python -m pip freeze`. Install frontend changes with npm and commit both manifests. Re-run the suites after resolution.

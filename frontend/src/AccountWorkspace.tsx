@@ -1,7 +1,17 @@
-import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import {
   ArrowLeft,
   ArrowUpRight,
+  ChevronLeft,
+  ChevronRight,
   Box,
   ChartNoAxesCombined,
   Clock3,
@@ -802,6 +812,30 @@ function PrivateView({
   const [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [revision, refresh] = useState(0);
+  const tabs = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = tabs.current!;
+    const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+    const centreActive = () => {
+      if (active && nav.scrollWidth > nav.clientWidth) {
+        nav.scrollLeft =
+          active.offsetLeft + (active.offsetWidth - nav.clientWidth) / 2;
+      }
+    };
+    centreActive();
+    const observer = new ResizeObserver(centreActive);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, []);
+  function scrollTabs(direction: number) {
+    const nav = tabs.current!;
+    nav.scrollBy({
+      left: direction * Math.max(90, nav.clientWidth - 90),
+      behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
   async function signout() {
     setBusy(true);
     setError("");
@@ -826,7 +860,15 @@ function PrivateView({
           <Box size={22} />
           <span>Bengaluru</span>
         </div>
-        <nav className="command-nav" aria-label="Workspace sections">
+        <button
+          className="rail-step"
+          type="button"
+          aria-label="Previous sections"
+          onClick={() => scrollTabs(-1)}
+        >
+          <ChevronLeft size={18} />
+        </button>
+        <nav className="command-nav" ref={tabs} aria-label="Workspace sections">
           {sections.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
@@ -838,6 +880,14 @@ function PrivateView({
             </a>
           ))}
         </nav>
+        <button
+          className="rail-step"
+          type="button"
+          aria-label="Next sections"
+          onClick={() => scrollTabs(1)}
+        >
+          <ChevronRight size={18} />
+        </button>
       </aside>
       <div className="command-main">
         <div className="workspace-title" key={section.id}>

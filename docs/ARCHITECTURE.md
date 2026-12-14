@@ -44,6 +44,10 @@ flowchart TD
   API --> UI[React workspace]
 ```
 
+## City map rendering
+
+MapLibre loads when a user opens City map or Traffic intelligence. In City map, the overview waits until the approach to street level before preparing the glass and masonry textures. At source zoom 14 a dedicated browser worker separates merged building polygons and assigns a stable material seed. It replaces the building layer in the tile while copying all other fields unchanged. The browser retains the original tile for fallback if worker startup or transformation fails. Changing views releases the worker. [Website review measurements](../PROJECT_STATUS.md#map-measurements) cover loading, perspective changes and a 28-tile zoom sequence.
+
 ## Storage and processing
 
 The [environmental pipeline](PIPELINE.md) retains provider payloads, checksums, fetch times and original array indices. Silver accepts the first valid value at each source, zone and hour. A Gold value can be traced back to those accepted inputs. The separate neighbourhood archive stores multiple editions. Current weather lookups and the bus-speed cache are transient.

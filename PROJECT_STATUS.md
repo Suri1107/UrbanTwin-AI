@@ -4,7 +4,30 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 14 December 2026
 
-The local MVP is complete at `v1.0.0`. [Phase 2](ROADMAP.md#phase-2--website-completion) continues with milestone 19, 3D performance and the final desktop and mobile website review. Public deployment is scheduled last as milestone 20. No hosting changes have been made.
+The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval. No hosting changes have been made.
+
+## Milestone 19 · Website review and 3D performance
+
+On 14 December 2026, local Edge checks opened all 11 tabs at 1440 × 960 and 375 × 812. Both passes covered Overview, City map, Traffic intelligence, Environment, Sensor network, Simulation lab, City copilot, Predictive analytics, Data engineering, Reports and Preferences. The active tab and main controls fit, the page width matched the viewport and there were no visible error alerts. The mobile rail now scrolls sideways, keeping the current tab in view and leaving room for the map. The new browser regression repeats the mobile walkthrough with weather and street providers unavailable.
+
+From the full-city view, **3D** opens a neighbourhood with buildings. A selected map point takes precedence over the default city centre. Changing destination clears the previous weather marker. **Fit entire city** restores the Bengaluru overview. A local archive regression covers these controls and the building worker.
+
+### Map measurements
+
+Local production preview, headless Edge, reduced motion, three visits per size, first visit and two reloads in each browser context. Opening time runs from page navigation until the map’s initial loading notice is gone. The Whitefield interval starts just before selecting the neighbourhood and ends when the loading notice clears after map idle. Perspective response measures the 2D click through two animation frames after the 3D view settled. These are local browser timings, including test polling overhead.
+
+| Viewport | Median city open before | Median city open after | Median Whitefield 3D after | Median 2D response after |
+| --- | --- | --- | --- | --- |
+| 1440 × 960 | 915 ms | 901 ms | 1,402 ms | 10 ms |
+| 375 × 812 | 1,278 ms | 894 ms | 1,402 ms | 8 ms |
+
+The heavier desktop check zoomed out three steps from Whitefield, 400 ms apart, loading 28 additional street tiles per run. Before the change, the longest observed main-thread tasks during those three runs lasted 81, 79 and 87 ms. Afterward, no task over 50 ms was recorded in those zoom sequences. The first desktop move into Whitefield still recorded a 109 ms task. Initial loading varied across runs. These measurements do not predict performance on a physical phone or a public host.
+
+The city map module shrank from 31.42 to 9.69 kB before compression. The 23.26 kB worker loads on demand for street tiles. Three source tiles at zoom 14 contained 19,213 footprints after separation. All matched the original polygon rings, IDs and properties with an added facade seed. Other layers were byte-identical. MapLibre remains a separate 1,054.12 kB chunk (285.02 kB gzip) and triggers Vite’s size warning. The navigation regression checks that non-map views do not load it.
+
+### Local release checks
+
+All 77 backend tests and 30 Edge tests passed. TypeScript, ESLint, Prettier, the production build and Python dependency checks passed. Registered-account tests recovered the same private study after restart and sign-in. The offline browser walkthrough and local release verifier confirmed the 1,810 unreachable simulated trips, matching copilot evidence, JSON and CSV content, PDF availability, account isolation and sign-out. Docker was unavailable for a local Compose rerun. The clean Compose check remains part of CI.
 
 ## Milestone 18 · Conversational city copilot
 
