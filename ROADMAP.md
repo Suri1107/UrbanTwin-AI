@@ -1,4 +1,6 @@
-# 15-day MVP roadmap
+# UrbanTwin AI roadmap
+
+## Phase 1 · Local MVP
 
 Each row is a target development day. A milestone earns completion through its acceptance check. PROJECT_STATUS.md records actual progress. Dependencies follow the sequence below.
 
@@ -22,4 +24,14 @@ Each row is a target development day. A milestone earns completion through its a
 
 The [1.0.0 deployment guide](docs/DEPLOYMENT.md) defines the clean-start check. The release tag identifies the accepted commit once both CI jobs pass. [Release evidence](PROJECT_STATUS.md#milestone-15--release-100) records local results and how to verify the remote version.
 
-Prioritize a working offline journey from sign-in through a saved simulation and report. Optional Ollama integration, citywide building coverage and expanded historical datasets follow the measured MVP.
+## Phase 2 · Website completion
+
+Keep the website local through milestones 16–19. The proposed sequence puts public deployment last. Preserve the offline demo throughout.
+
+| Milestone | Focus | How to verify it |
+| --- | --- | --- |
+| 16 | Route traffic and alternatives | Compare both directions on several Bengaluru trips. Check that colours, coverage, timestamps and alternative routes agree with the available source. Keep the public bus feed as the default. Verify live car traffic separately if an authorised source becomes available. |
+| 17 | Weather and flood information | Check neighbourhood readings, units and IST timestamps against the provider. Distinguish current readings, archived forecasts and mapped flood vulnerability. Test missing data. |
+| 18 | Conversational city copilot | Check that follow-up questions use the correct saved study, link to evidence and respect account boundaries. Keep the offline query option. |
+| 19 | 3D performance and final website review | Measure map loading and interaction, check all 11 tabs on desktop and mobile, and repeat the sign-in to report walkthrough. Fix outstanding issues and rerun the release checks. |
+| 20 | Public deployment | After the website review and hosting approval, deploy the tested revision and verify HTTPS, sign-in, map access, report downloads and recovery. |

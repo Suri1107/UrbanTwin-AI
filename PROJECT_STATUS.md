@@ -2,6 +2,10 @@
 
 UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable data pipeline, virtual sensors, traffic and weather studies, one-hour forecasts, simulations, a city copilot, pipeline monitoring and saved reports. The [roadmap](ROADMAP.md) lists the acceptance checks.
 
+## Next work · 14 December 2026
+
+The local MVP is complete at `v1.0.0`. [Phase 2](ROADMAP.md#phase-2--website-completion) starts with route traffic and alternatives using the public feed. Website improvements and a desktop and mobile walkthrough come before public deployment, now scheduled last as milestone 20. No hosting changes have been made.
+
 ## Foundation evidence
 
 | Check | Result |
