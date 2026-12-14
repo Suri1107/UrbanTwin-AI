@@ -20,9 +20,13 @@ def archive(*, end="20991231", lon="77.55", parent="mid", arrival="24:02:00"):
         z.writestr("calendar.txt", "service_id,start_date,end_date\na,20200101,20991231\n")
         z.writestr("trips.txt", "trip_id,route_id,service_id,direction_id,shape_id\n"
                    "p,purple,a,0,one\ng,green,a,0,two\nr,purple,a,1,three\np2,purple,a,0,one\n")
-        z.writestr("stops.txt", "stop_id,stop_name,stop_lon,stop_lat,parent_station\n"
-                   "w,West,77.5,13,\nmid,Central,77.55,13,\np1,Platform,77.55,13,mid\n"
-                   f"p2,Platform,77.55,13,{parent}\ns,South,77.55,12.95,\n")
+        z.writestr("stops.txt", "stop_id,stop_name,stop_lon,stop_lat,parent_station,zone_id\n"
+                   "w,West,77.5,13,,A\nmid,Central,77.55,13,,\np1,Platform,77.55,13,mid,B\n"
+                   f"p2,Platform,77.55,13,{parent},B\ns,South,77.55,12.95,,C\n")
+        z.writestr("fare_attributes.txt", "agency_id,fare_id,price,currency_type\n"
+                   "bmrcl,local,10.00,INR\nbmrcl,long,15.50,INR\n")
+        z.writestr("fare_rules.txt", "fare_id,origin_id,destination_id\n"
+                   "local,A,B\nlocal,B,A\nlocal,B,C\nlocal,C,B\nlong,A,C\nlong,C,A\n")
         z.writestr("stop_times.txt", "trip_id,stop_id,stop_sequence,arrival_time,departure_time\n"
                    f"p,p1,2,{arrival},{arrival}\np,w,1,23:59:00,23:59:00\n"
                    "p2,p1,2,24:12:00,24:12:00\np2,w,1,24:09:00,24:09:00\n"
@@ -49,6 +53,19 @@ def test_validates_geometry_interchanges_coverage_and_expiry(monkeypatch):
     for args in [{"end": "20261213"}, {"lon": "76"}, {"lon": "77.56"}, {"parent": ""}]:
         with pytest.raises(ValueError):
             metro.parse(archive(**args), now)
+
+
+def test_reject_unreliable_fares():
+    stops = {s: {"zone_id": s, "parent_station": "", "stop_id": s} for s in ("A", "B")}
+    price = {"agency_id": "bmrcl", "fare_id": "f", "price": "20", "currency_type": "INR"}
+    rules = [{"origin_id": a, "destination_id": b, "fare_id": "f"}
+             for a, b in [("A", "B"), ("B", "A")]]
+    for invalid in [{"price": "-5"}, {"price": "0"}, {"price": "1.001"}, {"currency_type": "USD"}]:
+        with pytest.raises(ValueError, match="Invalid Metro fare"):
+            metro.fare_matrix([price | invalid], rules, stops, stops)
+    for bad in [rules[:1], rules * 2, [rules[0] | {"fare_id": "unknown"}]]:
+        with pytest.raises(ValueError, match="Metro fare"):
+            metro.fare_matrix([price], bad, stops, stops)
 
 
 def test_cache_refresh_keeps_last_good_map(tmp_path, monkeypatch):
@@ -80,10 +97,13 @@ def test_cache_refresh_keeps_last_good_map(tmp_path, monkeypatch):
         assert data["lines"][1]["reverse"] is None
         assert data["transfers"] == [{"station": "mid", "from": "purple", "to": "green", "seconds": 180}]
         assert len(data["stations"]) == 3
+        assert data["fare_paise"] == [
+            [None, 1000, 1550], [1000, None, 1000], [1550, 1000, None]
+        ]
         assert data["stations"][1]["lines"] == ["purple", "green"]
         assert (tmp_path / (data["sha256"] + ".zip")).read_bytes() == raw
         assert requests == [metro.URL]
-        old = {k: v for k, v in data.items() if k != "transfers"}
+        old = {k: v for k, v in data.items() if k != "fare_paise"}
         (tmp_path / "network.json").write_text(json.dumps(old))
         assert read()["updating"]
         assert read()["network"] == data

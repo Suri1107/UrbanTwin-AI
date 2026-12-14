@@ -8,6 +8,8 @@ The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website
 
 ## Namma Metro · 14 December 2026
 
+The City map and Traffic intelligence planners display a [standard one-way fare](docs/DATA_SOURCES.md#metro-fares) beside the journey time. All 7,656 directed fares for 88 stations matched feed `2026-12-07-311a147` (₹10–₹90). This verifies the import against the published feed, without independent operator confirmation of every fare. Edge checks showed ₹60 for Majestic to Kengeri and ₹90 for Kengeri to Kalena Agrahara in both directions. Desktop and 390 px views fit. All 11 focused backend tests and four Metro tests passed, along with type checking, lint and the production build.
+
 The Metro planner now gives an estimated duration for both map and selector input. All 7,656 ordered trips on feed `2026-12-07-311a147` returned a positive estimate. Direct trips had no transfer penalty. Edge showed Majestic to Kengeri in about 31 minutes and Kengeri to Kalena Agrahara in about 1 hour 28 minutes (63 minutes riding, 11 minutes changing platforms and 14 minutes of estimated connection waits). The 390 px layout fit. Initial waits and delays are excluded. The [method](docs/DATA_SOURCES.md#journey-time) uses the timetable and the direction of travel.
 
 Duration checks passed for 10 focused backend tests and all three Metro planner tests, plus TypeScript, lint and production build. The simulated refresh check initially exceeded five seconds and passed after allowing 15 seconds for the second poll. The full unrelated suites were not rerun for this addition.

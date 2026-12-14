@@ -5,8 +5,9 @@ import {
   type GeoJSONSource,
   type MapMouseEvent,
 } from "maplibre-gl";
-import { TrainFront, ArrowRightLeft, Clock3 } from "lucide-react";
+import { TrainFront, ArrowRightLeft, Clock3, Ticket } from "lucide-react";
 import {
+  journeyFare,
   journeyTime,
   durationLabel,
   features,
@@ -164,6 +165,7 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
   const line = network.lines.find((l) => l.id === selected);
   const legs = useMemo(() => itinerary(network, a, b), [network, a, b]);
   const estimate = journeyTime(network, legs);
+  const fare = journeyFare(network, a, b);
   const stops = legs.reduce((n, l) => n + Math.abs(l.to - l.from), 0);
   function fit(points: [number, number][]) {
     if (!map || !points.length) return;
@@ -307,6 +309,16 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
                       ? "About " + durationLabel(estimate.total)
                       : "Travel time unavailable"}
                   </strong>
+                  <span className="metro-fare">
+                    <Ticket size={19} aria-hidden />
+                    {fare ? (
+                      <>
+                        <strong>{fare}</strong> Standard one-way fare
+                      </>
+                    ) : (
+                      "Fare unavailable"
+                    )}
+                  </span>
                   <span>
                     {stops} {stops === 1 ? "stop" : "stops"} ·{" "}
                     {legs.length === 1

@@ -4,6 +4,7 @@ import {
   features,
   track,
   journeyTime,
+  journeyFare,
   durationLabel,
   type Network,
 } from "../src/metro";
@@ -13,6 +14,12 @@ const network: Network = {
   version: "sample",
   checked_at: "2026-12-14T04:00:00Z",
   valid_until: "2027-12-31",
+  fare_paise: [
+    [null, 1000, 3000, 2000],
+    [1000, null, 1000, 1000],
+    [2500, 1000, null, 3000],
+    [2000, 1000, 3000, null],
+  ],
   transfers: [
     { station: "b", from: "purple", to: "green", seconds: 180 },
     { station: "b", from: "green", to: "purple", seconds: 240 },
@@ -107,6 +114,16 @@ test("Metro time includes intermediate dwell and uses directional transfers only
   expect(durationLabel(3900)).toBe("1 hr 5 min");
 });
 
+test("Metro fares use the whole station pair and handle older caches", () => {
+  expect(journeyFare(network, "a", "c")).toBe("₹30");
+  expect(journeyFare(network, "c", "a")).toBe("₹25");
+  expect(journeyFare(network, "a", "a")).toBeNull();
+  expect(journeyFare(network, "a", "unknown")).toBeNull();
+  expect(
+    journeyFare({ ...network, fare_paise: undefined }, "a", "c"),
+  ).toBeNull();
+});
+
 test("Metro filters and trip planning work with cached stations and no map tiles", async ({
   page,
 }) => {
@@ -142,16 +159,21 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   await to.selectOption("c");
   await expect(panel).toContainText("2 stops · 1 change");
   await expect(panel).toContainText("About 14 min");
+  const fare = panel.locator(".metro-fare");
+  await expect(fare).toHaveText("₹30 Standard one-way fare");
   await expect(panel).toContainText("4 min estimated connection wait");
   await expect(panel).toContainText("Change at Transfer");
   await button("Reverse Metro trip").click();
   await expect(panel).toContainText("Board at South");
   await expect(panel).toContainText("About 16 min");
+  await expect(fare).toContainText("₹25");
   await from.selectOption("d");
   await expect(panel).toContainText("Direct");
   await expect(panel).toContainText("About 7 min");
+  await expect(fare).toContainText("₹20");
   await to.selectOption("");
   await expect(panel.locator(".metro-duration")).toHaveCount(0);
+  await expect(fare).toHaveCount(0);
   await panel.getByRole("checkbox").uncheck();
   await expect(from).toHaveCount(0);
   await page
@@ -164,5 +186,6 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   await from.selectOption("a");
   await to.selectOption("b");
   await expect(panel).toContainText("About 2 min");
+  await expect(fare).toContainText("₹10");
   await page.getByRole("button", { name: "Sign out" }).click();
 });

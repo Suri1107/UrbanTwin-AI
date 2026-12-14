@@ -14,6 +14,8 @@ Open **City map** and select a coloured line to see its terminals. Choose **Plan
 
 After selecting two stations, read the estimated journey time above the directions. It includes scheduled riding time, platform changes and typical connection waits. The clock starts when you board the first train. Initial waiting, delays and station access are excluded.
 
+The planner shows the standard one-way fare in rupees for the entire trip, including line changes. It uses the [station-pair fare table](docs/DATA_SOURCES.md#metro-fares) and excludes card discounts, passes and concessions.
+
 The [public Metro feed](docs/DATA_SOURCES.md#namma-metro) requires no API key. It supplies scheduled routes, with a daily refresh while in use and a local fallback. Train positions and disruptions are outside its coverage.
 
 ## Run locally

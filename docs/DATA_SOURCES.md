@@ -14,6 +14,12 @@ For each direction, the importer groups full-length trips with matching station 
 
 The result is a typical estimate for the fewest-stop route, rounded once to minutes. It excludes the initial wait, station access, delays, and individual departure or service-day constraints. Missing directional timings, transfer rules or connection intervals result in an unavailable estimate. Recent topology-only caches rebuild from the saved ZIP without changing the download timestamp.
 
+### Metro fares
+
+The importer matches each platform's GTFS `zone_id` to its station, including the shared interchange stations. It joins the ordered origin and destination in `fare_rules.txt` to the BMRCL INR price in `fare_attributes.txt`. The API returns `fare_paise` with rows and columns in `stations` order. Same-station entries are null. Every distinct pair must have one positive fare before a new network is published. The last validated network remains available after a failed refresh.
+
+The displayed amount is the standard one-way fare for the full trip. Transfers incur no additional calculation. Discounted fares, passes and concessions are excluded. The community feed can lag a price revision. The planner shows **Fare unavailable** if an older saved map lacks fares.
+
 ## Other sources
 
 The Environment panel stores multi-location weather and CAMS air quality responses from Open-Meteo, with download times, provider grid locations, exact bytes and checksums. The dashboard distinguishes US AQI from pollutant concentrations. [Fields, sample locations and source credits](ENVIRONMENT.md)

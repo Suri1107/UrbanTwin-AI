@@ -93,6 +93,7 @@
   width: 100%;
 }
 .metro-summary,
+.metro-fare,
 .metro-duration {
   display: flex;
   align-items: center;
@@ -103,11 +104,17 @@
   gap: 6px 16px;
   margin-top: 4px;
 }
+.metro-fare {
+  color: #f5d9c6;
+  font-size: 13px;
+}
+.metro-fare strong,
 .metro-duration {
   color: var(--cream);
   font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
+.metro-fare svg,
 .metro-duration svg {
   color: #ffc785;
 }

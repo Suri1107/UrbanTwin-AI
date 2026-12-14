@@ -11,6 +11,7 @@ import threading
 import zipfile
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
+from decimal import Decimal
 from math import hypot
 from pathlib import Path
 from statistics import median
@@ -81,6 +82,41 @@ def timing(ids, candidates, calls, stops, frequencies):
     }
 
 
+def fare_matrix(attributes, rules, stops, stations):
+    """One through fare per ordered pair, in paise, in network station order."""
+    prices = {}
+    for row in attributes:
+        key = row["fare_id"]
+        if (row["agency_id"] != "bmrcl" or row["currency_type"] != "INR"
+                or not re.fullmatch(r"[0-9]{1,6}(?:\.[0-9]{1,2})?", row["price"])
+                or not key or key in prices):
+            raise ValueError("Invalid Metro fare definition")
+        prices[key] = int(Decimal(row["price"]) * 100)
+        if prices[key] <= 0:
+            raise ValueError("Invalid Metro fare amount")
+
+    # The interchange's parent stop has no zone. Its platforms carry the zone ID.
+    zones = defaultdict(set)
+    for stop in stops.values():
+        if stop.get("zone_id"):
+            zones[stop["parent_station"] or stop["stop_id"]].add(stop["zone_id"])
+    if any(len(zones[s]) != 1 for s in stations):
+        raise ValueError("Missing or ambiguous Metro fare zone")
+    order = [next(iter(zones[s])) for s in stations]
+    pairs = {}
+    for rule in rules:
+        pair = (rule["origin_id"], rule["destination_id"])
+        if (rule["fare_id"] not in prices or pair in pairs
+                or rule.get("route_id") or rule.get("contains_id")):
+            raise ValueError("Unknown or ambiguous Metro fare rule")
+        pairs[pair] = prices[rule["fare_id"]]
+    if any((a, b) not in pairs for i, a in enumerate(order)
+           for j, b in enumerate(order) if i != j):
+        raise ValueError("Incomplete Metro fare coverage")
+    return [[None if i == j else pairs[a, b] for j, b in enumerate(order)]
+            for i, a in enumerate(order)]
+
+
 def parse(raw, now):
     """Keep the full scheduled service in one direction, merging platform IDs."""
     with zipfile.ZipFile(io.BytesIO(raw)) as archive:
@@ -117,6 +153,8 @@ def parse(raw, now):
                     raise ValueError("Invalid Metro headway")
                 frequencies[f["trip_id"]].append(interval)
         changes = list(rows("transfers")) if "transfers.txt" in archive.namelist() else []
+        prices = list(rows("fare_attributes"))
+        rules = list(rows("fare_rules"))
         shapes = defaultdict(list)
         for r in rows("shapes"):
             shapes[r["shape_id"]].append((int(r["shape_pt_sequence"]), location(r, "shape_pt")))
@@ -179,6 +217,7 @@ def parse(raw, now):
         "valid_until": end.isoformat(), "checked_at": now.isoformat(),
         "sha256": hashlib.sha256(raw).hexdigest(), "source": URL,
         "lines": lines, "stations": list(stations.values()), "transfers": transfers,
+        "fare_paise": fare_matrix(prices, rules, stops, stations),
     }
 
 
@@ -195,7 +234,7 @@ def save(path, data):
 def refresh(root, previous=None):
     global _busy, _retry_after
     try:
-        # Upgrade a recent topology-only cache offline without advancing its timestamp.
+        # Upgrade older cache formats offline without advancing the timestamp.
         if previous and re.fullmatch("[a-f0-9]{64}", previous.get("sha256", "")):
             path = root / (previous["sha256"] + ".zip")
             if path.is_file():
@@ -248,7 +287,7 @@ def network(background: BackgroundTasks, response: Response):
     except (OSError, ValueError, KeyError, TypeError):
         pass
     with LOCK:
-        upgrade = not stale and "transfers" not in data
+        upgrade = not stale and ("transfers" not in data or "fare_paise" not in data)
         if (stale or upgrade) and not _busy and monotonic() >= _retry_after:
             _busy = True
             background.add_task(refresh, root, data if upgrade else None)

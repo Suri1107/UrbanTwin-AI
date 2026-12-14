@@ -24,6 +24,7 @@ type Line = {
   indices: number[];
 };
 export type Network = {
+  fare_paise?: (number | null)[][];
   transfers?: { station: string; from: string; to: string; seconds: number }[];
   stations: Station[];
   lines: Line[];
@@ -33,6 +34,24 @@ export type Network = {
   source: string;
 };
 export type Leg = { line: Line; from: number; to: number };
+const rupees = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  minimumFractionDigits: 0,
+  maximumFractionDigits: 2,
+});
+
+export function journeyFare(network: Network, from: string, to: string) {
+  if (!from || !to || from === to) return null;
+  // Matrix rows and columns follow the original feed order, not the sorted selectors.
+  const i = network.stations.findIndex((s) => s.id === from);
+  const j = network.stations.findIndex((s) => s.id === to);
+  const paise = network.fare_paise?.[i]?.[j];
+  return paise && Number.isSafeInteger(paise) && paise > 0
+    ? rupees.format(paise / 100)
+    : null;
+}
+
 export const stationName = (s: Station) =>
   s.id === "tavarekere" && s.name === "SG Palya"
     ? "SG Palya (Tavarekere)"
