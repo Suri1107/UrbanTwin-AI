@@ -28,7 +28,7 @@ import { SensorPanel, type SensorFrame } from "./SensorPanel";
 import { SimulationLab } from "./SimulationLab";
 import { CityCopilot } from "./CityCopilot";
 import { LocalityWeather, type Place } from "./LocalityWeather";
-import { neighbourhoods } from "./cityMapStyle";
+import { linkedPlace, neighbourhoods } from "./cityMapStyle";
 import {
   Evaluation,
   ForecastPanel,
@@ -391,10 +391,18 @@ function SensorView({ onExit }: { onExit: () => void }) {
 
 function EnvironmentView({ onExit }: { onExit: () => void }) {
   const [archive, setArchive] = useState(false);
-  const [choice, choose] = useState<Place>({
-    name: "City centre",
-    point: neighbourhoods["City centre"],
-  });
+  const [choice, setChoice] = useState<Place>(
+    () =>
+      linkedPlace("point") ?? {
+        name: "City centre",
+        point: neighbourhoods["City centre"],
+      },
+  );
+  function choose(place: Place) {
+    if (location.hash.startsWith("#point="))
+      history.replaceState(null, "", location.pathname + location.search);
+    setChoice(place);
+  }
   return (
     <>
       <LocalityWeather choice={choice} choose={choose} />

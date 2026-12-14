@@ -94,6 +94,7 @@ def create_app() -> FastAPI:
         "/api/v1/copilot", "/api/v1/reports", "/api/v1/pipelines/monitor",
         "/api/v1/pipelines/refresh", "/api/v1/traffic/route",
         "/api/v1/environment/current",
+        "/api/v1/environment/vulnerability",
     )
 
     @app.exception_handler(RequestValidationError)

@@ -150,10 +150,25 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
         live: false,
         hour,
         snap: [20, 30],
+        weather_downloaded_at: "2026-12-12T01:00:00Z",
+        flood_retrieved_at: "2026-12-11T02:00:00Z",
         routes: [
           {
             name: "Shortest",
             minutes: 62,
+            weather_points: [start, [77.6, 13], end],
+            weather: [
+              null,
+              {
+                site: "Saved grid",
+                gap_km: 1.3,
+                temp: 19,
+                rain: 0,
+                download: 10,
+                time: "2026-12-12T13:00:00Z",
+              },
+              null,
+            ],
             km: 27,
             delay: 27,
             level: "Heavy",
@@ -223,6 +238,15 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
   );
   await page.locator(".flow-list button").first().click();
   await expect(page.locator(".flow-focus")).toContainText("26 km/h");
+  const exposure = page.locator(".trip-exposure");
+  await expect(exposure).toContainText("Downloaded 11 Dec 2026, 07:30 IST");
+  await expect(exposure).toContainText("Downloaded 12 Dec 2026, 06:30 IST");
+  await expect(exposure).toContainText("12 Dec 2026, 18:30 IST");
+  await expect(exposure).toContainText("0 mm rain");
+  await expect(exposure.getByText("No matching saved sample")).toHaveCount(2);
+  await expect(
+    exposure.getByRole("link", { name: "Check current weather" }).nth(1),
+  ).toHaveAttribute("href", "/workspace?view=environment#point=77.6,13");
   await expect(
     page.getByRole("button", { name: /fewest mapped/ }),
   ).toBeVisible();

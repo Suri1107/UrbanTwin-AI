@@ -8,6 +8,14 @@ The authenticated `POST /api/v1/environment/current` endpoint requests the selec
 
 The card refreshes every 15 minutes while visible, when the tab becomes visible again and on **Refresh weather**. The API checks units, ranges and the provider clock. It rejects samples older than 30 minutes or more than five minutes ahead. If no fresh response is available, the card identifies an Open-Meteo browser sample less than 24 hours old for that coordinate or a saved hourly study for a matching site. Otherwise it reports the outage. The separate station comparison uses the nearest of HAL (VOBG) and Bengaluru International (VOBL) reporting within 90 minutes. Distance and observation time identify the location of the physical thermometer. [NOAA airport observations](https://aviationweather.gov/data/api/)
 
+If a sample is already more than 15 minutes old, the card schedules its next check for the remainder of the 30-minute freshness window using the server’s clock. For cached and archived readings, the precipitation interval ends at the displayed sample time. The archived fallback shows its distance from the selected point and links to its original download. A saved forecast and a new model estimate can differ even for the same hour.
+
+### Local flood vulnerability
+
+The separate **Flood vulnerability** panel checks the chosen coordinate against the [installed Bengaluru vulnerability map](TRAFFIC.md#mapped-vulnerability-and-weather). The signed-in workspace sends the coordinate to `POST /api/v1/environment/vulnerability`. This check uses the local file and works during a weather provider outage. Each match shows the mapped severity, distance to the site centre and published radius. The download time is in IST. Distance is compared before rounding using the same local metre scale as the route planner.
+
+The check covers one point. A neighbourhood name selects its reference coordinate. No matching zone means the point is outside the available buffers. If the layer is missing or invalid, the panel reports unknown exposure and offers a retry. The historical map cannot confirm current flooding. The waterlogging scenario in the saved study is a separate simulation.
+
 ### Optional Google Weather source
 
 With an existing [Google Weather API](https://developers.google.com/maps/documentation/weather/current-conditions) credential, set `GOOGLE_WEATHER_API_KEY` in the private root `.env` file. Leave it unset for the free default. On Windows, restart the API in a fresh PowerShell session after running `. ./scripts/Use-LocalDatabase.ps1 -Role reader` from the repository root. For Compose, recreate the API service. Keep the key out of frontend files and Git.

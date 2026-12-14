@@ -20,6 +20,23 @@ export const neighbourhoods: Record<string, [number, number]> = {
   Malleshwaram: [77.5703, 13.0027],
   "City centre": [77.585, 12.975],
 };
+export function linkedPlace(key: "from" | "point") {
+  const value = new URLSearchParams(location.hash.slice(1)).get(key);
+  if (!value || value.split(",").length !== 2) return null;
+  const [x, y] = value.split(",").map(Number);
+  if (!(
+    x >= cityBounds[0] &&
+    x <= cityBounds[2] &&
+    y >= cityBounds[1] &&
+    y <= cityBounds[3]
+  ))
+    return null;
+  const name =
+    Object.entries(neighbourhoods).find(
+      ([, p]) => p[0] === x && p[1] === y,
+    )?.[0] ?? (key === "point" ? "Selected point" : y + ", " + x);
+  return { name, point: [x, y] as [number, number] };
+}
 export type TileSource = {
   mode: "local" | "online";
   revision?: string;

@@ -119,6 +119,32 @@
 .locality-weather a {
   color: #ffe6b8;
 }
+.point-flood {
+  margin: 0 0 18px;
+  border: 1px solid #825263;
+  border-left: 4px solid #9ecff3;
+  border-radius: 12px;
+  background: #321120;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+.point-flood h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.point-flood svg {
+  color: #9ecff3;
+  flex-shrink: 0;
+}
+.point-flood small {
+  color: #f4ddc6;
+  line-height: 1.6;
+}
+.point-flood ul {
+  padding-left: 20px;
+}
 .weather-archive {
   margin-top: 18px;
   border-top: 1px solid #825263;

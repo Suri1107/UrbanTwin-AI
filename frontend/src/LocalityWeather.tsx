@@ -1,11 +1,85 @@
 import { useEffect, useState } from "react";
 import { cityBounds, neighbourhoods } from "./cityMapStyle";
 import { NeighbourhoodWeather } from "./NeighbourhoodWeather";
+import { Waves } from "lucide-react";
+import { bengaluruTime } from "./bengaluruTime";
+import { workspaceRequest } from "./workspaceRequest";
 export type Place = { name: string; point: [number, number] };
 const shortcuts = Object.entries(neighbourhoods).map(([name, point]) => ({
   name,
   point,
 }));
+type Vulnerability = {
+  source: string;
+  retrieved_at: string;
+  sites: { name: string; severity: string; gap_m: number; radius: number }[];
+};
+
+function FloodCheck({ place }: { place: Place }) {
+  const [layer, setLayer] = useState<Vulnerability | null>();
+  const [attempt, retry] = useState(0);
+  const [longitude, latitude] = place.point;
+  useEffect(() => {
+    const controller = new AbortController();
+    setLayer(undefined);
+    workspaceRequest("environment/vulnerability", {
+      method: "POST",
+      body: JSON.stringify({ latitude, longitude }),
+      signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
+    })
+      .then(async (response) => {
+        if (!response.ok) throw Error();
+        const data: Vulnerability = await response.json();
+        if (!controller.signal.aborted) setLayer(data);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setLayer(null);
+      });
+    return () => controller.abort();
+  }, [latitude, longitude, attempt]);
+  return (
+    <section
+      className="point-flood"
+      aria-label="Mapped flood vulnerability"
+      aria-live="polite"
+    >
+      <h3>
+        <Waves size={21} aria-hidden="true" />
+        Flood vulnerability · {place.name}
+      </h3>
+      {layer === undefined ? (
+        <p>Checking the selected point…</p>
+      ) : layer === null ? (
+        <p>
+          Map unavailable. Vulnerability is unknown.{" "}
+          <button onClick={() => retry((n) => n + 1)}>Retry map check</button>
+        </p>
+      ) : (
+        <>
+          {layer.sites.length ? (
+            <ul>
+              {layer.sites.map((site, i) => (
+                <li key={i}>
+                  <strong>{site.name}</strong> · {site.severity} vulnerability ·{" "}
+                  {site.gap_m} m from centre · {site.radius} m radius
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>No mapped zone covers this point. Coverage is incomplete.</p>
+          )}
+          <small>
+            Historical map only. Current flooding is unverified.{" "}
+            <a href={layer.source} target="_blank" rel="noreferrer">
+              ArcGIS source ↗
+            </a>{" "}
+            · Downloaded {bengaluruTime(layer.retrieved_at)}
+          </small>
+        </>
+      )}
+    </section>
+  );
+}
 export function LocalityWeather({
   choice,
   choose,
@@ -136,7 +210,10 @@ export function LocalityWeather({
         point={choice.point}
         automatic
       />
-      <a href="/workspace?view=map">Choose a weather point on the city map ↗</a>{" "}
+      <FloodCheck key={"flood-" + choice.point.join()} place={choice} />
+      <a href="/workspace?view=map">
+        Choose a weather point on the city map ↗
+      </a>{" "}
       ·{" "}
       <a href="https://www.openstreetmap.org/copyright">
         Locality names © OpenStreetMap contributors

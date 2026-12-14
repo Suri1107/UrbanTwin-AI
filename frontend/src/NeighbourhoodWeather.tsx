@@ -27,6 +27,7 @@ type Conditions = {
   grid_km?: number;
   interval_seconds?: number;
   google_unavailable?: boolean;
+  archive_id?: number;
 };
 type Reading = { mode: "current" | "cached" | "archive"; data: Conditions };
 const fields = [
@@ -73,6 +74,7 @@ async function savedSample(
     data: {
       time: cell.times[idx] + "Z",
       checked_at: feed.fetched_at,
+      archive_id: feed.id,
       provider: "Open-Meteo",
       temperature: val("temperature_2m"),
       humidity: val("relative_humidity_2m"),
@@ -82,10 +84,19 @@ async function savedSample(
       interval_seconds: 3600,
       direction: val("wind_direction_10m"),
       grid: [cell.grid[1], cell.grid[0]],
+      grid_km:
+        Math.round(
+          Math.hypot(
+            (longitude - cell.grid[1]) * 108.45,
+            (latitude - cell.grid[0]) * 110.64,
+          ) * 10,
+        ) / 10,
     },
   };
 }
-function amountLabel(s: Conditions) {
+function amountLabel(s: Conditions, current: boolean) {
+  if (!current && s.interval_seconds)
+    return "Preceding " + s.interval_seconds / 60 + " min at sample time";
   return s.interval_seconds
     ? "Last " + s.interval_seconds / 60 + " min"
     : "Forecast amount";
@@ -106,17 +117,23 @@ export function NeighbourhoodWeather({
   const [longitude, latitude] = point ?? neighbourhoods[area];
   const active = request > 0;
   useEffect(() => {
-    if (!active) return;
+    if (!active || loading) return;
+    // Base the remaining lifetime on server timestamps, independent of the browser clock.
+    const age =
+      result?.mode === "current"
+        ? Date.parse(result.data.checked_at) - Date.parse(result.data.time)
+        : 0;
+    const delay = Math.max(1000, Math.min(15 * 60000, 30 * 60000 - age));
     const refresh = () => {
       if (document.visibilityState === "visible") setRequest((n) => n + 1);
     };
-    const timer = window.setInterval(refresh, 15 * 60 * 1000);
+    const timer = window.setTimeout(refresh, delay);
     document.addEventListener("visibilitychange", refresh);
     return () => {
-      window.clearInterval(timer);
+      window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [active]);
+  }, [active, loading, result]);
   useEffect(() => {
     if (!request) return;
     const ctrl = new AbortController();
@@ -265,7 +282,7 @@ export function NeighbourhoodWeather({
                 {current
                   ? "Current conditions"
                   : result.mode === "archive"
-                    ? "Current update unavailable. Archive"
+                    ? "Current update unavailable. Archived hourly model"
                     : "Current update unavailable. Last successful lookup"}
               </b>
               <span>{bengaluruTime(s.time)}</span>
@@ -287,7 +304,7 @@ export function NeighbourhoodWeather({
                     {s[k] == null
                       ? "Unavailable"
                       : k === "amount"
-                        ? amountLabel(s)
+                        ? amountLabel(s, current)
                         : k === "chance"
                           ? "Probability"
                           : k === "speed" && s.direction != null
@@ -315,6 +332,15 @@ export function NeighbourhoodWeather({
               <span>
                 {result.mode === "archive" ? "Downloaded " : "Checked "}
                 {bengaluruTime(s.checked_at)}
+                {s.archive_id != null && (
+                  <>
+                    {" "}
+                    ·{" "}
+                    <a href={"/api/v1/environment/downloads/" + s.archive_id}>
+                      Original download
+                    </a>
+                  </>
+                )}
               </span>
             </div>
           </>

@@ -50,6 +50,8 @@ Every route is checked against the published buffers using distance from the sit
 
 The start, halfway point by path length and destination use the nearest saved Open-Meteo model grid within 12 km. **Now** shows the last available model hour no later than the request. For a study hour, the app uses the latest available sample in the corresponding IST clock hour, which can be from an earlier day. Each sample links to its source and displays the grid distance and timestamp. Traffic and weather are separate datasets.
 
+The route panel labels the flood map and hourly weather with separate download times. **Check current weather** opens the [locality view](ENVIRONMENT.md#current-conditions) for the exact start, route midpoint or destination in another tab. This works even when no archived sample matches. The link carries longitude and latitude in the URL fragment. Changing alternatives updates the midpoint. Opening a link triggers the point lookup and its independent vulnerability check.
+
 ### Distance and delay
 
 The route endpoint requires a demo or registered session and the workspace request header. Each API process keeps up to 32 shortest paths and 16 sets of simulated alternatives in memory for the active graph. The keys use snapped street vertices and the simulated speed factors where applicable. Replacing the index invalidates the cache. The cache holds only street edges. Each request still checks the session, reads the current study values, matches the flood layer and samples the saved weather. Live traffic requests always contact the configured provider.

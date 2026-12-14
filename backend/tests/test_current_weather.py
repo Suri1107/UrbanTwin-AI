@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 
 import pytest
 from app import current_weather as wx
+from app import route_conditions
 from app.main import create_app
 from db_fixture import isolated_database
 from fastapi import HTTPException
@@ -142,7 +143,21 @@ def test_authenticated_point_weather(monkeypatch):
     ):
         url = "/api/v1/environment/current"
         assert client.post(url, json=POINT.model_dump()).status_code == 401
+        layer_url = "/api/v1/environment/vulnerability"
+        assert client.post(layer_url, json=POINT.model_dump()).status_code == 401
         client.post("/api/v1/auth/demo")
+        layer = {
+            "source": "fixture",
+            "retrieved_at": NOW.isoformat(),
+            "sites": [{"point": [POINT.longitude, POINT.latitude], "radius": 10}],
+        }
+        monkeypatch.setattr(route_conditions, "flood_sites", lambda: layer)
+        match = client.post(layer_url, json=POINT.model_dump())
+        assert match.json()["sites"][0]["gap_m"] == 0
+        assert match.headers["cache-control"] == "no-store"
+        assert client.post(layer_url, json={"latitude": 10, "longitude": 80}).status_code == 422
+        monkeypatch.setattr(route_conditions, "flood_sites", lambda: None)
+        assert client.post(layer_url, json=POINT.model_dump()).status_code == 503
         assert (
             client.post(url, json={"latitude": 10, "longitude": 80}).status_code == 422
         )

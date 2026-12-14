@@ -8,7 +8,12 @@ import {
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { ArrowUpDown, MapPin, Route } from "lucide-react";
-import { cityBounds, cityMapStyle, neighbourhoods } from "./cityMapStyle";
+import {
+  cityBounds,
+  cityMapStyle,
+  linkedPlace,
+  neighbourhoods,
+} from "./cityMapStyle";
 import { bengaluruTime } from "./bengaluruTime";
 import type { Place } from "./LocalityWeather";
 import { workspaceRequest } from "./workspaceRequest";
@@ -35,6 +40,7 @@ type Option = {
   covered_m?: number;
   flood_sites?: Site[] | null;
   weather?: (Sample | null)[];
+  weather_points?: Point[];
   name: string;
   km: number;
   minutes: number;
@@ -60,6 +66,8 @@ type Result = {
     window_minutes: number;
   };
   flood_source?: string | null;
+  flood_retrieved_at?: string | null;
+  weather_downloaded_at?: string | null;
   live: boolean;
   time: string;
   hour: number;
@@ -649,7 +657,7 @@ function PlannerMap({
                 {active.flood_sites.length === 0
                   ? "No mapped buffers intersect this route. Coverage is incomplete."
                   : "Blue markers show mapped locations whose buffers intersect this route. Select a location to zoom in."}{" "}
-                Current flooding is unverified.{" "}
+                Historical map only. Current flooding is unverified.{" "}
                 {result?.flood_source && (
                   <a
                     href={result.flood_source}
@@ -659,6 +667,8 @@ function PlannerMap({
                     ArcGIS vulnerability map ↗
                   </a>
                 )}
+                {result?.flood_retrieved_at &&
+                  " · Downloaded " + bengaluruTime(result.flood_retrieved_at)}
               </p>
               <div className="site-list">
                 {active.flood_sites.map((site, i) => (
@@ -679,13 +689,14 @@ function PlannerMap({
           )}
           {active.weather && (
             <>
-              <h3>Weather along the route</h3>
+              <h3>Saved hourly weather along the route</h3>
               <p>
-                Nearest saved Open-Meteo model grids within 12 km. Rain covers
-                the preceding hour.{" "}
-                {result &&
-                  !result.live &&
-                  "Weather timestamps are separate from the traffic simulation."}
+                {result?.weather_downloaded_at &&
+                  "Downloaded " +
+                    bengaluruTime(result.weather_downloaded_at) +
+                    ". "}
+                Open-Meteo model grids within 12 km. Rain covers the hour before
+                each sample.
               </p>
               <div className="trip-weather">
                 {active.weather.map((sample, i) => (
@@ -714,7 +725,19 @@ function PlannerMap({
                         </a>
                       </>
                     ) : (
-                      <span>No nearby reading</span>
+                      <span>No matching saved sample</span>
+                    )}
+                    {active.weather_points?.[i] && (
+                      <a
+                        href={
+                          "/workspace?view=environment#point=" +
+                          active.weather_points[i].join(",")
+                        }
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Check current weather ↗
+                      </a>
                     )}
                   </div>
                 ))}
@@ -760,25 +783,9 @@ function coordinates(value: string): Place | null {
     return null;
   return { name: y + ", " + x, point: [x, y] };
 }
-function initialStart(): Place | null {
-  const value = new URLSearchParams(location.hash.slice(1)).get("from");
-  if (!value) return null;
-  const [x, y] = value.split(",").map(Number);
-  if (!(
-    x >= cityBounds[0] &&
-    x <= cityBounds[2] &&
-    y >= cityBounds[1] &&
-    y <= cityBounds[3]
-  ))
-    return null;
-  const name =
-    presets.find((p) => p.point[0] === x && p.point[1] === y)?.name ??
-    y + ", " + x;
-  return { name, point: [x, y] };
-}
 
 export default function RoutePlanner() {
-  const [start] = useState(initialStart);
+  const [start] = useState(() => linkedPlace("from"));
   const [list, setList] = useState(presets),
     [places, setPlaces] = useState<(Place | null)[]>([start, null]),
     [texts, setTexts] = useState([start?.name ?? "", ""]),

@@ -4,7 +4,25 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 14 December 2026
 
-The local MVP is complete at `v1.0.0`. [Phase 2](ROADMAP.md#phase-2--website-completion) continues with milestone 17, neighbourhood weather and flood information. Website improvements and a desktop and mobile walkthrough come before public deployment, scheduled last as milestone 20. No hosting changes have been made.
+The local MVP is complete at `v1.0.0`. [Phase 2](ROADMAP.md#phase-2--website-completion) continues with milestone 18, conversational city copilot verification. Website improvements and a desktop and mobile walkthrough come before public deployment, scheduled last as milestone 20. No hosting changes have been made.
+
+## Milestone 17 · Weather and flood information
+
+The [weather view](docs/ENVIRONMENT.md#current-conditions) refreshes ageing samples earlier and distinguishes saved precipitation intervals from current estimates. A separate panel checks the selected point against local vulnerability buffers even when the provider is unavailable. [Route weather](docs/TRAFFIC.md#mapped-vulnerability-and-weather) shows download times and links to current lookups for the start, midpoint and destination.
+
+On 14 December 2026, Edge displayed the same five metrics, units and sample time as direct Open-Meteo responses for the 06:30 IST model update. Wind direction and interval matched at the API boundary. These values document one comparison. They cannot establish street-level conditions or agreement with other providers.
+
+| Locality | Temperature | Humidity | Wind | Precipitation chance | Amount over 15 minutes |
+| --- | --- | --- | --- | --- | --- |
+| City centre | 18.8 °C | 99% | 6.1 km/h | 0% | 0 mm |
+| Kengeri | 18.3 °C | 98% | 6.2 km/h | 0% | 0 mm |
+| Whitefield | 19 °C | 99% | 5.9 km/h | 0% | 0 mm |
+| Yelahanka | 18.6 °C | 100% | 6.4 km/h | 0% | 0 mm |
+| Electronic City | 18.8 °C | 99% | 5.7 km/h | 0% | 0 mm |
+
+The installed ArcGIS download matched its saved SHA-256 digest and reproduced all 191 normalized points. The phone layout showed both overlapping zones at the Nanada gokula site, including its 150 m buffer. The Kengeri reference point had no match. Live flood status remains unknown. All nine links across three Kengeri–Jayanagar options matched the returned coordinates. Opening Alternative 2’s midpoint showed the correct current lookup.
+
+All 75 backend and 27 Edge tests passed locally. Cases include private responses, missing and malformed layers, weather outages, stale samples, hour selection across midnight IST and missing rainfall versus zero. TypeScript, ESLint and the production build passed. The existing large-bundle warning remains for milestone 19.
 
 ## Milestone 16 · Traffic and alternatives
 

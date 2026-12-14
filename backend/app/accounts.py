@@ -15,7 +15,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.simulation import Scenario, simulate
 from app.copilot import QUESTIONS, Question, answer
 from app import reports
-from app.route_conditions import enrich
+from app.route_conditions import enrich, point_vulnerability
 from app.current_weather import Location, current_weather
 from app.observed_traffic import observe
 from app.routing import Trip, plan
@@ -270,6 +270,10 @@ def routes(engine, environment: str, query):
     @router.post("/environment/current", dependencies=writes, tags=["environment"])
     def current(point: Location, user: Profile = Depends(profile)):
         return current_weather(point)
+
+    @router.post("/environment/vulnerability", dependencies=writes, tags=["environment"])
+    def vulnerability(point: Location, user: Profile = Depends(profile)):
+        return point_vulnerability((point.longitude, point.latitude))
 
     @router.post("/traffic/route", dependencies=writes, tags=["traffic"])
     def route(trip: Trip, user: Profile = Depends(profile)):

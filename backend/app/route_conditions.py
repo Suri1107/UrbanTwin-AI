@@ -6,7 +6,8 @@ from itertools import pairwise
 
 from fastapi import HTTPException
 
-from app.city_tiles import archive_dir
+from app.city_tiles import BOUNDS, archive_dir
+from app.import_flood_sites import ITEM
 
 X, Y = 108450, 110640
 
@@ -18,11 +19,44 @@ def distance2(a, b):
 def flood_sites():
     try:
         data = json.loads((archive_dir() / "flood-sites.json").read_bytes())
-        if data["sites"]:
-            return data
+        sites = data["sites"]
+        if not sites or not isinstance(sites, list) or data["source"] != ITEM:
+            return None
+        if datetime.fromisoformat(data["retrieved_at"]).tzinfo is None:
+            return None
+        west, south, east, north = BOUNDS
+        for site in sites:
+            x, y = site["point"]
+            radius = site["radius"]
+            if not (
+                all(type(v) in (int, float) for v in (x, y, radius))
+                and west <= x <= east and south <= y <= north
+                and 0 < radius <= 1000
+                and isinstance(site["name"], str) and site["name"].strip()
+                and site["severity"] in ("Moderate", "Severe")
+            ):
+                return None
+        return data
     except (OSError, ValueError, KeyError, TypeError):
         pass
     return None
+
+
+def point_vulnerability(point):
+    """Check only the selected coordinate, independently of weather availability."""
+    layer = flood_sites()
+    if not layer:
+        raise HTTPException(503, "Flood vulnerability map unavailable.")
+    matches = []
+    for site in layer["sites"]:
+        gap = distance2(point, site["point"]) ** 0.5
+        if gap <= site["radius"]:
+            matches.append({**site, "gap_m": round(gap)})
+    return {
+        "source": layer["source"],
+        "retrieved_at": layer["retrieved_at"],
+        "sites": sorted(matches, key=lambda site: site["gap_m"]),
+    }
 
 
 def nearby(points, sites):
@@ -94,11 +128,13 @@ def sample_weather(point, weather, now, hour):
 def enrich(result, trip, query):
     layer = flood_sites()
     result["flood_source"] = layer["source"] if layer else None
+    result["flood_retrieved_at"] = layer.get("retrieved_at") if layer else None
     try:
-        rows = query("""SELECT id,locations FROM environment.downloads
+        rows = query("""SELECT id,locations,fetched_at FROM environment.downloads
                       WHERE feed='weather' ORDER BY fetched_at DESC,id DESC LIMIT 1""")
     except HTTPException:
         rows = []
+    result["weather_downloaded_at"] = rows[0].get("fetched_at") if rows else None
     now = datetime.fromisoformat(result["time"])
     for route in result["routes"]:
         points = [route["parts"][0]["points"][0]]
@@ -118,8 +154,9 @@ def enrich(result, trip, query):
                 ]
                 break
         route["flood_sites"] = nearby(points, layer["sites"]) if layer else None
+        route["weather_points"] = [trip.start, middle, trip.end]
         route["weather"] = [
             sample_weather(point, rows[0] if rows else None, now, trip.hour)
-            for point in (trip.start, middle, trip.end)
+            for point in route["weather_points"]
         ]
     return result

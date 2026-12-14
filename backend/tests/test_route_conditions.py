@@ -3,9 +3,11 @@
 import json
 from datetime import datetime
 
+import pytest
 from app import route_conditions as rc
-from app.import_flood_sites import normalize
+from app.import_flood_sites import ITEM, normalize
 from app.routing import Trip
+from fastapi import HTTPException
 
 A = (77.50, 12.98)
 B = (77.60, 12.98)
@@ -46,9 +48,27 @@ def test_intersects_middle_of_long_edge_once_and_orders_by_drive_direction():
     assert not rc.nearby([A, (77.55, 13.01), B], [SITE])
 
 
+def test_local_flood_check_distinguishes_missing_map_from_no_match(monkeypatch, tmp_path):
+    monkeypatch.setattr(rc, "archive_dir", lambda: tmp_path)
+    path = tmp_path / "flood-sites.json"
+    layer = {"source": ITEM, "retrieved_at": "2026-12-13T04:00:00Z", "sites": [SITE]}
+    for invalid in (None, {}, {"sites": []}, {**layer, "sites": [SITE, {"radius": 0}]}):
+        path.write_text(json.dumps(invalid))
+        with pytest.raises(HTTPException) as exc:
+            rc.point_vulnerability(A)
+        assert exc.value.status_code == 503
+    path.write_text(json.dumps(layer))
+    assert rc.point_vulnerability(A)["sites"] == []
+    hit = rc.point_vulnerability((77.55, 12.98))
+    assert hit == {**layer, "sites": [{**SITE, "gap_m": 44}]}
+    # A gap just outside the buffer must not round down into a match.
+    assert not rc.point_vulnerability((77.55, 12.9804 + 60.1 / rc.Y))["sites"]
+
+
 def test_trip_weather_and_exposure_follow_selected_geometry(monkeypatch):
     weather = {
         "id": 1,
+        "fetched_at": "2026-12-12T12:00:00Z",
         "locations": {
             k: {
                 "grid": [y, x],
@@ -78,6 +98,10 @@ def test_trip_weather_and_exposure_follow_selected_geometry(monkeypatch):
         rc, "flood_sites", lambda: {"sites": [SITE], "source": "fixture"}
     )
     direct, detour = rc.enrich(result, trip, lambda sql: [weather])["routes"]
+    assert result["weather_downloaded_at"] == weather["fetched_at"]
+    assert direct["weather_points"][1] == pytest.approx((77.55, 12.98))
+    assert detour["weather_points"][1] == pytest.approx((77.55, 13.01))
+    assert direct["weather"][1]["time"] == "2026-12-13T04:00:00+00:00"
     assert direct["weather"][1]["rain"] == 0
     assert detour["weather"][1]["rain"] == 11
     assert len(direct["flood_sites"]) == 1 and detour["flood_sites"] == []
