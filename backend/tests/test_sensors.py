@@ -35,6 +35,8 @@ def test_alerts_gaps_and_seed_replay(monkeypatch):
         base = "/api/v1/sensors"
         frame = client.get(base).json()
         assert frame["tick"] == 23 and len(frame["devices"]) == 7
+        assert client.get(base + "?tick=17").json()["tick"] == 17
+        assert client.get(base + "?tick=99999").status_code == 404
         assert all(d["status"] == "Healthy" for d in frame["devices"])
         volume = client.get(base + "/virtual-volume/history").json()
         assert [r["tick"] for r in volume["history"] if r["reading"] is None] == list(

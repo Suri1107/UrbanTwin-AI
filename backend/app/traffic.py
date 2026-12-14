@@ -28,13 +28,13 @@ def routes(query):
         }
 
     @router.get("/snapshot")
-    def snapshot(hour: int = Query(18, ge=0, le=23)):
+    def snapshot(hour: int = Query(18, ge=0, le=23), day: date | None = None):
         rows = query(
-            """SELECT n.id,n.name,n.geometry,h.day,h.hour,h.volume,h.speed,h.congestion
+            """SELECT n.id,n.name,n.sector,n.geometry,h.day,h.hour,h.volume,h.speed,h.congestion
             FROM traffic.hours h JOIN traffic.network n ON n.id=h.road_id AND n.scenario=h.scenario
-            JOIN traffic.scenarios s ON s.id=h.scenario AND h.day=s.last_day
+            JOIN traffic.scenarios s ON s.id=h.scenario AND h.day=coalesce(CAST(:day AS date),s.last_day)
             WHERE h.scenario=:src AND h.hour=:hour ORDER BY n.id""",
-            {"src": SOURCE, "hour": hour},
+            {"src": SOURCE, "hour": hour, "day": day},
         )
         return {
             "type": "FeatureCollection",

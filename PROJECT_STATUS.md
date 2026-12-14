@@ -4,7 +4,17 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 14 December 2026
 
-The local MVP is complete at `v1.0.0`. [Phase 2](ROADMAP.md#phase-2--website-completion) continues with milestone 18, conversational city copilot verification. Website improvements and a desktop and mobile walkthrough come before public deployment, scheduled last as milestone 20. No hosting changes have been made.
+The local MVP is complete at `v1.0.0`. [Phase 2](ROADMAP.md#phase-2--website-completion) continues with milestone 19, 3D performance and the final desktop and mobile website review. Public deployment is scheduled last as milestone 20. No hosting changes have been made.
+
+## Milestone 18 · Conversational city copilot
+
+The [offline copilot](docs/COPILOT.md) now accepts follow-ups on a selected exchange. Simulation replies keep the saved run and IST hour unless another is requested. Traffic comparisons keep the study date. Weather and air replies keep the download and model hour when switching sites and metrics. The backend resolves the parent from the account’s last 50 turns and rechecks simulation ownership. Read-only evidence links now select the relevant study snapshot, virtual sensor tick, forecast version or pipeline audit.
+
+On 14 December 2026 a local Edge session followed Kengeri temperature to Whitefield temperature and then Whitefield humidity. All three replies used download 91 at 06:30 IST. The humidity answer matched the original provider array. All six available public study links opened. The signed-in release walkthrough separately verified a private closure simulation with 1,810 unreachable synthetic trips, consistent JSON, CSV and PDF exports, account separation and sign-out.
+
+Regression checks covered selecting an earlier closure after saving a surge, reopening a conversation, changing hours, baseline comparison, missing model values and rejected foreign turn IDs. A refresh-queue test also exposed inconsistent clocks. The environment worker now uses database time and clears only the request observed before fetching. A request arriving during a download remains queued.
+
+All 77 backend and 28 Edge tests passed locally. TypeScript, ESLint, formatting and the production build passed. Vite’s large-bundle warning remains for milestone 19. The copilot supports a fixed set of questions over the saved studies. Live conditions and arbitrary neighbourhood weather remain in the dedicated views.
 
 ## Milestone 17 · Weather and flood information
 

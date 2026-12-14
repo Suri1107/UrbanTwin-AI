@@ -10,11 +10,12 @@ def routes(query):
     router = APIRouter(prefix="/api/v1/predictions", tags=["predictive analytics"])
 
     @router.get("")
-    def summary():
+    def summary(model_id: str | None = None):
         rows = query(
             """SELECT a.report FROM forecast.artifacts a JOIN forecast.runs r ON r.id=a.model_id
-            WHERE r.model_name=:name ORDER BY r.trained_at DESC,r.id DESC LIMIT 1""",
-            {"name": MODEL},
+            WHERE r.model_name=:name AND r.id=coalesce(:model_id,r.id)
+            ORDER BY r.trained_at DESC,r.id DESC LIMIT 1""",
+            {"name": MODEL, "model_id": model_id},
         )
         if not rows:
             raise HTTPException(404, "Train the traffic model to view its evaluation.")

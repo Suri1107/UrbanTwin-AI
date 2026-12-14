@@ -89,6 +89,7 @@ def test_forecast_replay_future_isolation_and_inference(monkeypatch):
                 {"id": revised},
             )
         other = client.get(url).json()
+        assert client.get(url, params={"model_id": mid}).json() == report
         assert (
             other["model_id"] == revised and other["threshold"] == report["threshold"]
         )

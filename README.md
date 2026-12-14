@@ -28,7 +28,7 @@ The seeded study works without the optional citywide road archive. To use the st
 
 1. Open **Simulation lab**. Choose **Road closure**, **Indiranagar → Whitefield** and **4 December 2026**. Select **Run and save scenario** and inspect 18:00 IST.
 2. The seeded network routes 14,968 of 16,778 trips. The remaining **1,810** have no path on the 12-corridor graph. Mean travel time falls because unreachable trips leave the average. That drop alone cannot establish an improvement.
-3. In **City copilot**, select **Summarize my latest simulation.** Follow its citation to the saved run. In **Reports**, generate a snapshot and compare its JSON, CSV and PDF exports.
+3. In **City copilot**, select **Summarize my latest simulation.** Follow its citation to the saved run. Ask **What about 09:00?** and **Compare with the baseline** to [follow the same study](docs/COPILOT.md). In **Reports**, generate a snapshot and compare its JSON, CSV and PDF exports.
 
 [View the simulation](docs/images/closure.png) · [View the cited answer](docs/images/copilot.png) · [View the report downloads](docs/images/reports.png) · [Assignment model and assumptions](docs/SIMULATION_METHODOLOGY.md)
 

@@ -13,7 +13,7 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from app.simulation import Scenario, simulate
-from app.copilot import QUESTIONS, Question, answer
+from app.copilot import QUESTIONS, Question, answer, restore_context
 from app import reports
 from app.route_conditions import enrich, point_vulnerability
 from app.current_weather import Location, current_weather
@@ -314,14 +314,24 @@ def routes(engine, environment: str, query):
     @router.get("/copilot")
     def copilot_history(key: str = Depends(token_hash), user: Profile = Depends(profile)):
         turns = execute("SELECT accounts.read_turns(:key) AS turns", key=key)["turns"]
-        return {"questions": list(QUESTIONS.values()), "turns": turns}
+        return {"questions": list(QUESTIONS.values()), "turns": [restore_context(t) for t in turns]}
 
     @router.post("/copilot", dependencies=writes, status_code=201)
     def ask_copilot(body: Question, key: str = Depends(token_hash), user: Profile = Depends(profile)):
         question = body.question.strip()
         if not question:
             raise HTTPException(422, "Enter a question.")
-        response = answer(question, execute, key)
+        parent = None
+        if body.reply_to is not None:
+            # Resolve only exchanges visible to this session. Never accept study
+            # references or evidence from the browser as conversation context.
+            turns = execute("SELECT accounts.read_turns(:key) AS turns", key=key)["turns"]
+            parent = next((t for t in turns if t["id"] == body.reply_to), None)
+            if parent is None:
+                raise HTTPException(404, "That answer is unavailable. Start a new question.")
+        response = answer(question, execute, key, restore_context(parent) if parent else None)
+        if response.get("reply_to"):
+            response["in_reply_to"] = parent["question"]
         row = execute("SELECT accounts.save_turn(:key,:q,CAST(:answer AS jsonb)) AS id",
                       key=key, q=question, answer=json.dumps(response))
         if row["id"] is None:

@@ -15,10 +15,12 @@ def routes(query):
     router = APIRouter(prefix="/api/v1/sensors", tags=["virtual sensors"])
 
     @router.get("")
-    def snapshot():
-        rows = query(FRAME + " ORDER BY tick DESC LIMIT 1")
+    def snapshot(tick: int | None = Query(None, ge=0, le=9223372036854775807)):
+        rows = query(FRAME + " ORDER BY tick DESC LIMIT 1") if tick is None else query(
+            FRAME + " WHERE tick=:tick", {"tick": tick}
+        )
         if not rows:
-            raise HTTPException(404, "The virtual network has not been seeded.")
+            raise HTTPException(404, "The requested virtual sensor frame is unavailable.")
         return rows[0]
 
     @router.get("/events")
