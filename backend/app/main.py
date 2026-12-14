@@ -20,6 +20,7 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.accounts import routes as account_routes
 from app.city_map import routes as city_routes
 from app.city_tiles import router as tile_routes
+from app.metro import router as metro_routes
 from app.environment_api import routes as environment_routes
 from app.station_weather import router as station_routes
 from app.forecast_api import routes as forecast_routes
@@ -157,6 +158,7 @@ def create_app() -> FastAPI:
 
     app.include_router(city_routes(query))
     app.include_router(tile_routes)
+    app.include_router(metro_routes)
     app.include_router(environment_routes(query))
     app.include_router(station_routes)
     app.include_router(forecast_routes(query))

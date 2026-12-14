@@ -6,6 +6,14 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval. No hosting changes have been made.
 
+## Namma Metro · 14 December 2026
+
+The City map includes an interactive Namma Metro layer and a station planner. Traffic intelligence has the same layer switched off by default. The [public GTFS import](docs/DATA_SOURCES.md#namma-metro) refreshes on demand after 24 hours and keeps the previous validated network on failure. It covers scheduled routes only. Hosting remains deferred.
+
+The local import checked at 12:18 IST returned `2026-12-07-311a147`, with 88 distinct stations on Purple, Green, Yellow and Pink. All 7,656 ordered pairs of different stations yielded connected legs and correctly oriented track endpoints. Local Edge verification included selecting Majestic on the map, toggling Metro in Traffic intelligence, isolating the six-station Pink section and planning Kengeri to Kalena Agrahara in both directions. The planner showed 26 stops and three changes via Majestic, Rashtreeya Vidyalaya Road and Jayadeva Hospital. It fit a 390 px viewport.
+
+All 79 backend tests passed. Type checking, lint and the production build passed with the existing large map bundle warning. Of 32 browser cases, 30 passed initially. The 3D weather-pin check passed after adjusting Metro hit testing and rerunning the map, Metro and traffic checks. The unrelated copilot follow-up still exceeded the five-second assertion in isolation. A separate local browser check received the correct 08:00 IST answer after 10.1 seconds. Docker was unavailable for a Compose volume check.
+
 ## Milestone 19 · Website review and 3D performance
 
 On 14 December 2026, local Edge checks opened all 11 tabs at 1440 × 960 and 375 × 812. Both passes covered Overview, City map, Traffic intelligence, Environment, Sensor network, Simulation lab, City copilot, Predictive analytics, Data engineering, Reports and Preferences. The active tab and main controls fit, the page width matched the viewport and there were no visible error alerts. The mobile rail now scrolls sideways, keeping the current tab in view and leaving room for the map. The new browser regression repeats the mobile walkthrough with weather and street providers unavailable.

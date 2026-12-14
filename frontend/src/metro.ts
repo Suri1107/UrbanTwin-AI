@@ -1,0 +1,240 @@
+import type { Map as CityMap, Point } from "maplibre-gl";
+import type {
+  FeatureCollection,
+  Feature,
+  LineString,
+  Point as GeoPoint,
+} from "geojson";
+
+type Coordinate = [number, number];
+type Station = { id: string; name: string; point: Coordinate; lines: string[] };
+type Line = {
+  id: string;
+  name: string;
+  color: string;
+  stops: string[];
+  points: Coordinate[];
+  indices: number[];
+};
+export type Network = {
+  stations: Station[];
+  lines: Line[];
+  version: string;
+  checked_at: string;
+  valid_until: string;
+  source: string;
+};
+export type Leg = { line: Line; from: number; to: number };
+export const stationName = (s: Station) =>
+  s.id === "tavarekere" && s.name === "SG Palya"
+    ? "SG Palya (Tavarekere)"
+    : s.name;
+export function track({ line, from, to }: Leg) {
+  const segment = line.points.slice(
+    line.indices[Math.min(from, to)],
+    line.indices[Math.max(from, to)] + 1,
+  );
+  return to < from ? segment.reverse() : segment;
+}
+
+// Every edge represents one stop. Parent IDs join platforms at interchanges.
+export function itinerary(network: Network, start: string, end: string): Leg[] {
+  if (!start || !end || start === end) return [];
+  const queue = [start],
+    seen = new Set(queue);
+  const previous = new Map<string, Leg>();
+  for (const id of queue) {
+    if (id === end) break;
+    for (const line of network.lines) {
+      const from = line.stops.indexOf(id);
+      if (from < 0) continue;
+      for (const to of [from - 1, from + 1]) {
+        const next = line.stops[to];
+        if (!next || seen.has(next)) continue;
+        seen.add(next);
+        previous.set(next, { line, from, to });
+        queue.push(next);
+      }
+    }
+  }
+  const legs: Leg[] = [];
+  for (let id = end; id !== start;) {
+    const edge = previous.get(id);
+    if (!edge) return [];
+    if (legs[0]?.line === edge.line) legs[0].from = edge.from;
+    else legs.unshift({ ...edge });
+    id = edge.line.stops[edge.from];
+  }
+  return legs;
+}
+
+const color = (line: Line) =>
+  line.id === "purple"
+    ? "#cb78ff"
+    : line.id === "pink"
+      ? "#ff468b"
+      : line.id === "yellow"
+        ? "#ffda36"
+        : line.id === "green"
+          ? "#43df91"
+          : line.color;
+export { color as lineColor };
+
+export function features(
+  network: Network,
+  selected: string,
+  legs: Leg[],
+  a: string,
+  b: string,
+): FeatureCollection {
+  const points = new Set<string>();
+  const routes: Feature<LineString>[] = [];
+  function add(line: Line, coordinates: Coordinate[]) {
+    routes.push({
+      type: "Feature",
+      geometry: { type: "LineString", coordinates },
+      properties: { line: line.id, color: color(line) },
+    });
+  }
+  if (legs.length) {
+    for (const leg of legs) {
+      add(leg.line, track(leg));
+      leg.line.stops
+        .slice(Math.min(leg.from, leg.to), Math.max(leg.from, leg.to) + 1)
+        .forEach((id) => points.add(id));
+    }
+  } else {
+    for (const line of network.lines) {
+      if (selected && selected !== line.id) continue;
+      add(line, line.points);
+      line.stops.forEach((id) => points.add(id));
+    }
+  }
+  const stops: Feature<GeoPoint>[] = network.stations
+    .filter((s) => points.has(s.id))
+    .map((s) => {
+      const interchange = s.lines.length > 1;
+      const endpoint = s.id === a ? "A" : s.id === b ? "B" : "";
+      const terminal = network.lines.some(
+        (l) => l.stops[0] === s.id || l.stops.at(-1) === s.id,
+      );
+      return {
+        type: "Feature",
+        geometry: { type: "Point", coordinates: s.point },
+        properties: {
+          station: s.id,
+          name: (endpoint ? endpoint + " · " : "") + stationName(s),
+          important: !!endpoint || interchange || terminal,
+          rank: endpoint ? 0 : interchange ? 1 : terminal ? 2 : 3,
+          color: endpoint ? "#ffde92" : interchange ? "#ffffff" : "#fff6e4",
+        },
+      };
+    });
+  return { type: "FeatureCollection", features: [...routes, ...stops] };
+}
+const layers = ["metro-halo", "metro-rail", "metro-station", "metro-label"];
+export function installMetro(m: CityMap) {
+  m.addSource("metro", {
+    type: "geojson",
+    data: { type: "FeatureCollection", features: [] },
+    tolerance: 0,
+  });
+  for (const halo of [true, false]) {
+    m.addLayer({
+      id: halo ? "metro-halo" : "metro-rail",
+      type: "line",
+      source: "metro",
+      filter: ["==", ["geometry-type"], "LineString"],
+      layout: { "line-cap": "round", "line-join": "round" },
+      paint: {
+        "line-color": halo ? "#230f29" : ["get", "color"],
+        "line-width": [
+          "interpolate",
+          ["linear"],
+          ["zoom"],
+          8,
+          halo ? 6 : 3,
+          14,
+          halo ? 10 : 6,
+        ],
+      },
+    });
+  }
+  m.addLayer({
+    id: "metro-station",
+    type: "circle",
+    source: "metro",
+    filter: ["==", ["geometry-type"], "Point"],
+    paint: {
+      "circle-color": ["get", "color"],
+      "circle-stroke-color": "#2a1430",
+      "circle-stroke-width": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        8,
+        0.5,
+        13,
+        1.7,
+      ],
+      "circle-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        8,
+        ["case", ["get", "important"], 3, 0.8],
+        11,
+        ["case", ["get", "important"], 5, 2.2],
+        14,
+        ["case", ["get", "important"], 7, 4.5],
+      ],
+    },
+  });
+  m.addLayer({
+    id: "metro-label",
+    type: "symbol",
+    source: "metro",
+    filter: ["==", ["geometry-type"], "Point"],
+    layout: {
+      "text-field": [
+        "step",
+        ["zoom"],
+        ["case", ["get", "important"], ["get", "name"], ""],
+        11.8,
+        ["get", "name"],
+      ],
+      "text-font": ["Arial"],
+      "text-size": 12,
+      "text-variable-anchor": ["top", "bottom", "right", "left"],
+      "text-radial-offset": 0.72,
+      "symbol-sort-key": ["get", "rank"],
+      "text-padding": 3,
+    },
+    paint: {
+      "text-color": "#fff6de",
+      "text-halo-color": "#270c21",
+      "text-halo-width": 2,
+    },
+  });
+  return () => {
+    if (!m.getContainer().contains(m.getCanvas()) || !m.getSource("metro"))
+      return;
+    for (const id of [...layers].reverse())
+      if (m.getLayer(id)) m.removeLayer(id);
+    m.removeSource("metro");
+  };
+}
+
+export function metroHit(m: CityMap, point: Point) {
+  if (!m.getLayer("metro-station")) return;
+  // At street level, a viaduct can cover a road or building being inspected.
+  const targets = ["metro-station", "metro-label"];
+  if (m.getPitch() === 0 && m.getZoom() < 14) targets.push("metro-rail");
+  return m.queryRenderedFeatures(
+    [
+      [point.x - 4, point.y - 4],
+      [point.x + 4, point.y + 4],
+    ],
+    { layers: targets },
+  )[0]?.properties;
+}

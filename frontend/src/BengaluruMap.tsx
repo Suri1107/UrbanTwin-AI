@@ -17,6 +17,8 @@ import {
   neighbourhoods,
   type TileSource,
 } from "./cityMapStyle";
+import { MetroPanel } from "./MetroPanel";
+import { metroHit } from "./metro";
 
 function overview(map: VectorMap) {
   map.fitBounds(cityBounds, { padding: 22, pitch: 0, bearing: 0, duration: 0 });
@@ -122,6 +124,8 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
         m.on("pitchend", () => setPitched(m.getPitch() > 1));
         m.on("dragstart", () => setArea(""));
         m.on("click", (e) => {
+          const metro = metroHit(m, e.point);
+          if (metro && m.getPitch() === 0 && m.getZoom() < 14) return;
           const { lng, lat } = e.lngLat;
           if (
             lng >= cityBounds[0] &&
@@ -141,6 +145,10 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
             setWeatherPoint(null);
             weatherMarker.current?.remove();
             weatherMarker.current = null;
+          }
+          if (metro) {
+            select(null);
+            return;
           }
           const hits = m.queryRenderedFeatures(
             [
@@ -433,6 +441,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
         </label>
         {sensors && <small role="status">{sensorNote}</small>}
       </div>
+      <MetroPanel map={ready ? map.current : null} initial />
       <div className="city-stage">
         <div
           ref={host}

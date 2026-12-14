@@ -1,0 +1,120 @@
+.metro-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px 15px;
+  background: linear-gradient(110deg, #451c30, #351526);
+  border: 1px solid #714155;
+  border-radius: 12px;
+  margin: 0 0 12px;
+  padding: 12px 16px;
+  color: var(--cream);
+  font-size: 14px;
+}
+.metro-panel .metro-toggle,
+.metro-filters,
+.metro-fields,
+.metro-detail,
+.metro-panel button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.metro-panel .metro-toggle {
+  font-weight: 650;
+  flex-direction: row;
+}
+.metro-panel .metro-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: #993a5e;
+  margin: 0;
+}
+.metro-panel .metro-filters {
+  flex: 1 1 520px;
+}
+.metro-panel button,
+.metro-panel select {
+  border: 1px solid #86566b;
+  background: #361426;
+  border-radius: 8px;
+  font: inherit;
+  color: var(--cream);
+  padding: 7px 11px;
+  min-height: 35px;
+  line-height: 1.25;
+}
+.metro-panel button:hover,
+.metro-panel button[aria-pressed="true"],
+.metro-panel .metro-plan {
+  background: #712842;
+  border-color: #e6a783;
+}
+.metro-panel .metro-plan {
+  margin-left: auto;
+  font-weight: 600;
+}
+.metro-panel i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.metro-source,
+.metro-trip,
+.metro-fields,
+.metro-detail {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.metro-panel .metro-source {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #f5d9c6;
+}
+.metro-source a {
+  color: inherit;
+  text-underline-offset: 2px;
+}
+.metro-panel .metro-fields {
+  align-items: end;
+}
+.metro-fields label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1 1 200px;
+}
+.metro-fields select {
+  min-width: 0;
+  width: 100%;
+}
+.metro-trip ol {
+  display: grid;
+  list-style: none;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  line-height: 1.5;
+}
+.metro-trip li i {
+  margin-right: 8px;
+}
+@media (max-width: 600px) {
+  .metro-panel {
+    padding: 10px;
+    font-size: 13px;
+  }
+  .metro-panel .metro-plan {
+    margin-left: 0;
+  }
+  .metro-panel button {
+    padding: 8px;
+  }
+  .metro-fields label {
+    flex-basis: 100%;
+  }
+}

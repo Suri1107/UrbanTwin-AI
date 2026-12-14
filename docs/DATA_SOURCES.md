@@ -1,5 +1,15 @@
 # Data sources
 
+## Namma Metro
+
+The city map and optional traffic overlay use [Reclaim City's public Bengaluru GTFS](https://github.com/reclaimchennai/India_GTFS/tree/main/karnataka/bengaluru). Stations and tracks are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. This community feed can lag operator changes. See the [BMRCL map](https://english.bmrc.co.in/schematic-route-map/) for comparison. The six-station [Pink Line opening](https://www.jica.go.jp/english/overseas/india/information/press/2026/1587234_70871.html) corresponds to Kalena Agrahara–SG Palya (Tavarekere) in the December 2026 feed.
+
+`GET /api/v1/city/metro` starts a background refresh on first use, after 24 hours or outside the feed service dates. The panel rechecks hourly while open. A failed download or validation preserves the last good network with a warning and a 15-minute retry delay. The first download needs internet. Run `python -m app.metro` from `backend` with the project environment to refresh manually. The backend keeps SHA-256-named originals and an atomically replaced `network.json` under `data/city-map/metro` or `URBANTWIN_METRO_DIR` (Compose volume `metrodata`).
+
+The importer selects the longest scheduled trip per BMRCL line within calendar date ranges, joins platforms by parent station and checks track order, coverage, interchanges and city bounds. The planner traverses adjacent stations in both directions, with one step per stop. It clips the supplied track at the boarding and exit stations. It does not account for individual departure times, day-specific exceptions, disruptions, transfer waits or walking time. Rail colours identify lines independently of road speed.
+
+## Other sources
+
 The Environment panel stores multi-location weather and CAMS air quality responses from Open-Meteo, with download times, provider grid locations, exact bytes and checksums. The dashboard distinguishes US AQI from pollutant concentrations. [Fields, sample locations and source credits](ENVIRONMENT.md)
 
 The traffic registry entry describes the project-generated `blr-traffic-v1` scenario. Its 12 schematic corridors use assumed capacities and free-flow speeds. The seed, units, time zone and interpretation of congestion are documented in the [traffic study](TRAFFIC.md).

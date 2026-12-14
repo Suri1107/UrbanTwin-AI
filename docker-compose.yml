@@ -31,12 +31,14 @@ services:
     build: ./backend
     volumes:
       - ./data/city-map:/srv/city-map:ro
+      - metrodata:/srv/metro
     depends_on:
       migrate:
         condition: service_completed_successfully
     environment:
       URBANTWIN_ENV: ${URBANTWIN_ENV:-development}
       URBANTWIN_CITY_MAP_DIR: /srv/city-map
+      URBANTWIN_METRO_DIR: /srv/metro
       TOMTOM_API_KEY: ${TOMTOM_API_KEY:-}
       GOOGLE_WEATHER_API_KEY: ${GOOGLE_WEATHER_API_KEY:-}
       PGHOST: db
@@ -84,3 +86,4 @@ services:
 
 volumes:
   pgdata:
+  metrodata:

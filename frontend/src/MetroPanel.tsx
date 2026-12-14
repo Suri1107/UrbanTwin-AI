@@ -1,0 +1,327 @@
+import { useEffect, useMemo, useState } from "react";
+import {
+  LngLatBounds,
+  type Map as CityMap,
+  type GeoJSONSource,
+  type MapMouseEvent,
+} from "maplibre-gl";
+import { TrainFront, ArrowRightLeft } from "lucide-react";
+import {
+  features,
+  installMetro,
+  itinerary,
+  lineColor,
+  metroHit,
+  stationName,
+  track,
+  type Network,
+} from "./metro";
+import { bengaluruTime } from "./bengaluruTime";
+import "./metro.css";
+
+type Feed = { network: Network | null; stale: boolean; updating: boolean };
+type View = { map: CityMap | null };
+
+export function MetroPanel({
+  map,
+  initial = false,
+}: View & { initial?: boolean }) {
+  const [enabled, toggle] = useState(initial);
+  return (
+    <section className="metro-panel" aria-label="Namma Metro">
+      <label className="metro-toggle">
+        <input
+          type="checkbox"
+          checked={enabled}
+          onChange={(e) => toggle(e.target.checked)}
+        />
+        <TrainFront size={18} aria-hidden /> Namma Metro
+      </label>
+      {enabled && <MetroFeed map={map} />}
+    </section>
+  );
+}
+
+function MetroFeed({ map }: View) {
+  const [feed, setFeed] = useState<Feed>();
+  const [attempt, retry] = useState(0);
+  useEffect(() => {
+    const ctrl = new AbortController();
+    let timer: number,
+      polls = 0;
+    async function load() {
+      let delay = 3600000;
+      try {
+        const response = await fetch("/api/v1/city/metro", {
+          signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(12000)]),
+        });
+        if (!response.ok) throw Error();
+        const next: Feed = await response.json();
+        if (ctrl.signal.aborted) return;
+        if (next.updating && ++polls <= 15) delay = 2000;
+        else {
+          polls = 0;
+          next.updating = false;
+          if (next.stale) delay = 900000;
+        }
+        setFeed(next);
+      } catch {
+        if (ctrl.signal.aborted) return;
+        setFeed((old) => ({
+          network: old?.network ?? null,
+          stale: true,
+          updating: false,
+        }));
+        delay = 60000;
+      }
+      timer = window.setTimeout(load, delay);
+    }
+    void load();
+    return () => {
+      ctrl.abort();
+      window.clearTimeout(timer);
+    };
+  }, [attempt]);
+  if (!feed || (!feed.network && feed.updating))
+    return <span role="status">Loading Metro routes…</span>;
+  if (!feed.network)
+    return (
+      <span role="status">
+        Metro routes unavailable.{" "}
+        <button
+          onClick={() => {
+            setFeed(undefined);
+            retry((n) => n + 1);
+          }}
+        >
+          Retry Metro
+        </button>
+      </span>
+    );
+  const n = feed.network;
+  return (
+    <>
+      <span>
+        {n.lines.length} lines · {n.stations.length} stations
+      </span>
+      <MetroRoutes network={n} map={map} />
+      <small className="metro-source">
+        {feed.stale && (
+          <strong role="status">
+            {feed.updating
+              ? "Checking for updates · "
+              : "Saved map · update unavailable · "}
+          </strong>
+        )}
+        Scheduled network · Checked {bengaluruTime(n.checked_at)} ·{" "}
+        <a
+          href="https://github.com/reclaimchennai/India_GTFS/tree/main/karnataka/bengaluru"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Reclaim City {n.version}
+        </a>{" "}
+        ·{" "}
+        <a
+          href="https://www.openstreetmap.org/copyright"
+          target="_blank"
+          rel="noreferrer"
+        >
+          © OpenStreetMap contributors
+        </a>{" "}
+        ·{" "}
+        <a
+          href="https://english.bmrc.co.in/schematic-route-map/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          BMRCL map
+        </a>
+      </small>
+    </>
+  );
+}
+
+function MetroRoutes({ network, map }: View & { network: Network }) {
+  const [selected, filter] = useState("");
+  const [planning, plan] = useState(false);
+  const [a, start] = useState(""),
+    [b, end] = useState("");
+  const [focus, inspect] = useState("");
+  const stations = useMemo(
+    () =>
+      [...network.stations].sort((a, b) =>
+        stationName(a).localeCompare(stationName(b)),
+      ),
+    [network],
+  );
+  const name = (id: string) => {
+    const s = stations.find((s) => s.id === id);
+    return s ? stationName(s) : id;
+  };
+  const line = network.lines.find((l) => l.id === selected);
+  const legs = useMemo(() => itinerary(network, a, b), [network, a, b]);
+  const stops = legs.reduce((n, l) => n + Math.abs(l.to - l.from), 0);
+  function fit(points: [number, number][]) {
+    if (!map || !points.length) return;
+    const bounds = new LngLatBounds();
+    points.forEach((p) => bounds.extend(p));
+    map.fitBounds(bounds, {
+      padding: 42,
+      maxZoom: 15,
+      pitch: 0,
+      bearing: 0,
+      duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? 0
+        : 550,
+    });
+  }
+  function show(id: string) {
+    filter(id);
+    inspect("");
+    start("");
+    end("");
+    plan(false);
+    fit(
+      network.lines.filter((l) => !id || l.id === id).flatMap((l) => l.points),
+    );
+  }
+  function route(from: string, to: string) {
+    plan(true);
+    filter("");
+    inspect("");
+    start(from);
+    end(to);
+    fit(itinerary(network, from, to).flatMap(track));
+  }
+  useEffect(() => {
+    if (map) return installMetro(map);
+  }, [map]);
+  useEffect(() => {
+    map
+      ?.getSource<GeoJSONSource>("metro")
+      ?.setData(features(network, selected, legs, a, b));
+  }, [map, network, selected, legs, a, b]);
+  useEffect(() => {
+    if (!map) return;
+    function click(e: MapMouseEvent) {
+      if (!map) return;
+      const hit = metroHit(map, e.point);
+      if (hit?.station) inspect(hit.station);
+      else if (hit?.line && !planning) show(hit.line);
+      else inspect("");
+    }
+    map.on("click", click);
+    return () => {
+      map.off("click", click);
+    };
+  });
+  return (
+    <>
+      <div className="metro-filters">
+        <button aria-pressed={!selected && !planning} onClick={() => show("")}>
+          All lines
+        </button>
+        {network.lines.map((l) => (
+          <button
+            key={l.id}
+            aria-pressed={l === line}
+            onClick={() => show(l.id)}
+          >
+            <i style={{ background: lineColor(l) }} />
+            {l.name.replace(/ Line$/, "")}
+          </button>
+        ))}
+        <button
+          className="metro-plan"
+          aria-expanded={planning}
+          onClick={() => (planning ? show("") : route("", ""))}
+        >
+          {planning ? "Close planner" : "Plan Metro trip"}
+        </button>
+      </div>
+      {line && (
+        <div className="metro-detail">
+          {name(line.stops[0])} ↔ {name(line.stops.at(-1)!)} ·{" "}
+          {line.stops.length} stations
+        </div>
+      )}
+      {focus && (
+        <div className="metro-detail" role="status">
+          <strong>{name(focus)}</strong>{" "}
+          {network.lines
+            .filter((l) => l.stops.includes(focus))
+            .map((l) => l.name)
+            .join(" / ")}
+          <button onClick={() => route(focus, b === focus ? "" : b)}>
+            Start here
+          </button>
+          <button onClick={() => route(a === focus ? "" : a, focus)}>
+            End here
+          </button>
+        </div>
+      )}
+      {planning && (
+        <>
+          <div className="metro-fields">
+            {(["From", "To"] as const).map((label, i) => (
+              <label key={label}>
+                {label} station
+                <select
+                  value={i ? b : a}
+                  onChange={(e) =>
+                    i ? route(a, e.target.value) : route(e.target.value, b)
+                  }
+                >
+                  <option value="">Choose a station</option>
+                  {stations.map((s) => (
+                    <option
+                      key={s.id}
+                      value={s.id}
+                      disabled={s.id === (i ? a : b)}
+                    >
+                      {stationName(s)}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ))}
+            <button aria-label="Reverse Metro trip" onClick={() => route(b, a)}>
+              <ArrowRightLeft size={16} aria-hidden />
+            </button>
+          </div>
+          <div className="metro-trip" aria-live="polite">
+            {!a || !b ? (
+              "Choose two stations above or select a station on the map."
+            ) : !legs.length ? (
+              "No connected Metro route found."
+            ) : (
+              <>
+                <strong>
+                  {stops} {stops === 1 ? "stop" : "stops"} ·{" "}
+                  {legs.length === 1
+                    ? "Direct"
+                    : legs.length === 2
+                      ? "1 change"
+                      : legs.length - 1 + " changes"}{" "}
+                  · Fewest stops
+                </strong>
+                <ol>
+                  {legs.map(({ line, from, to }, i) => (
+                    <li key={i}>
+                      <i style={{ background: lineColor(line) }} />
+                      {i ? "Change at " : "Board at "}
+                      <b>{name(line.stops[from])}</b> · {line.name} towards{" "}
+                      {name(line.stops[from < to ? line.stops.length - 1 : 0])}{" "}
+                      → <b>{name(line.stops[to])}</b>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            )}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
