@@ -177,7 +177,9 @@ def refresh(engine, force=False, fetch=acquire):
             db.execute(
                 text("SELECT pg_advisory_xact_lock(814138,:key)"), {"key": index}
             )
-            stamp = datetime.now(UTC)
+            # The queue records requests on the database clock. Use that same
+            # clock after acquiring the lock, even when the worker clock lags.
+            stamp = db.scalar(text("SELECT clock_timestamp()")).astimezone(UTC)
             state = db.execute(
                 text("SELECT attempted_at,ok,requested_at FROM environment.refresh WHERE feed=:f"),
                 {"f": feed},
@@ -211,9 +213,10 @@ def refresh(engine, force=False, fetch=acquire):
             db.execute(
                 text("""INSERT INTO environment.refresh(feed,attempted_at,ok) VALUES(:f,:at,:ok) ON CONFLICT(feed)
                 DO UPDATE SET attempted_at=excluded.attempted_at,ok=excluded.ok,
-                  requested_at=CASE WHEN environment.refresh.requested_at > excluded.attempted_at
+                  requested_at=CASE WHEN environment.refresh.requested_at IS DISTINCT FROM :handled
                                     THEN environment.refresh.requested_at END"""),
-                {"f": feed, "at": stamp, "ok": results[feed] == "updated"},
+                {"f": feed, "at": stamp, "ok": results[feed] == "updated",
+                 "handled": state.requested_at if state else None},
             )
     return results
 

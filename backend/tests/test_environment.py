@@ -113,7 +113,21 @@ def test_cache_offline_replay_and_edition(monkeypatch):
             client.get(api, params={"as_of": "2026-11-01T00:00:00"}).status_code == 422
         )
         assert client.get(api + "/downloads/99999999").status_code == 404
+
+        # Retain a request arriving during a download, even with clock skew.
+        def during_fetch(url):
+            if "air-quality" not in url:
+                with engine.begin() as other:
+                    other.execute(text("""UPDATE environment.refresh
+                        SET requested_at=now()-interval '1 minute' WHERE feed='weather'"""))
+            raise URLError("offline")
+
+        refresh(engine, force=True, fetch=during_fetch)
         with engine.connect() as db:
+            assert db.scalar(text("SELECT requested_at FROM environment.refresh WHERE feed='weather'"))
+        assert refresh(engine, fetch=download)["weather"] == "updated"
+        with engine.connect() as db:
+            assert db.scalar(text("SELECT requested_at FROM environment.refresh WHERE feed='weather'")) is None
             assert not db.scalar(
                 text(
                     "SELECT has_table_privilege('urbantwin_reader','environment.downloads','INSERT')"
