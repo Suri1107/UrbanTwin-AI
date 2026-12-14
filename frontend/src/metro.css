@@ -92,6 +92,31 @@
   min-width: 0;
   width: 100%;
 }
+.metro-summary,
+.metro-duration {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.metro-summary {
+  gap: 6px 16px;
+  margin-top: 4px;
+}
+.metro-duration {
+  color: var(--cream);
+  font-size: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.metro-duration svg {
+  color: #ffc785;
+}
+.metro-timing {
+  font-size: 13px;
+  line-height: 1.5;
+  color: #f5d9c6;
+  margin-top: 5px;
+}
 .metro-trip ol {
   display: grid;
   list-style: none;

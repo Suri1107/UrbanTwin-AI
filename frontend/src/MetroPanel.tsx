@@ -5,8 +5,10 @@ import {
   type GeoJSONSource,
   type MapMouseEvent,
 } from "maplibre-gl";
-import { TrainFront, ArrowRightLeft } from "lucide-react";
+import { TrainFront, ArrowRightLeft, Clock3 } from "lucide-react";
 import {
+  journeyTime,
+  durationLabel,
   features,
   installMetro,
   itinerary,
@@ -161,6 +163,7 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
   };
   const line = network.lines.find((l) => l.id === selected);
   const legs = useMemo(() => itinerary(network, a, b), [network, a, b]);
+  const estimate = journeyTime(network, legs);
   const stops = legs.reduce((n, l) => n + Math.abs(l.to - l.from), 0);
   function fit(points: [number, number][]) {
     if (!map || !points.length) return;
@@ -297,15 +300,37 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
               "No connected Metro route found."
             ) : (
               <>
-                <strong>
-                  {stops} {stops === 1 ? "stop" : "stops"} ·{" "}
-                  {legs.length === 1
-                    ? "Direct"
-                    : legs.length === 2
-                      ? "1 change"
-                      : legs.length - 1 + " changes"}{" "}
-                  · Fewest stops
-                </strong>
+                <div className="metro-summary">
+                  <strong className="metro-duration">
+                    <Clock3 size={19} aria-hidden />
+                    {estimate
+                      ? "About " + durationLabel(estimate.total)
+                      : "Travel time unavailable"}
+                  </strong>
+                  <span>
+                    {stops} {stops === 1 ? "stop" : "stops"} ·{" "}
+                    {legs.length === 1
+                      ? "Direct"
+                      : legs.length === 2
+                        ? "1 change"
+                        : legs.length - 1 + " changes"}{" "}
+                    · Fewest stops
+                  </span>
+                </div>
+                {estimate && (
+                  <div className="metro-timing">
+                    {legs.length > 1 && (
+                      <span>
+                        {durationLabel(estimate.riding)} on trains ·{" "}
+                        {durationLabel(estimate.walking)} to change platforms ·{" "}
+                        {durationLabel(estimate.waiting)} estimated connection
+                        wait.{" "}
+                      </span>
+                    )}
+                    From first boarding. Excludes the initial wait and live
+                    delays.
+                  </div>
+                )}
                 <ol>
                   {legs.map(({ line, from, to }, i) => (
                     <li key={i}>
@@ -314,6 +339,9 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
                       <b>{name(line.stops[from])}</b> · {line.name} towards{" "}
                       {name(line.stops[from < to ? line.stops.length - 1 : 0])}{" "}
                       → <b>{name(line.stops[to])}</b>
+                      {estimate && legs.length > 1 && (
+                        <b> · {durationLabel(estimate.rides[i])}</b>
+                      )}
                     </li>
                   ))}
                 </ol>

@@ -1,11 +1,22 @@
 import { expect, test } from "@playwright/test";
-import { itinerary, features, track, type Network } from "../src/metro";
+import {
+  itinerary,
+  features,
+  track,
+  journeyTime,
+  durationLabel,
+  type Network,
+} from "../src/metro";
 
 const network: Network = {
   source: "fixture",
   version: "sample",
   checked_at: "2026-12-14T04:00:00Z",
   valid_until: "2027-12-31",
+  transfers: [
+    { station: "b", from: "purple", to: "green", seconds: 180 },
+    { station: "b", from: "green", to: "purple", seconds: 240 },
+  ],
   stations: [
     { id: "a", name: "West", point: [77.5, 13], lines: ["purple"] },
     {
@@ -21,6 +32,16 @@ const network: Network = {
     {
       id: "purple",
       name: "Purple Line",
+      forward: {
+        arrival: [0, 120, 360],
+        departure: [0, 180, 360],
+        interval: 480,
+      },
+      reverse: {
+        arrival: [0, 180, 420],
+        departure: [0, 240, 420],
+        interval: 600,
+      },
       color: "#880088",
       stops: ["a", "b", "d"],
       indices: [0, 2, 3],
@@ -34,6 +55,8 @@ const network: Network = {
     {
       id: "green",
       name: "Green Line",
+      forward: { arrival: [0, 300], departure: [0, 300], interval: 480 },
+      reverse: { arrival: [0, 240], departure: [0, 240], interval: 600 },
       color: "#008800",
       stops: ["b", "c"],
       indices: [0, 1],
@@ -63,6 +86,27 @@ test("Metro legs follow the track in travel order and exclude unused stops", () 
   expect(itinerary(network, "b", "b")).toEqual([]);
 });
 
+test("Metro time includes intermediate dwell and uses directional transfers only after boarding", () => {
+  const time = (a: string, b: string) =>
+    journeyTime(network, itinerary(network, a, b));
+  expect(time("a", "d")?.total).toBe(360);
+  expect(time("b", "d")?.total).toBe(180);
+  expect(time("a", "c")).toEqual({
+    rides: [120, 300],
+    riding: 420,
+    walking: 180,
+    waiting: 240,
+    total: 840,
+  });
+  expect(time("c", "a")?.total).toBe(960);
+  expect(
+    journeyTime({ ...network, transfers: [] }, itinerary(network, "c", "a")),
+  ).toBeNull();
+  expect(time("b", "b")).toBeNull();
+  expect(durationLabel(3600)).toBe("1 hr");
+  expect(durationLabel(3900)).toBe("1 hr 5 min");
+});
+
 test("Metro filters and trip planning work with cached stations and no map tiles", async ({
   page,
 }) => {
@@ -87,7 +131,8 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   const panel = page.getByRole("region", { name: "Namma Metro" });
   const button = (name: string) =>
     panel.getByRole("button", { name, exact: true });
-  await expect(panel).toContainText("Saved map");
+  // The first response intentionally queues a background refresh and a second poll.
+  await expect(panel).toContainText("Saved map", { timeout: 15000 });
   await button("Purple").click();
   await expect(panel).toContainText("West ↔ East · 3 stations");
   await button("Plan Metro trip").click();
@@ -96,11 +141,17 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   await from.selectOption("a");
   await to.selectOption("c");
   await expect(panel).toContainText("2 stops · 1 change");
+  await expect(panel).toContainText("About 14 min");
+  await expect(panel).toContainText("4 min estimated connection wait");
   await expect(panel).toContainText("Change at Transfer");
   await button("Reverse Metro trip").click();
   await expect(panel).toContainText("Board at South");
+  await expect(panel).toContainText("About 16 min");
   await from.selectOption("d");
   await expect(panel).toContainText("Direct");
+  await expect(panel).toContainText("About 7 min");
+  await to.selectOption("");
+  await expect(panel.locator(".metro-duration")).toHaveCount(0);
   await panel.getByRole("checkbox").uncheck();
   await expect(from).toHaveCount(0);
   await page
@@ -109,5 +160,9 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   await expect(panel.getByRole("checkbox")).not.toBeChecked();
   await panel.getByRole("checkbox").check();
   await expect(button("Plan Metro trip")).toBeVisible();
+  await button("Plan Metro trip").click();
+  await from.selectOption("a");
+  await to.selectOption("b");
+  await expect(panel).toContainText("About 2 min");
   await page.getByRole("button", { name: "Sign out" }).click();
 });

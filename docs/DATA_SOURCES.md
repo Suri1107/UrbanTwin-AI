@@ -6,7 +6,13 @@ The city map and optional traffic overlay use [Reclaim City's public Bengaluru G
 
 `GET /api/v1/city/metro` starts a background refresh on first use, after 24 hours or outside the feed service dates. The panel rechecks hourly while open. A failed download or validation preserves the last good network with a warning and a 15-minute retry delay. The first download needs internet. Run `python -m app.metro` from `backend` with the project environment to refresh manually. The backend keeps SHA-256-named originals and an atomically replaced `network.json` under `data/city-map/metro` or `URBANTWIN_METRO_DIR` (Compose volume `metrodata`).
 
-The importer selects the longest scheduled trip per BMRCL line within calendar date ranges, joins platforms by parent station and checks track order, coverage, interchanges and city bounds. The planner traverses adjacent stations in both directions, with one step per stop. It clips the supplied track at the boarding and exit stations. It does not account for individual departure times, day-specific exceptions, disruptions, transfer waits or walking time. Rail colours identify lines independently of road speed.
+The importer selects the longest scheduled trip per BMRCL line within calendar date ranges, joins platforms by parent station and checks track order, coverage, interchanges and city bounds. The planner traverses adjacent stations in both directions, with one step per stop. It clips the supplied track at the boarding and exit stations. Rail colours identify lines independently of road speed.
+
+### Journey time
+
+For each direction, the importer groups full-length trips with matching station order. It computes median arrival and departure offsets from the first departure in GTFS `stop_times.txt`, including times past midnight. Each ride lasts from departure at the boarding station to arrival at the exit station, including intermediate stops. At each change it adds the directional minimum platform transfer from `transfers.txt` and half the connecting line's median train interval. Intervals come from `frequencies.txt` or consecutive departures within the same service and direction. Half an interval approximates an unsynchronised connection.
+
+The result is a typical estimate for the fewest-stop route, rounded once to minutes. It excludes the initial wait, station access, delays, and individual departure or service-day constraints. Missing directional timings, transfer rules or connection intervals result in an unavailable estimate. Recent topology-only caches rebuild from the saved ZIP without changing the download timestamp.
 
 ## Other sources
 

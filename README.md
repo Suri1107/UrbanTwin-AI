@@ -12,6 +12,8 @@
 
 Open **City map** and select a coloured line to see its terminals. Choose **Plan Metro trip**, pick two stations and follow the highlighted track. Select a station on the map to start or end a trip there. The planner finds the fewest stops and lists directions and transfers. In **Traffic intelligence**, enable **Namma Metro** to compare the network with your driving route.
 
+After selecting two stations, read the estimated journey time above the directions. It includes scheduled riding time, platform changes and typical connection waits. The clock starts when you board the first train. Initial waiting, delays and station access are excluded.
+
 The [public Metro feed](docs/DATA_SOURCES.md#namma-metro) requires no API key. It supplies scheduled routes, with a daily refresh while in use and a local fallback. Train positions and disruptions are outside its coverage.
 
 ## Run locally

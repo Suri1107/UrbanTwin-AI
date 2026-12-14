@@ -8,7 +8,14 @@ import type {
 
 type Coordinate = [number, number];
 type Station = { id: string; name: string; point: Coordinate; lines: string[] };
+type Timing = {
+  arrival: number[];
+  departure: number[];
+  interval: number | null;
+};
 type Line = {
+  forward?: Timing | null;
+  reverse?: Timing | null;
   id: string;
   name: string;
   color: string;
@@ -17,6 +24,7 @@ type Line = {
   indices: number[];
 };
 export type Network = {
+  transfers?: { station: string; from: string; to: string; seconds: number }[];
   stations: Station[];
   lines: Line[];
   version: string;
@@ -66,6 +74,47 @@ export function itinerary(network: Network, start: string, end: string): Leg[] {
     id = edge.line.stops[edge.from];
   }
   return legs;
+}
+
+export function journeyTime(network: Network, legs: Leg[]) {
+  if (!legs.length) return null;
+  let riding = 0,
+    walking = 0,
+    waiting = 0;
+  const rides: number[] = [];
+  for (const [i, { line, from, to }] of legs.entries()) {
+    const reverse = from > to;
+    const times = reverse ? line.reverse : line.forward;
+    if (!times) return null;
+    const last = line.stops.length - 1;
+    const duration =
+      times.arrival[reverse ? last - to : to] -
+      times.departure[reverse ? last - from : from];
+    if (!Number.isFinite(duration) || duration <= 0) return null;
+    rides.push(duration);
+    riding += duration;
+    if (i === 0) continue;
+    const change = network.transfers?.find(
+      (t) =>
+        t.station === line.stops[from] &&
+        t.from === legs[i - 1].line.id &&
+        t.to === line.id,
+    );
+    if (!change || !times.interval) return null;
+    walking += change.seconds;
+    // Typical connection wait assuming arrival at a random point in the interval.
+    waiting += times.interval / 2;
+  }
+  return { rides, riding, walking, waiting, total: riding + walking + waiting };
+}
+
+export function durationLabel(seconds: number) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(minutes / 60),
+    rest = minutes % 60;
+  return [hours && hours + " hr", rest && rest + " min"]
+    .filter(Boolean)
+    .join(" ");
 }
 
 const color = (line: Line) =>

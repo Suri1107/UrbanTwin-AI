@@ -13,6 +13,7 @@ from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from math import hypot
 from pathlib import Path
+from statistics import median
 from time import monotonic
 from urllib.request import Request, urlopen
 
@@ -35,6 +36,49 @@ def location(row, prefix):
     if not (BOUNDS[0] <= x <= BOUNDS[2] and BOUNDS[1] <= y <= BOUNDS[3]):
         raise ValueError("Point outside the Bengaluru map")
     return [x, y]
+
+
+def seconds(value):
+    # GTFS service hours can extend past midnight, e.g. 24:15:00.
+    if not re.fullmatch(r"\d{1,2}:[0-5]\d:[0-5]\d", value):
+        raise ValueError("Invalid GTFS time")
+    h, m, s = map(int, value.split(":"))
+    return h * 3600 + m * 60 + s
+
+
+def timing(ids, candidates, calls, stops, frequencies):
+    """Use full-length trips matching the exact station order in this direction."""
+    offsets = []
+    departures = defaultdict(set)
+    intervals = []
+    for trip in candidates:
+        key = trip["trip_id"]
+        if len(calls[key]) != len(ids):
+            continue
+        ordered = sorted(calls[key])
+        if [stops[p]["parent_station"] or p for _, p, _, _ in ordered] != ids:
+            continue
+        origin = ordered[0][3]
+        times = [(a - origin, d - origin) for _, _, a, d in ordered]
+        if any(a > d for a, d in times) or any(
+            left[1] >= right[0] for left, right in zip(times, times[1:])
+        ):
+            raise ValueError("Inconsistent Metro stop times")
+        offsets.append(times)
+        if key in frequencies:
+            intervals.extend(frequencies[key])
+        else:
+            departures[trip["service_id"]].add(origin)
+    if not offsets:
+        return None
+    for values in departures.values():
+        ordered = sorted(values)
+        intervals.extend(b - a for a, b in zip(ordered, ordered[1:]))
+    return {
+        "arrival": [median(t[0] for t in group) for group in zip(*offsets)],
+        "departure": [median(t[1] for t in group) for group in zip(*offsets)],
+        "interval": median(intervals) if intervals else None,
+    }
 
 
 def parse(raw, now):
@@ -63,12 +107,21 @@ def parse(raw, now):
         calls = defaultdict(list)
         for s in rows("stop_times"):
             if s["trip_id"] in trips:
-                calls[s["trip_id"]].append((int(s["stop_sequence"]), s["stop_id"]))
+                calls[s["trip_id"]].append((int(s["stop_sequence"]), s["stop_id"],
+                                             seconds(s["arrival_time"]), seconds(s["departure_time"])))
+        frequencies = defaultdict(list)
+        if "frequencies.txt" in archive.namelist():
+            for f in rows("frequencies"):
+                interval = int(f["headway_secs"])
+                if interval <= 0:
+                    raise ValueError("Invalid Metro headway")
+                frequencies[f["trip_id"]].append(interval)
+        changes = list(rows("transfers")) if "transfers.txt" in archive.namelist() else []
         shapes = defaultdict(list)
         for r in rows("shapes"):
             shapes[r["shape_id"]].append((int(r["shape_pt_sequence"]), location(r, "shape_pt")))
 
-    stations, lines = {}, []
+    stations, lines, platforms = {}, [], {}
     for key, route in routes.items():
         candidates = [t for t in trips.values() if t["route_id"] == key and calls[t["trip_id"]]]
         trip = max(candidates, key=lambda t: (len(calls[t["trip_id"]]), t["direction_id"] == "0"))
@@ -76,8 +129,9 @@ def parse(raw, now):
         ids, indices = [], []
         if not re.fullmatch("[0-9A-Fa-f]{6}", route["route_color"]):
             raise ValueError("Invalid line colour")
-        for _, platform in sorted(calls[trip["trip_id"]]):
+        for _, platform, _, _ in sorted(calls[trip["trip_id"]]):
             station = stops[platform]["parent_station"] or platform
+            platforms[platform] = (station, key)
             stop = stops[station]
             point = location(stop, "stop")
             if not stop["stop_name"].strip() or station in ids:
@@ -96,7 +150,20 @@ def parse(raw, now):
             raise ValueError("Incomplete line")
         lines.append({"id": key, "name": route["route_long_name"],
                       "color": "#" + route["route_color"], "stops": ids,
-                      "points": path, "indices": indices})
+                      "points": path, "indices": indices,
+                      "forward": timing(ids, candidates, calls, stops, frequencies),
+                      "reverse": timing(ids[::-1], candidates, calls, stops, frequencies)})
+
+    transfers = []
+    for change in changes:
+        left = platforms.get(change["from_stop_id"])
+        right = platforms.get(change["to_stop_id"])
+        if change["transfer_type"] != "2" or not left or not right or left[0] != right[0]:
+            continue
+        duration = int(change["min_transfer_time"])
+        if duration < 0:
+            raise ValueError("Invalid transfer duration")
+        transfers.append({"station": left[0], "from": left[1], "to": right[1], "seconds": duration})
 
     # Reject a truncated export rather than silently removing known corridors.
     counts = {line["id"]: len(line["stops"]) for line in lines}
@@ -111,7 +178,7 @@ def parse(raw, now):
         "version": info["feed_version"], "valid_from": start.isoformat(),
         "valid_until": end.isoformat(), "checked_at": now.isoformat(),
         "sha256": hashlib.sha256(raw).hexdigest(), "source": URL,
-        "lines": lines, "stations": list(stations.values()),
+        "lines": lines, "stations": list(stations.values()), "transfers": transfers,
     }
 
 
@@ -125,9 +192,18 @@ def save(path, data):
         tmp.unlink(missing_ok=True)
 
 
-def refresh(root):
+def refresh(root, previous=None):
     global _busy, _retry_after
     try:
+        # Upgrade a recent topology-only cache offline without advancing its timestamp.
+        if previous and re.fullmatch("[a-f0-9]{64}", previous.get("sha256", "")):
+            path = root / (previous["sha256"] + ".zip")
+            if path.is_file():
+                raw = path.read_bytes()
+                if hashlib.sha256(raw).hexdigest() == previous["sha256"]:
+                    updated = parse(raw, datetime.fromisoformat(previous["checked_at"]))
+                    save(root / "network.json", json.dumps(updated).encode())
+                    return
         req = Request(URL, headers={"User-Agent": "UrbanTwin/1.0 Bengaluru metro map"})
         with urlopen(req, timeout=12) as response:
             raw = response.read(MAX_BYTES + 1)
@@ -172,9 +248,10 @@ def network(background: BackgroundTasks, response: Response):
     except (OSError, ValueError, KeyError, TypeError):
         pass
     with LOCK:
-        if stale and not _busy and monotonic() >= _retry_after:
+        upgrade = not stale and "transfers" not in data
+        if (stale or upgrade) and not _busy and monotonic() >= _retry_after:
             _busy = True
-            background.add_task(refresh, root)
+            background.add_task(refresh, root, data if upgrade else None)
         return {"network": data, "stale": stale, "updating": _busy}
 
 
