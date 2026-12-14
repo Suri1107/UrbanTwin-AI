@@ -17,14 +17,19 @@ import {
   neighbourhoods,
   type TileSource,
 } from "./cityMapStyle";
-import { MetroPanel } from "./MetroPanel";
-import { metroHit } from "./metro";
+import type { ComponentType } from "react";
 
 function overview(map: VectorMap) {
   map.fitBounds(cityBounds, { padding: 22, pitch: 0, bearing: 0, duration: 0 });
 }
 
-export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
+export default function BengaluruMap({
+  openStudy,
+  transit: Transit,
+}: {
+  openStudy?: () => void;
+  transit?: ComponentType<{ map: VectorMap | null }>;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const map = useRef<VectorMap | null>(null);
   const weatherMarker = useRef<Marker | null>(null);
@@ -39,7 +44,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
     [edition, setEdition] = useState("");
   const [ready, setReady] = useState(false),
     [sensors, setSensors] = useState(
-      new URLSearchParams(location.search).has("sensor"),
+      !Transit && new URLSearchParams(location.search).has("sensor"),
     ),
     [sensorNote, setSensorNote] = useState(""),
     [traffic, setTraffic] = useState(false),
@@ -124,8 +129,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
         m.on("pitchend", () => setPitched(m.getPitch() > 1));
         m.on("dragstart", () => setArea(""));
         m.on("click", (e) => {
-          const metro = metroHit(m, e.point);
-          if (metro && m.getPitch() === 0 && m.getZoom() < 14) return;
+          if (Transit) return;
           const { lng, lat } = e.lngLat;
           if (
             lng >= cityBounds[0] &&
@@ -145,10 +149,6 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
             setWeatherPoint(null);
             weatherMarker.current?.remove();
             weatherMarker.current = null;
-          }
-          if (metro) {
-            select(null);
-            return;
           }
           const hits = m.queryRenderedFeatures(
             [
@@ -247,7 +247,7 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
       releaseBuildingWorker();
       map.current = null;
     };
-  }, [attempt]);
+  }, [attempt, Transit]);
   useEffect(() => {
     const source = ready
       ? map.current?.getSource<GeoJSONSource>("traffic")
@@ -371,13 +371,21 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
     } else m.jumpTo({ pitch: 52 });
   }
   return (
-    <section className="geo-twin citywide" aria-label="Citywide Bengaluru map">
+    <section
+      className="geo-twin citywide"
+      aria-label={Transit ? "Bengaluru Metro map" : "Citywide Bengaluru map"}
+    >
       <div className="geo-title">
         <div>
-          <h2>Bengaluru</h2>
+          <h2>{Transit ? "Bengaluru rail network" : "Bengaluru"}</h2>
           <p className="geo-counts">{edition || "City map"}</p>
         </div>
         <div role="group" aria-label="City perspective">
+          {Transit && (
+            <button disabled={!ready} onClick={() => navigate("")}>
+              Fit entire city
+            </button>
+          )}
           <button
             aria-pressed={!pitched}
             disabled={!ready}
@@ -394,54 +402,57 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
           </button>
         </div>
       </div>
-      <div className="city-destinations">
-        <label>
-          Go to neighbourhood{" "}
-          <select
-            disabled={!ready && !problem}
-            value={area}
-            onChange={(e) => navigate(e.target.value)}
-          >
-            <option value="">All Bengaluru</option>
-            {Object.keys(neighbourhoods)
-              .sort()
-              .map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-          </select>
-        </label>
-        <button disabled={!ready && !problem} onClick={() => navigate("")}>
-          Fit entire city
-        </button>
-        <label>
-          <input
-            type="checkbox"
-            disabled={!ready}
-            checked={traffic}
-            onChange={(e) => {
-              setTraffic(e.target.checked);
-              setTrafficNote("Loading traffic…");
-              select(null);
-            }}
-          />{" "}
-          Synthetic traffic
-        </label>
-        {traffic && <small role="status">{trafficNote}</small>}
-        <label>
-          <input
-            type="checkbox"
-            checked={sensors}
-            disabled={!ready}
-            onChange={(e) => {
-              setSensors(e.target.checked);
-              setSensorNote("Loading sensor locations…");
-            }}
-          />{" "}
-          Virtual sensors
-        </label>
-        {sensors && <small role="status">{sensorNote}</small>}
-      </div>
-      <MetroPanel map={ready ? map.current : null} initial />
+      {Transit ? (
+        <Transit map={ready ? map.current : null} />
+      ) : (
+        <div className="city-destinations">
+          <label>
+            Go to neighbourhood{" "}
+            <select
+              disabled={!ready && !problem}
+              value={area}
+              onChange={(e) => navigate(e.target.value)}
+            >
+              <option value="">All Bengaluru</option>
+              {Object.keys(neighbourhoods)
+                .sort()
+                .map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+            </select>
+          </label>
+          <button disabled={!ready && !problem} onClick={() => navigate("")}>
+            Fit entire city
+          </button>
+          <label>
+            <input
+              type="checkbox"
+              disabled={!ready}
+              checked={traffic}
+              onChange={(e) => {
+                setTraffic(e.target.checked);
+                setTrafficNote("Loading traffic…");
+                select(null);
+              }}
+            />{" "}
+            Synthetic traffic
+          </label>
+          {traffic && <small role="status">{trafficNote}</small>}
+          <label>
+            <input
+              type="checkbox"
+              checked={sensors}
+              disabled={!ready}
+              onChange={(e) => {
+                setSensors(e.target.checked);
+                setSensorNote("Loading sensor locations…");
+              }}
+            />{" "}
+            Virtual sensors
+          </label>
+          {sensors && <small role="status">{sensorNote}</small>}
+        </div>
+      )}
       <div className="city-stage">
         <div
           ref={host}
@@ -471,53 +482,57 @@ export default function BengaluruMap({ openStudy }: { openStudy: () => void }) {
             >
               Retry
             </button>{" "}
-            <button onClick={openStudy}>Open study map</button>
+            {openStudy && <button onClick={openStudy}>Open study map</button>}
           </div>
         )}
       </div>
-      <div className="city-inspector" aria-live="polite">
-        {selection ? (
-          <>
-            <strong>{selection.name}</strong>
-            <span>
-              {selection.kind} · {selection.detail}
-            </span>
-            {selection.link && (
-              <a href={selection.link}>Explore traffic history ↗</a>
+      {!Transit && (
+        <>
+          <div className="city-inspector" aria-live="polite">
+            {selection ? (
+              <>
+                <strong>{selection.name}</strong>
+                <span>
+                  {selection.kind} · {selection.detail}
+                </span>
+                {selection.link && (
+                  <a href={selection.link}>Explore traffic history ↗</a>
+                )}
+              </>
+            ) : (
+              <span>
+                Zoom into a neighbourhood, then select a road or building to
+                inspect it.
+              </span>
             )}
-          </>
-        ) : (
-          <span>
-            Zoom into a neighbourhood, then select a road or building to inspect
-            it.
-          </span>
-        )}
-      </div>
-      <p>
-        <a
-          href={
-            "/workspace?view=traffic" +
-            (weatherPoint || area
-              ? "#from=" + (weatherPoint ?? neighbourhoods[area]).join(",")
-              : "")
-          }
-        >
-          {weatherPoint
-            ? "Plan a drive from this point"
-            : area
-              ? "Plan a drive from " + area
-              : "Plan a drive across Bengaluru"}{" "}
-          ↗
-        </a>
-      </p>
-      <NeighbourhoodWeather
-        key={weatherPoint?.join() ?? area}
-        area={weatherPoint ? "Selected map point" : area || "City centre"}
-        point={weatherPoint ?? undefined}
-      />
-      <small>
-        Click a point inside the Bengaluru map to check its weather.
-      </small>
+          </div>
+          <p>
+            <a
+              href={
+                "/workspace?view=traffic" +
+                (weatherPoint || area
+                  ? "#from=" + (weatherPoint ?? neighbourhoods[area]).join(",")
+                  : "")
+              }
+            >
+              {weatherPoint
+                ? "Plan a drive from this point"
+                : area
+                  ? "Plan a drive from " + area
+                  : "Plan a drive across Bengaluru"}{" "}
+              ↗
+            </a>
+          </p>
+          <NeighbourhoodWeather
+            key={weatherPoint?.join() ?? area}
+            area={weatherPoint ? "Selected map point" : area || "City centre"}
+            point={weatherPoint ?? undefined}
+          />
+          <small>
+            Click a point inside the Bengaluru map to check its weather.
+          </small>
+        </>
+      )}
       <p className="geo-credit">
         <a href="https://openfreemap.org/">OpenFreeMap</a> ·{" "}
         <a href="https://openmaptiles.org/">OpenMapTiles</a> ·{" "}

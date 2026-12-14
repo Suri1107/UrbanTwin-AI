@@ -2,7 +2,7 @@
 
 ## Namma Metro
 
-The city map and optional traffic overlay use [Reclaim City's public Bengaluru GTFS](https://github.com/reclaimchennai/India_GTFS/tree/main/karnataka/bengaluru). Stations and tracks are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. This community feed can lag operator changes. See the [BMRCL map](https://english.bmrc.co.in/schematic-route-map/) for comparison. The six-station [Pink Line opening](https://www.jica.go.jp/english/overseas/india/information/press/2026/1587234_70871.html) corresponds to Kalena Agrahara–SG Palya (Tavarekere) in the December 2026 feed.
+The Namma Metro tab uses [Reclaim City's public Bengaluru GTFS](https://github.com/reclaimchennai/India_GTFS/tree/main/karnataka/bengaluru). Stations and tracks are © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL. This community feed can lag operator changes. See the [BMRCL map](https://english.bmrc.co.in/schematic-route-map/) for comparison. The six-station [Pink Line opening](https://www.jica.go.jp/english/overseas/india/information/press/2026/1587234_70871.html) corresponds to Kalena Agrahara–SG Palya (Tavarekere) in the December 2026 feed.
 
 `GET /api/v1/city/metro` starts a background refresh on first use, after 24 hours or outside the feed service dates. The panel rechecks hourly while open. A failed download or validation preserves the last good network with a warning and a 15-minute retry delay. The first download needs internet. Run `python -m app.metro` from `backend` with the project environment to refresh manually. The backend keeps SHA-256-named originals and an atomically replaced `network.json` under `data/city-map/metro` or `URBANTWIN_METRO_DIR` (Compose volume `metrodata`).
 
@@ -13,6 +13,10 @@ The importer selects the longest scheduled trip per BMRCL line within calendar d
 For each direction, the importer groups full-length trips with matching station order. It computes median arrival and departure offsets from the first departure in GTFS `stop_times.txt`, including times past midnight. Each ride lasts from departure at the boarding station to arrival at the exit station, including intermediate stops. At each change it adds the directional minimum platform transfer from `transfers.txt` and half the connecting line's median train interval. Intervals come from `frequencies.txt` or consecutive departures within the same service and direction. Half an interval approximates an unsynchronised connection.
 
 The result is a typical estimate for the fewest-stop route, rounded once to minutes. It excludes the initial wait, station access, delays, and individual departure or service-day constraints. Missing directional timings, transfer rules or connection intervals result in an unavailable estimate. Recent topology-only caches rebuild from the saved ZIP without changing the download timestamp.
+
+### Trip simulation
+
+Playback uses the unrounded journey duration. For each pair of consecutive stations the marker follows the supplied track vertices, weighted by approximate distance. Acceleration and braking each take 15% of the simulated segment time. These are visual assumptions. The marker stays at stations for scheduled dwell, platform changes and estimated connection waits. No dwell is added where arrival and departure times are identical. Controls change playback speed without changing the forecast duration or price. The simulation is local to the tab and pauses when the page is hidden.
 
 ### Metro fares
 

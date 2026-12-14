@@ -27,7 +27,7 @@ test("mobile navigation keeps the current section in view and reaches every tab"
   await page.getByRole("button", { name: "Try a demo" }).click();
   const nav = page.getByRole("navigation", { name: "Workspace sections" });
   const links = nav.getByRole("link");
-  await expect(links).toHaveCount(11);
+  await expect(links).toHaveCount(12);
   const labels = await links.allTextContents();
   await page.getByRole("button", { name: "Next sections" }).click();
   await expect
@@ -52,7 +52,7 @@ test("mobile navigation keeps the current section in view and reaches every tab"
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(375);
-    if (!["City map", "Traffic intelligence"].includes(label)) {
+    if (!["City map", "Namma Metro", "Traffic intelligence"].includes(label)) {
       expect(
         await page.evaluate(() =>
           performance

@@ -11,7 +11,7 @@
   color: var(--cream);
   font-size: 14px;
 }
-.metro-panel .metro-toggle,
+.metro-panel .metro-count,
 .metro-filters,
 .metro-fields,
 .metro-detail,
@@ -21,15 +21,8 @@
   gap: 8px;
   flex-wrap: wrap;
 }
-.metro-panel .metro-toggle {
+.metro-panel .metro-count {
   font-weight: 650;
-  flex-direction: row;
-}
-.metro-panel .metro-toggle input {
-  width: 16px;
-  height: 16px;
-  accent-color: #993a5e;
-  margin: 0;
 }
 .metro-panel .metro-filters {
   flex: 1 1 520px;
@@ -71,6 +64,7 @@
   overflow-wrap: anywhere;
 }
 .metro-panel .metro-source {
+  order: 2;
   font-size: 12px;
   line-height: 1.55;
   color: #f5d9c6;
@@ -135,7 +129,94 @@
 .metro-trip li i {
   margin-right: 8px;
 }
+.metro-directions summary {
+  margin-top: 10px;
+  font-weight: 600;
+}
+.metro-playback {
+  order: 3;
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  gap: 6px;
+  background: #2c0d20;
+  border: 1px solid #83465d;
+  border-radius: 12px;
+  padding: 13px;
+  scroll-margin-top: 12px;
+}
+.metro-running,
+.metro-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.metro-running strong {
+  overflow-wrap: anywhere;
+}
+.metro-tag {
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 1.3px;
+  color: #ffc785;
+}
+.metro-clock {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.metro-panel .metro-start {
+  background: #802a48;
+  border-color: #ffc785;
+}
+.metro-actions button:last-child {
+  margin-left: auto;
+}
+.metro-actions button:disabled {
+  opacity: 0.5;
+}
+.metro-playback input[type="range"] {
+  accent-color: #ffc785;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  height: 22px;
+}
+.metro-train {
+  pointer-events: none;
+  z-index: 2;
+}
+.metro-train span {
+  background: #260e20;
+  color: #fff5db;
+  border-radius: 50%;
+  border: 3px solid;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  box-shadow:
+    0 0 0 2px #210918,
+    0 3px 12px #16010bd1;
+}
 @media (max-width: 600px) {
+  .metro-clock {
+    margin-left: 0;
+  }
+  .metro-running strong {
+    width: 100%;
+  }
+  .metro-actions {
+    gap: 6px;
+  }
+  .metro-actions button:last-child {
+    margin-left: 0;
+  }
+  .metro-playback {
+    padding: 10px;
+  }
   .metro-panel {
     padding: 10px;
     font-size: 13px;

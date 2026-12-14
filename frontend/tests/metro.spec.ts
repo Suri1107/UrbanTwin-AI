@@ -4,6 +4,8 @@ import {
   features,
   track,
   journeyTime,
+  measure,
+  position,
   journeyFare,
   durationLabel,
   type Network,
@@ -98,7 +100,7 @@ test("Metro time includes intermediate dwell and uses directional transfers only
     journeyTime(network, itinerary(network, a, b));
   expect(time("a", "d")?.total).toBe(360);
   expect(time("b", "d")?.total).toBe(180);
-  expect(time("a", "c")).toEqual({
+  expect(time("a", "c")).toMatchObject({
     rides: [120, 300],
     riding: 420,
     walking: 180,
@@ -112,6 +114,26 @@ test("Metro time includes intermediate dwell and uses directional transfers only
   expect(time("b", "b")).toBeNull();
   expect(durationLabel(3600)).toBe("1 hr");
   expect(durationLabel(3900)).toBe("1 hr 5 min");
+});
+
+test("Train follows bends in both directions and stops for changes and dwell", () => {
+  const trip = (a: string, b: string) =>
+    journeyTime(network, itinerary(network, a, b))!.phases.map(measure);
+  const phases = trip("a", "c");
+  expect(phases.map((s) => [s.kind, s.start, s.end])).toEqual([
+    ["ride", 0, 120],
+    ["walk", 120, 300],
+    ["wait", 300, 540],
+    ["ride", 540, 840],
+  ]);
+  expect(position(phases[0], 60)[1]).toBeGreaterThan(13);
+  expect(position(phases[1], 150)).toEqual([77.55, 13]);
+  expect(position(phases[2], 400)).toEqual([77.55, 13]);
+  expect(position(phases[3], 840)).toEqual([77.55, 12.93]);
+  const reverse = trip("d", "a");
+  expect(reverse.map((s) => s.kind)).toEqual(["ride", "stop", "ride"]);
+  expect(position(reverse[2], 240)).toEqual([77.55, 13]);
+  expect(position(reverse[2], 420)).toEqual([77.5, 13]);
 });
 
 test("Metro fares use the whole station pair and handle older caches", () => {
@@ -146,13 +168,21 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   await page.goto("/workspace?view=map");
   await page.getByRole("button", { name: "Try a demo" }).click();
   const panel = page.getByRole("region", { name: "Namma Metro" });
+  await expect(
+    page.getByRole("region", { name: "Citywide Bengaluru map" }),
+  ).toBeVisible();
+  await expect(panel).toHaveCount(0);
+  await page.getByRole("link", { name: "Namma Metro", exact: true }).click();
+  await expect(page).toHaveURL(/view=metro/);
+  await expect(
+    page.getByRole("heading", { name: "Namma Metro", level: 1 }),
+  ).toBeVisible();
   const button = (name: string) =>
     panel.getByRole("button", { name, exact: true });
   // The first response intentionally queues a background refresh and a second poll.
   await expect(panel).toContainText("Saved map", { timeout: 15000 });
   await button("Purple").click();
   await expect(panel).toContainText("West ↔ East · 3 stations");
-  await button("Plan Metro trip").click();
   const from = panel.getByRole("combobox", { name: "From station" });
   const to = panel.getByRole("combobox", { name: "To station" });
   await from.selectOption("a");
@@ -163,7 +193,15 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   await expect(fare).toHaveText("₹30 Standard one-way fare");
   await expect(panel).toContainText("4 min estimated connection wait");
   await expect(panel).toContainText("Change at Transfer");
+  await button("Start simulation").click();
+  await button("Pause").click();
+  await button("Reset simulation").click();
+  await button("Next station").click();
+  await expect(panel).toContainText("Change platforms at Transfer");
+  await button("Next station").click();
+  await expect(panel).toContainText("Arrived at South");
   await button("Reverse Metro trip").click();
+  await expect(button("Start simulation")).toBeVisible();
   await expect(panel).toContainText("Board at South");
   await expect(panel).toContainText("About 16 min");
   await expect(fare).toContainText("₹25");
@@ -174,18 +212,20 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   await to.selectOption("");
   await expect(panel.locator(".metro-duration")).toHaveCount(0);
   await expect(fare).toHaveCount(0);
-  await panel.getByRole("checkbox").uncheck();
-  await expect(from).toHaveCount(0);
-  await page
-    .getByRole("link", { name: "Traffic intelligence", exact: true })
-    .click();
-  await expect(panel.getByRole("checkbox")).not.toBeChecked();
-  await panel.getByRole("checkbox").check();
-  await expect(button("Plan Metro trip")).toBeVisible();
-  await button("Plan Metro trip").click();
+  await expect(button("Start simulation")).toHaveCount(0);
   await from.selectOption("a");
   await to.selectOption("b");
   await expect(panel).toContainText("About 2 min");
   await expect(fare).toContainText("₹10");
+  await button("Clear trip").click();
+  await expect(from).toHaveValue("");
+  await expect(to).toHaveValue("");
+  await page
+    .getByRole("link", { name: "Traffic intelligence", exact: true })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "Traffic intelligence", level: 1 }),
+  ).toBeVisible();
+  await expect(panel).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out" }).click();
 });

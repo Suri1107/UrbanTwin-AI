@@ -95,12 +95,24 @@ export function itinerary(network: Network, start: string, end: string): Leg[] {
   return legs;
 }
 
+export type Phase = Leg & {
+  kind: "ride" | "stop" | "walk" | "wait";
+  start: number;
+  end: number;
+};
+
 export function journeyTime(network: Network, legs: Leg[]) {
   if (!legs.length) return null;
   let riding = 0,
     walking = 0,
     waiting = 0;
   const rides: number[] = [];
+  const phases: Phase[] = [];
+  const add = (leg: Leg, kind: Phase["kind"], seconds: number) => {
+    if (seconds <= 0) return;
+    const start = phases.at(-1)?.end ?? 0;
+    phases.push({ ...leg, kind, start, end: start + seconds });
+  };
   for (const [i, { line, from, to }] of legs.entries()) {
     const reverse = from > to;
     const times = reverse ? line.reverse : line.forward;
@@ -112,19 +124,84 @@ export function journeyTime(network: Network, legs: Leg[]) {
     if (!Number.isFinite(duration) || duration <= 0) return null;
     rides.push(duration);
     riding += duration;
-    if (i === 0) continue;
-    const change = network.transfers?.find(
-      (t) =>
-        t.station === line.stops[from] &&
-        t.from === legs[i - 1].line.id &&
-        t.to === line.id,
-    );
-    if (!change || !times.interval) return null;
-    walking += change.seconds;
-    // Typical connection wait assuming arrival at a random point in the interval.
-    waiting += times.interval / 2;
+    if (i > 0) {
+      const change = network.transfers?.find(
+        (t) =>
+          t.station === line.stops[from] &&
+          t.from === legs[i - 1].line.id &&
+          t.to === line.id,
+      );
+      if (!change || !times.interval) return null;
+      walking += change.seconds;
+      // Typical connection wait assuming arrival at a random point in the interval.
+      waiting += times.interval / 2;
+      const platform = { line, from, to: from };
+      add(platform, "walk", change.seconds);
+      add(platform, "wait", times.interval / 2);
+    }
+    const step = reverse ? -1 : 1;
+    for (let station = from; station !== to; station += step) {
+      const k = reverse ? last - station : station;
+      if (station !== from)
+        add(
+          { line, from: station, to: station },
+          "stop",
+          times.departure[k] - times.arrival[k],
+        );
+      add(
+        { line, from: station, to: station + step },
+        "ride",
+        times.arrival[k + 1] - times.departure[k],
+      );
+    }
   }
-  return { rides, riding, walking, waiting, total: riding + walking + waiting };
+  return {
+    phases,
+    rides,
+    riding,
+    walking,
+    waiting,
+    total: riding + walking + waiting,
+  };
+}
+
+// Measure along the supplied bends between stations in local metre coordinates.
+export function measure(phase: Phase) {
+  const points = track(phase);
+  const distances = [0];
+  for (let i = 1; i < points.length; i++) {
+    const [x, y] = points[i - 1],
+      [lon, lat] = points[i];
+    distances.push(
+      distances[i - 1] + Math.hypot((lon - x) * 108450, (lat - y) * 110640),
+    );
+  }
+  return { ...phase, points, distances };
+}
+
+export function position(
+  segment: ReturnType<typeof measure>,
+  seconds: number,
+): Coordinate {
+  const { points, distances, start, end } = segment;
+  if (points.length === 1 || seconds <= start) return points[0];
+  if (seconds >= end) return points[points.length - 1];
+  const fraction = (seconds - start) / (end - start);
+  // Accelerate and brake over the first and last 15% of each hop.
+  const ramp = 0.15;
+  const progress =
+    fraction < ramp
+      ? fraction ** 2 / (2 * ramp)
+      : fraction > 1 - ramp
+        ? 1 - ramp - (1 - fraction) ** 2 / (2 * ramp)
+        : fraction - ramp / 2;
+  const distance = (distances[distances.length - 1] * progress) / (1 - ramp);
+  const i = distances.findIndex((d) => d > distance);
+  if (i < 1) return points[points.length - 1];
+  const portion =
+    (distance - distances[i - 1]) / (distances[i] - distances[i - 1]);
+  const [x, y] = points[i - 1];
+  return [x + portion * (points[i][0] - x), y + portion * (points[i][1] - y)];
 }
 
 export function durationLabel(seconds: number) {
@@ -295,9 +372,7 @@ export function installMetro(m: CityMap) {
 
 export function metroHit(m: CityMap, point: Point) {
   if (!m.getLayer("metro-station")) return;
-  // At street level, a viaduct can cover a road or building being inspected.
-  const targets = ["metro-station", "metro-label"];
-  if (m.getPitch() === 0 && m.getZoom() < 14) targets.push("metro-rail");
+  const targets = ["metro-station", "metro-label", "metro-rail"];
   return m.queryRenderedFeatures(
     [
       [point.x - 4, point.y - 4],

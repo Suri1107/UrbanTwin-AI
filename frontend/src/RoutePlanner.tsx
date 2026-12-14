@@ -14,8 +14,6 @@ import {
   linkedPlace,
   neighbourhoods,
 } from "./cityMapStyle";
-import { MetroPanel } from "./MetroPanel";
-import { metroHit } from "./metro";
 import { bengaluruTime } from "./bengaluruTime";
 import type { Place } from "./LocalityWeather";
 import { workspaceRequest } from "./workspaceRequest";
@@ -360,7 +358,6 @@ function PlannerMap({
   useEffect(() => {
     if (!map) return;
     function click(e: import("maplibre-gl").MapMouseEvent) {
-      if (map && metroHit(map, e.point)) return;
       const hits =
         map?.queryRenderedFeatures(e.point, { layers: ["route-casing"] }) ?? [];
       const hit = hits.find((f) => f.properties?.active);
@@ -555,7 +552,6 @@ function PlannerMap({
           </small>
         </section>
       )}
-      <MetroPanel map={map} />
       <div
         className="trip-map"
         ref={host}

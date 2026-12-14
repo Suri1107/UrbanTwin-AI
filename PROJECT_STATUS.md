@@ -8,13 +8,21 @@ The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website
 
 ## Namma Metro · 14 December 2026
 
+The dedicated **Namma Metro** tab at `/workspace?view=metro` now owns the Metro network, station planner, travel time, fares and [trip simulation](docs/DATA_SOURCES.md#trip-simulation). It shares the Bengaluru basemap and 3D buildings with City map. Neither City map nor Traffic intelligence loads the Metro panel. Choose two stations and use **Start simulation** to follow a journey. Playback covers train movement, station dwell, platform changes and connecting waits. It uses estimates and does not represent train telemetry.
+
+All 7,656 directed journeys finished at the expected station and matched their unrounded duration. Of these, 5,062 required a line change. The focused browser run passed 11 tests covering Metro, city map, traffic, operations and 12-tab navigation. The production build, type check and lint passed. Public hosting remains deferred.
+
+On the final Edge build, selecting Majestic on the map opened the station controls. Playback on the Kengeri to Kalena Agrahara trip moved the marker along the Purple Line. **Follow train** kept the marker centred in the 3D view, **Fit trip** restored the route and stepping forward 13 stations displayed the change at Majestic. Reversing and clearing reset playback. The 375 px mobile layout fit without horizontal overflow.
+
+### Earlier integration checks
+
 The City map and Traffic intelligence planners display a [standard one-way fare](docs/DATA_SOURCES.md#metro-fares) beside the journey time. All 7,656 directed fares for 88 stations matched feed `2026-12-07-311a147` (₹10–₹90). This verifies the import against the published feed, without independent operator confirmation of every fare. Edge checks showed ₹60 for Majestic to Kengeri and ₹90 for Kengeri to Kalena Agrahara in both directions. Desktop and 390 px views fit. All 11 focused backend tests and four Metro tests passed, along with type checking, lint and the production build.
 
 The Metro planner now gives an estimated duration for both map and selector input. All 7,656 ordered trips on feed `2026-12-07-311a147` returned a positive estimate. Direct trips had no transfer penalty. Edge showed Majestic to Kengeri in about 31 minutes and Kengeri to Kalena Agrahara in about 1 hour 28 minutes (63 minutes riding, 11 minutes changing platforms and 14 minutes of estimated connection waits). The 390 px layout fit. Initial waits and delays are excluded. The [method](docs/DATA_SOURCES.md#journey-time) uses the timetable and the direction of travel.
 
 Duration checks passed for 10 focused backend tests and all three Metro planner tests, plus TypeScript, lint and production build. The simulated refresh check initially exceeded five seconds and passed after allowing 15 seconds for the second poll. The full unrelated suites were not rerun for this addition.
 
-The City map includes an interactive Namma Metro layer and a station planner. Traffic intelligence has the same layer switched off by default. The [public GTFS import](docs/DATA_SOURCES.md#namma-metro) refreshes on demand after 24 hours and keeps the previous validated network on failure. It covers scheduled routes only. Hosting remains deferred.
+The initial Metro layer was tested on the city and traffic maps before moving to its dedicated tab. The [public GTFS import](docs/DATA_SOURCES.md#namma-metro) refreshes on demand after 24 hours and keeps the previous validated network on failure. It covers scheduled routes only. Hosting remains deferred.
 
 The local import checked at 12:18 IST returned `2026-12-07-311a147`, with 88 distinct stations on Purple, Green, Yellow and Pink. All 7,656 ordered pairs of different stations yielded connected legs and correctly oriented track endpoints. Local Edge verification included selecting Majestic on the map, toggling Metro in Traffic intelligence, isolating the six-station Pink section and planning Kengeri to Kalena Agrahara in both directions. The planner showed 26 stops and three changes via Majestic, Rashtreeya Vidyalaya Road and Jayadeva Hospital. It fit a 390 px viewport.
 

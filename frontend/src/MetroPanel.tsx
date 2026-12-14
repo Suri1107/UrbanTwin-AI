@@ -21,26 +21,20 @@ import {
 } from "./metro";
 import { bengaluruTime } from "./bengaluruTime";
 import "./metro.css";
+import BengaluruMap from "./BengaluruMap";
+import { MetroPlayback } from "./MetroPlayback";
 
 type Feed = { network: Network | null; stale: boolean; updating: boolean };
 type View = { map: CityMap | null };
 
-export function MetroPanel({
-  map,
-  initial = false,
-}: View & { initial?: boolean }) {
-  const [enabled, toggle] = useState(initial);
+export default function MetroWorkspace() {
+  return <BengaluruMap transit={MetroPanel} />;
+}
+
+function MetroPanel({ map }: View) {
   return (
     <section className="metro-panel" aria-label="Namma Metro">
-      <label className="metro-toggle">
-        <input
-          type="checkbox"
-          checked={enabled}
-          onChange={(e) => toggle(e.target.checked)}
-        />
-        <TrainFront size={18} aria-hidden /> Namma Metro
-      </label>
-      {enabled && <MetroFeed map={map} />}
+      <MetroFeed map={map} />
     </section>
   );
 }
@@ -104,7 +98,8 @@ function MetroFeed({ map }: View) {
   const n = feed.network;
   return (
     <>
-      <span>
+      <span className="metro-count">
+        <TrainFront size={19} aria-hidden />
         {n.lines.length} lines · {n.stations.length} stations
       </span>
       <MetroRoutes network={n} map={map} />
@@ -147,7 +142,6 @@ function MetroFeed({ map }: View) {
 
 function MetroRoutes({ network, map }: View & { network: Network }) {
   const [selected, filter] = useState("");
-  const [planning, plan] = useState(false);
   const [a, start] = useState(""),
     [b, end] = useState("");
   const [focus, inspect] = useState("");
@@ -164,7 +158,7 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
   };
   const line = network.lines.find((l) => l.id === selected);
   const legs = useMemo(() => itinerary(network, a, b), [network, a, b]);
-  const estimate = journeyTime(network, legs);
+  const estimate = useMemo(() => journeyTime(network, legs), [network, legs]);
   const fare = journeyFare(network, a, b);
   const stops = legs.reduce((n, l) => n + Math.abs(l.to - l.from), 0);
   function fit(points: [number, number][]) {
@@ -186,13 +180,11 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
     inspect("");
     start("");
     end("");
-    plan(false);
     fit(
       network.lines.filter((l) => !id || l.id === id).flatMap((l) => l.points),
     );
   }
   function route(from: string, to: string) {
-    plan(true);
     filter("");
     inspect("");
     start(from);
@@ -213,7 +205,7 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
       if (!map) return;
       const hit = metroHit(map, e.point);
       if (hit?.station) inspect(hit.station);
-      else if (hit?.line && !planning) show(hit.line);
+      else if (hit?.line && !a && !b) show(hit.line);
       else inspect("");
     }
     map.on("click", click);
@@ -224,7 +216,10 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
   return (
     <>
       <div className="metro-filters">
-        <button aria-pressed={!selected && !planning} onClick={() => show("")}>
+        <button
+          aria-pressed={!selected && !legs.length}
+          onClick={() => show("")}
+        >
           All lines
         </button>
         {network.lines.map((l) => (
@@ -237,13 +232,11 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
             {l.name.replace(/ Line$/, "")}
           </button>
         ))}
-        <button
-          className="metro-plan"
-          aria-expanded={planning}
-          onClick={() => (planning ? show("") : route("", ""))}
-        >
-          {planning ? "Close planner" : "Plan Metro trip"}
-        </button>
+        {(a || b) && (
+          <button className="metro-plan" onClick={() => show("")}>
+            Clear trip
+          </button>
+        )}
       </div>
       {line && (
         <div className="metro-detail">
@@ -266,101 +259,104 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
           </button>
         </div>
       )}
-      {planning && (
-        <>
-          <div className="metro-fields">
-            {(["From", "To"] as const).map((label, i) => (
-              <label key={label}>
-                {label} station
-                <select
-                  value={i ? b : a}
-                  onChange={(e) =>
-                    i ? route(a, e.target.value) : route(e.target.value, b)
-                  }
-                >
-                  <option value="">Choose a station</option>
-                  {stations.map((s) => (
-                    <option
-                      key={s.id}
-                      value={s.id}
-                      disabled={s.id === (i ? a : b)}
-                    >
-                      {stationName(s)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-            <button aria-label="Reverse Metro trip" onClick={() => route(b, a)}>
-              <ArrowRightLeft size={16} aria-hidden />
-            </button>
-          </div>
-          <div className="metro-trip" aria-live="polite">
-            {!a || !b ? (
-              "Choose two stations above or select a station on the map."
-            ) : !legs.length ? (
-              "No connected Metro route found."
-            ) : (
-              <>
-                <div className="metro-summary">
-                  <strong className="metro-duration">
-                    <Clock3 size={19} aria-hidden />
-                    {estimate
-                      ? "About " + durationLabel(estimate.total)
-                      : "Travel time unavailable"}
-                  </strong>
-                  <span className="metro-fare">
-                    <Ticket size={19} aria-hidden />
-                    {fare ? (
-                      <>
-                        <strong>{fare}</strong> Standard one-way fare
-                      </>
-                    ) : (
-                      "Fare unavailable"
-                    )}
-                  </span>
-                  <span>
-                    {stops} {stops === 1 ? "stop" : "stops"} ·{" "}
-                    {legs.length === 1
-                      ? "Direct"
-                      : legs.length === 2
-                        ? "1 change"
-                        : legs.length - 1 + " changes"}{" "}
-                    · Fewest stops
-                  </span>
-                </div>
-                {estimate && (
-                  <div className="metro-timing">
-                    {legs.length > 1 && (
-                      <span>
-                        {durationLabel(estimate.riding)} on trains ·{" "}
-                        {durationLabel(estimate.walking)} to change platforms ·{" "}
-                        {durationLabel(estimate.waiting)} estimated connection
-                        wait.{" "}
-                      </span>
-                    )}
-                    From first boarding. Excludes the initial wait and live
-                    delays.
-                  </div>
+      <div className="metro-fields">
+        {(["From", "To"] as const).map((label, i) => (
+          <label key={label}>
+            {label} station
+            <select
+              value={i ? b : a}
+              onChange={(e) =>
+                i ? route(a, e.target.value) : route(e.target.value, b)
+              }
+            >
+              <option value="">Choose a station</option>
+              {stations.map((s) => (
+                <option key={s.id} value={s.id} disabled={s.id === (i ? a : b)}>
+                  {stationName(s)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <button aria-label="Reverse Metro trip" onClick={() => route(b, a)}>
+          <ArrowRightLeft size={16} aria-hidden />
+        </button>
+      </div>
+      <div className="metro-trip" aria-live="polite">
+        {!a || !b ? (
+          "Choose two stations or tap the map to see the fare, travel time and trip simulation."
+        ) : !legs.length ? (
+          "No connected Metro route found."
+        ) : (
+          <>
+            <div className="metro-summary">
+              <strong className="metro-duration">
+                <Clock3 size={19} aria-hidden />
+                {estimate
+                  ? "About " + durationLabel(estimate.total)
+                  : "Travel time unavailable"}
+              </strong>
+              <span className="metro-fare">
+                <Ticket size={19} aria-hidden />
+                {fare ? (
+                  <>
+                    <strong>{fare}</strong> Standard one-way fare
+                  </>
+                ) : (
+                  "Fare unavailable"
                 )}
-                <ol>
-                  {legs.map(({ line, from, to }, i) => (
-                    <li key={i}>
-                      <i style={{ background: lineColor(line) }} />
-                      {i ? "Change at " : "Board at "}
-                      <b>{name(line.stops[from])}</b> · {line.name} towards{" "}
-                      {name(line.stops[from < to ? line.stops.length - 1 : 0])}{" "}
-                      → <b>{name(line.stops[to])}</b>
-                      {estimate && legs.length > 1 && (
-                        <b> · {durationLabel(estimate.rides[i])}</b>
-                      )}
-                    </li>
-                  ))}
-                </ol>
-              </>
+              </span>
+              <span>
+                {stops} {stops === 1 ? "stop" : "stops"} ·{" "}
+                {legs.length === 1
+                  ? "Direct"
+                  : legs.length === 2
+                    ? "1 change"
+                    : legs.length - 1 + " changes"}{" "}
+                · Fewest stops
+              </span>
+            </div>
+            {estimate && (
+              <div className="metro-timing">
+                {legs.length > 1 && (
+                  <span>
+                    {durationLabel(estimate.riding)} on trains ·{" "}
+                    {durationLabel(estimate.walking)} to change platforms ·{" "}
+                    {durationLabel(estimate.waiting)} estimated connection
+                    wait.{" "}
+                  </span>
+                )}
+                From first boarding. Excludes the initial wait and live delays.
+              </div>
             )}
-          </div>
-        </>
+            <details className="metro-directions">
+              <summary>Step-by-step directions</summary>
+              <ol>
+                {legs.map(({ line, from, to }, i) => (
+                  <li key={i}>
+                    <i style={{ background: lineColor(line) }} />
+                    {i ? "Change at " : "Board at "}
+                    <b>{name(line.stops[from])}</b> · {line.name} towards{" "}
+                    {name(line.stops[from < to ? line.stops.length - 1 : 0])} →{" "}
+                    <b>{name(line.stops[to])}</b>
+                    {estimate && legs.length > 1 && (
+                      <b> · {durationLabel(estimate.rides[i])}</b>
+                    )}
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </>
+        )}
+      </div>
+      {estimate && (
+        <MetroPlayback
+          key={JSON.stringify([network.version, a, b])}
+          map={map}
+          estimate={estimate}
+          name={name}
+          fitTrip={() => fit(legs.flatMap(track))}
+        />
       )}
     </>
   );

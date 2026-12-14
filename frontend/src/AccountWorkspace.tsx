@@ -22,6 +22,7 @@ import {
   MessageSquare as ChatIcon,
   LogOut,
   Map as MapIcon,
+  TrainFront,
   RefreshCw,
   RadioTower,
   Settings2,
@@ -58,6 +59,7 @@ import { SeriesChart } from "./SeriesChart";
 
 type Metric = "temperature" | "pm25";
 const BengaluruMap = lazy(() => import("./BengaluruMap"));
+const MetroWorkspace = lazy(() => import("./MetroPanel"));
 type Settings = { metric: Metric; days: number };
 type Profile = { display_name: string; settings: Settings; demo: boolean };
 type Reading = { day: string; mean_value: number; hours: number };
@@ -249,6 +251,7 @@ function DailyHistory({ data, metric }: { data: History; metric: Metric }) {
 const sections = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "map", label: "City map", icon: MapIcon },
+  { id: "metro", label: "Namma Metro", icon: TrainFront },
   { id: "traffic", label: "Traffic intelligence", icon: ChartNoAxesCombined },
   { id: "environment", label: "Environment", icon: CloudRain },
   { id: "sensors", label: "Sensor network", icon: RadioTower },
@@ -907,6 +910,11 @@ function PrivateView({
         {error && <p role="alert">{error}</p>}
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}
         {section.id === "map" && <CityMapView onExit={onExit} />}
+        {section.id === "metro" && (
+          <Suspense fallback={<LoadingPanel label="Opening Namma Metro…" />}>
+            <MetroWorkspace />
+          </Suspense>
+        )}
         {section.id === "traffic" && (
           <>
             <Suspense
