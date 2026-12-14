@@ -192,7 +192,27 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   const fare = panel.locator(".metro-fare");
   await expect(fare).toHaveText("₹30 Standard one-way fare");
   await expect(panel).toContainText("4 min estimated connection wait");
-  await expect(panel).toContainText("Change at Transfer");
+  const table = panel.getByRole("table", {
+    name: "Metro stations and train changes",
+  });
+  const rows = table.locator("tbody tr");
+  await expect(table).toBeVisible();
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().getByRole("rowheader")).toContainText(
+    "Purple Line",
+  );
+  await expect(rows.first().getByRole("cell")).toHaveText([
+    "West",
+    "Transfer",
+    "Change to Green Line",
+    "2 min",
+  ]);
+  await expect(rows.last().getByRole("cell")).toHaveText([
+    "Transfer",
+    "South",
+    "Exit at destination",
+    "5 min",
+  ]);
   await button("Start simulation").click();
   await button("Pause").click();
   await button("Reset simulation").click();
@@ -202,16 +222,30 @@ test("Metro filters and trip planning work with cached stations and no map tiles
   await expect(panel).toContainText("Arrived at South");
   await button("Reverse Metro trip").click();
   await expect(button("Start simulation")).toBeVisible();
-  await expect(panel).toContainText("Board at South");
+  await expect(rows.first().getByRole("rowheader")).toContainText("Green Line");
+  await expect(rows.first().getByRole("cell")).toHaveText([
+    "South",
+    "Transfer",
+    "Change to Purple Line",
+    "4 min",
+  ]);
   await expect(panel).toContainText("About 16 min");
   await expect(fare).toContainText("₹25");
   await from.selectOption("d");
   await expect(panel).toContainText("Direct");
+  await expect(rows).toHaveCount(1);
+  await expect(rows.first().getByRole("cell")).toHaveText([
+    "East",
+    "West",
+    "Exit at destination",
+    "7 min",
+  ]);
   await expect(panel).toContainText("About 7 min");
   await expect(fare).toContainText("₹20");
   await to.selectOption("");
   await expect(panel.locator(".metro-duration")).toHaveCount(0);
   await expect(fare).toHaveCount(0);
+  await expect(table).toHaveCount(0);
   await expect(button("Start simulation")).toHaveCount(0);
   await from.selectOption("a");
   await to.selectOption("b");

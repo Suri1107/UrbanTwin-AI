@@ -118,20 +118,79 @@
   color: #f5d9c6;
   margin-top: 5px;
 }
-.metro-trip ol {
-  display: grid;
-  list-style: none;
-  gap: 6px;
-  margin: 8px 0 0;
-  padding: 0;
-  line-height: 1.5;
-}
-.metro-trip li i {
-  margin-right: 8px;
-}
 .metro-directions summary {
   margin-top: 10px;
   font-weight: 600;
+}
+.metro-directions table {
+  width: 100%;
+  text-align: left;
+  margin-top: 10px;
+  line-height: 1.4;
+  border-collapse: separate;
+  border-spacing: 0;
+  background: #361426;
+  border: 1px solid #784359;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.metro-directions th,
+.metro-directions td {
+  padding: 10px 12px;
+  text-align: left;
+}
+.metro-directions thead th {
+  color: #f5d9c6;
+  background: #552139;
+  font-size: 13px;
+}
+.metro-directions tbody :is(th, td) {
+  border-top: 1px solid #67374e;
+}
+.metro-directions small {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: #f5d9c6;
+  margin-top: 2px;
+}
+.metro-directions i {
+  margin-right: 7px;
+}
+.metro-directions td b {
+  display: inline-block;
+}
+.metro-directions td[data-label="Ride time"] {
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .metro-directions thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .metro-directions :is(table, tbody, tr, tbody th) {
+    display: block;
+  }
+  .metro-directions tbody th {
+    background: #552139;
+  }
+  .metro-directions tbody td {
+    display: grid;
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 8px;
+    padding: 5px 12px;
+    border-top: none;
+  }
+  .metro-directions td::before {
+    content: attr(data-label);
+    color: #f5d9c6;
+  }
+  .metro-directions td:last-child {
+    padding-bottom: 10px;
+  }
 }
 .metro-playback {
   order: 3;

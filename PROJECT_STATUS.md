@@ -8,6 +8,8 @@ The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website
 
 ## Namma Metro · 14 December 2026
 
+The step-by-step table opens on station selection and shows the train direction, boarding and exit stations, next line and ride time. The Kengeri to Kalena Agrahara check showed changes at Majestic, Rashtreeya Vidyalaya Road and Jayadeva Hospital. Local Edge checks verified this trip in both directions and a direct ride at 1420 px and 375 px. The five Metro tests, type check, lint and production build passed.
+
 The dedicated **Namma Metro** tab at `/workspace?view=metro` now owns the Metro network, station planner, travel time, fares and [trip simulation](docs/DATA_SOURCES.md#trip-simulation). It shares the Bengaluru basemap and 3D buildings with City map. Neither City map nor Traffic intelligence loads the Metro panel. Choose two stations and use **Start simulation** to follow a journey. Playback covers train movement, station dwell, platform changes and connecting waits. It uses estimates and does not represent train telemetry.
 
 All 7,656 directed journeys finished at the expected station and matched their unrounded duration. Of these, 5,062 required a line change. The focused browser run passed 11 tests covering Metro, city map, traffic, operations and 12-tab navigation. The production build, type check and lint passed. Public hosting remains deferred.

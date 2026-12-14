@@ -10,7 +10,7 @@
 
 ## Plan a Namma Metro trip
 
-Open [Namma Metro](http://127.0.0.1:5173/workspace?view=metro) in the workspace. Select a coloured line to see its terminals. Choose two stations from the lists or tap stations on the map and use **Start here** and **End here**. The planner highlights the route with the fewest stops. Expand **Step-by-step directions** to see where to board and change trains.
+Open [Namma Metro](http://127.0.0.1:5173/workspace?view=metro) in the workspace. Select a coloured line to see its terminals. Choose two stations from the lists or tap stations on the map and use **Start here** and **End here**. The planner highlights the route with the fewest stops. The **Step-by-step directions** table opens automatically. Read each row to find the line and direction, boarding station, exit station, next line and ride time. At an interchange, the next row starts at the station where you get off.
 
 Choose **Start simulation** to watch the trip on the Bengaluru map. **Follow train** centres the moving marker in 3D. Drag the map to explore independently or use **Fit trip** to return to the full route. You can pause, reset, change speed, skip to the next station or drag the timeline. Changing endpoints resets playback. The simulation uses scheduled travel and estimated waits. It does not track live train positions.
 

@@ -329,22 +329,67 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
                 From first boarding. Excludes the initial wait and live delays.
               </div>
             )}
-            <details className="metro-directions">
+            <details
+              className="metro-directions"
+              open
+              key={JSON.stringify([a, b])}
+            >
               <summary>Step-by-step directions</summary>
-              <ol>
-                {legs.map(({ line, from, to }, i) => (
-                  <li key={i}>
-                    <i style={{ background: lineColor(line) }} />
-                    {i ? "Change at " : "Board at "}
-                    <b>{name(line.stops[from])}</b> · {line.name} towards{" "}
-                    {name(line.stops[from < to ? line.stops.length - 1 : 0])} →{" "}
-                    <b>{name(line.stops[to])}</b>
-                    {estimate && legs.length > 1 && (
-                      <b> · {durationLabel(estimate.rides[i])}</b>
-                    )}
-                  </li>
-                ))}
-              </ol>
+              <table aria-label="Metro stations and train changes">
+                <thead>
+                  <tr>
+                    <th scope="col">Train</th>
+                    <th scope="col">Board at</th>
+                    <th scope="col">Get off at</th>
+                    <th scope="col">Next step</th>
+                    {estimate && <th scope="col">Ride time</th>}
+                  </tr>
+                </thead>
+                <tbody>
+                  {legs.map(({ line, from, to }, i) => {
+                    const next = legs[i + 1]?.line;
+                    const terminal =
+                      line.stops[from < to ? line.stops.length - 1 : 0];
+                    return (
+                      <tr key={i}>
+                        <th scope="row">
+                          <i
+                            style={{ background: lineColor(line) }}
+                            aria-hidden
+                          />
+                          {line.name}
+                          <small>Towards {name(terminal)}</small>
+                        </th>
+                        <td data-label="Board at">{name(line.stops[from])}</td>
+                        <td data-label="Get off at">
+                          <strong>{name(line.stops[to])}</strong>
+                        </td>
+                        <td data-label="Next step">
+                          {next ? (
+                            <span>
+                              Change to{" "}
+                              <b>
+                                <i
+                                  style={{ background: lineColor(next) }}
+                                  aria-hidden
+                                />
+                                {next.name}
+                              </b>
+                            </span>
+                          ) : (
+                            "Exit at destination"
+                          )}
+                        </td>
+                        {estimate && (
+                          <td data-label="Ride time">
+                            {durationLabel(estimate.rides[i])}
+                          </td>
+                        )}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </details>
           </>
         )}
