@@ -2,9 +2,15 @@
 
 UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable data pipeline, virtual sensors, traffic and weather studies, one-hour forecasts, simulations, a city copilot, pipeline monitoring and saved reports. The [roadmap](ROADMAP.md) lists the acceptance checks.
 
-## Next work · 14 December 2026
+## Next work · 18 December 2026
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
+
+## Station guide · 18 December 2026
+
+The [Namma Metro station guide](docs/DATA_SOURCES.md#station-guide) pairs the local 22 November OpenFreeMap archive with the rail network. The local index contains 5,623 named places including 91 police stations, 826 hospitals, 580 hotels, 3,319 restaurants and 807 sights. All 88 stops had at least one mapped result per category within 8 km. Distances are straight-line estimates. Coverage and services have not been verified on site.
+
+Four backend tests and nine Metro and station guide tests passed, including nearest-stop search, mobile layout, marker spacing, offline map failure, replay and transfers. TypeScript, lint, formatting and the production build passed with the existing large map bundle warning. Generated data remains local. The guide does not depend on Supabase.
 
 ## Bengaluru map styling · 14 December 2026
 

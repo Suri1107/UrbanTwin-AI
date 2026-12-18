@@ -8,6 +8,7 @@ from contextlib import closing
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Response
+from fastapi.responses import FileResponse
 
 BOUNDS = (77.34, 12.73, 77.90, 13.24)
 MIN_ZOOM, MAX_ZOOM = 7, 14
@@ -40,6 +41,18 @@ def places():
         return []
     path = archive_dir() / (edition + ".places.json")
     return json.loads(path.read_bytes()) if path.is_file() else []
+
+
+@router.get("/venues")
+def venues():
+    edition = source().get("revision", "")
+    if re.fullmatch(r"[0-9]{8}_[0-9]{6}_[a-z0-9]+", edition):
+        path = archive_dir() / (edition + ".venues.json")
+        if path.is_file():
+            return FileResponse(
+                path, media_type="application/json", headers={"Cache-Control": "no-cache"}
+            )
+    raise HTTPException(404, "Station guide unavailable for this map edition")
 
 
 @router.get("/{revision}/{z}/{x}/{y}.pbf")

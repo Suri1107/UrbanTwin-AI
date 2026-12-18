@@ -8,6 +8,16 @@ The Namma Metro tab uses [Reclaim City's public Bengaluru GTFS](https://github.c
 
 The importer selects the longest scheduled trip per BMRCL line within calendar date ranges, joins platforms by parent station and checks track order, coverage, interchanges and city bounds. The planner traverses adjacent stations in both directions, with one step per stop. It clips the supplied track at the boarding and exit stations. Rail colours identify lines independently of road speed.
 
+### Station guide
+
+Run `node frontend/scripts/index-localities.mjs` after importing a city map. It builds both locality labels and `data/city-map/<revision>.venues.json` from the local OpenFreeMap archive. The guide uses zoom 14 OpenMapTiles points of interest from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. The date in the guide identifies the map edition. Rebuilding the Metro schedule alone does not refresh places.
+
+The index keeps named hospitals, police stations, hotels, restaurants and sights including parks, museums, attractions, monuments and malls. Hospital and police entries must also match a name filter to reduce unrelated listings. The guide excludes recognisable animal hospitals, traffic and cyber police units. The filters can miss local names. Matching names in the same category within about 60 m are merged to reduce duplicate markers. Community labels may be incomplete, outdated or incorrectly classified. No opening hours, medical capability or emergency availability is verified.
+
+`GET /api/v1/city/tiles/venues` serves only the active edition. Missing files return 404 and leave train planning available. The browser ranks places by great-circle distance from the GTFS station point. **All** returns one per category within 8 km. Selecting a category returns up to five within that radius. Citywide name search can also find places beyond 8 km and compares every station to the mapped point. The closest station by distance may differ from the best entrance or walking route. Choosing the walking link sends the two map coordinates to Google Maps. Looking up places in the guide requires no device location or external search service.
+
+For a local coverage check, enable `URBANTWIN_GUIDE_TESTS=1` and `URBANTWIN_SPATIAL_TESTS=1` with the seeded workspace and run the frontend Playwright suite for `tests/stationGuide.spec.ts`. The archive test checks all stations and uses Kengeri and Lalbagh as examples.
+
 ### Journey time
 
 For each direction, the importer groups full-length trips with matching station order. It computes median arrival and departure offsets from the first departure in GTFS `stop_times.txt`, including times past midnight. Each ride lasts from departure at the boarding station to arrival at the exit station, including intermediate stops. At each change it adds the directional minimum platform transfer from `transfers.txt` and half the connecting line's median train interval. Intervals come from `frequencies.txt` or consecutive departures within the same service and direction. Half an interval approximates an unsynchronised connection.

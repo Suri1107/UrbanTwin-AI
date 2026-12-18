@@ -26,9 +26,18 @@ def test_import_and_serve_city_tile(tmp_path, monkeypatch):
     with TestClient(create_app()) as client:
         source = "/api/v1/city/tiles/source"
         assert client.get(source).json()["mode"] == "online"
+        guide = "/api/v1/city/tiles/venues"
+        assert client.get(guide).status_code == 404
         importer.run()
         result = client.get(source).json()
         assert result["mode"] == "local" and result["tile_count"] == 1
+        assert client.get(guide).status_code == 404
+        venues = {
+            "revision": revision,
+            "entries": [{"name": "Sample Park", "kind": "sights", "point": [77.5, 13]}],
+        }
+        (tmp_path / f"{revision}.venues.json").write_text(json.dumps(venues))
+        assert client.get(guide).json() == venues
         url = result["tiles"][0].format(z=14, x=11730, y=7596)
         response = client.get(url)
         assert (
