@@ -93,7 +93,10 @@ def test_cache_offline_replay_and_edition(monkeypatch):
             "weather": "updated",
             "air": "fallback",
         }
-        fallback = client.get(api).json()["feeds"]["air"]
+        response = client.get(api)
+        assert response.headers["cache-control"] == "no-store"
+        assert response.headers["content-encoding"] == "gzip"
+        fallback = response.json()["feeds"]["air"]
         assert refresh(
             engine, fetch=lambda url: pytest.fail("retried during backoff")
         ) == {

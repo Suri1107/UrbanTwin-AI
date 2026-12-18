@@ -8,6 +8,12 @@ Check [database readiness](http://127.0.0.1:5173/api/v1/ready) through the dashb
 
 ## Owner monitoring
 
+### Performance checks
+
+In Edge, use a fresh profile with browser caching enabled. Load the sign-in page, then request each public endpoint twice through the dashboard proxy. Inspect transferred bytes in the Network panel. The first response for `city/tiles/places`, `city/tiles/venues` and a current `city/metro` can use gzip. A matching ETag permits a 304 with no body. Files are checked on each request by path, file identity, size and timestamps. Publish updates by replacing files atomically. The API retains at most six source files, two decoded metro editions and twelve encoded responses per process. Restarting the API clears those memory caches.
+
+The current metro validity window is checked on every request. Stale and updating metro responses bypass reuse. The environment endpoint queries the database every time and compresses the response on demand. Account and admin responses stay outside these caches. The private dashboard JavaScript loads when a session is established. The map rendering library still loads separately when needed.
+
 ### Visit patterns
 
 The [admin insights page](http://127.0.0.1:5173/admin?view=insights) requires database revision `0015_engagement`. Upgrade the database before rolling out the updated API. The owner overview requests `engagement=true` to calculate the charts in the same SQL statement as the totals. The database checks the owner session again inside the aggregate function.

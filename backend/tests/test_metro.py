@@ -86,6 +86,11 @@ def test_cache_refresh_keeps_last_good_map(tmp_path, monkeypatch):
 
         assert read() == {"network": None, "stale": True, "updating": True}
         fresh = read()
+        path = "/api/v1/city/metro"
+        tag = client.get(path).headers["etag"]
+        before = metro._decode.cache_info().hits
+        assert client.get(path, headers={"If-None-Match": tag}).status_code == 304
+        assert metro._decode.cache_info().hits == before + 1
         data = fresh["network"]
         assert not fresh["stale"] and not fresh["updating"]
         assert data["lines"][0]["stops"] == ["w", "mid"]
@@ -105,7 +110,8 @@ def test_cache_refresh_keeps_last_good_map(tmp_path, monkeypatch):
         assert requests == [metro.URL]
         old = {k: v for k, v in data.items() if k != "fare_paise"}
         (tmp_path / "network.json").write_text(json.dumps(old))
-        assert read()["updating"]
+        upgrading = client.get(path, headers={"If-None-Match": tag})
+        assert upgrading.json()["updating"] and upgrading.headers["cache-control"] == "no-store"
         assert read()["network"] == data
         assert requests == [metro.URL]
         data["checked_at"] = (datetime.now(metro.IST) - timedelta(days=2)).isoformat()

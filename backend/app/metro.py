@@ -12,13 +12,15 @@ import zipfile
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from functools import lru_cache
 from math import hypot
 from pathlib import Path
 from statistics import median
 from time import monotonic
 from urllib.request import Request, urlopen
 
-from fastapi import APIRouter, BackgroundTasks, Response
+from fastapi import APIRouter, BackgroundTasks, Response, Request as ClientRequest
+from app.public_data import file_bytes, public_json
 
 from app.city_tiles import BOUNDS, archive_dir
 
@@ -269,12 +271,21 @@ def directory():
     return Path(os.environ.get("URBANTWIN_METRO_DIR", archive_dir() / "metro"))
 
 
-def saved_network(root):
+@lru_cache(maxsize=2)
+def _decode(raw):
+    # Only immutable feed content is reusable. Check validity and refresh state per request.
+    doc = json.loads(raw)
+    body = json.dumps({"network": doc, "stale": False, "updating": False},
+                      ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    return doc, body
+
+
+def _snapshot(root):
     now = datetime.now(IST)
     data = None
     stale = True
     try:
-        doc = json.loads((root / "network.json").read_bytes())
+        doc, body = _decode(file_bytes(root / "network.json"))
         age = now - datetime.fromisoformat(doc["checked_at"])
         if doc["lines"] and doc["stations"] and doc["source"] == URL:
             stale = (not timedelta(0) <= age < timedelta(days=1)
@@ -282,21 +293,29 @@ def saved_network(root):
             data = doc
     except (OSError, ValueError, KeyError, TypeError):
         pass
+    return data, stale, body if data is not None else None
+
+
+def saved_network(root):
+    data, stale, _ = _snapshot(root)
     return data, stale
 
 
 @router.get("/metro")
-def network(background: BackgroundTasks, response: Response):
+def network(background: BackgroundTasks, response: Response, request: ClientRequest):
     global _busy
     response.headers["Cache-Control"] = "no-store"
     root = directory()
-    data, stale = saved_network(root)
+    data, stale, body = _snapshot(root)
     with LOCK:
         upgrade = not stale and ("transfers" not in data or "fare_paise" not in data)
         if (stale or upgrade) and not _busy and monotonic() >= _retry_after:
             _busy = True
             background.add_task(refresh, root, data if upgrade else None)
-        return {"network": data, "stale": stale, "updating": _busy}
+        result = {"network": data, "stale": stale, "updating": _busy}
+    if stale or result["updating"]:
+        return result
+    return public_json(request, body)
 
 
 if __name__ == "__main__":

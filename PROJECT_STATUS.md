@@ -4,6 +4,19 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 18 December 2026
 
+### Caching and performance · Phase 5
+
+Added [public data revalidation](docs/SETUP.md#performance-checks), on-demand environment compression and deferred private dashboard loading. No new service is required. Local Edge recorded 390,720 bytes of initial sign-in JavaScript before and 262,111 after. Opening a signed-in dashboard still loads the private chunk.
+
+| Public data | Previous transfer | First optimized transfer | Unchanged repeat |
+| --- | ---: | ---: | ---: |
+| Place names | 101,269 B | 24,303 B | 300 B |
+| Guide venues | 432,519 B | 97,320 B | 300 B |
+| Current metro | 62,098 B | 9,269 B | 300 B |
+| Environment | 58,429 B | 10,140 B | 10,139 B |
+
+These are local Edge Resource Timing estimates including header overhead. The repeat column uses the seventh request in a fresh browser session. Timing varied with load. The full backend run passed 91 tests, and the selected Edge suite passed 21. After the final metro parsing optimization, seven focused tests passed and the proxy benchmark was repeated. Production load remains unverified.
+
 ### Admin analytics · Phase 4
 
 Applied `0015_engagement` locally. [Visit patterns](docs/SETUP.md#visit-patterns) adds an owner-only hourly heatmap, repeat-visitor breakdown, tab filter and aggregate CSV. The migration reads existing view events without collecting new personal information. The reader role can execute the owner-checked aggregate and cannot select raw activity.

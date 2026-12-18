@@ -38,6 +38,20 @@ def test_import_and_serve_city_tile(tmp_path, monkeypatch):
         }
         (tmp_path / f"{revision}.venues.json").write_text(json.dumps(venues))
         assert client.get(guide).json() == venues
+        places = tmp_path / f"{revision}.places.json"
+        places.write_text('[{"name":"Park"}]')
+        for path in (guide, "/api/v1/city/tiles/places"):
+            first = client.get(path, headers={"Accept-Encoding": "gzip"})
+            assert first.headers["content-encoding"] == "gzip"
+            assert first.headers["vary"] == "Accept-Encoding"
+            tag = first.headers["etag"]
+            cached = client.get(path, headers={"If-None-Match": "W/" + tag})
+            assert cached.status_code == 304 and cached.content == b""
+            plain = client.get(path, headers={"Accept-Encoding": "gzip;q=0", "If-None-Match": tag})
+            assert "content-encoding" not in plain.headers and plain.json() == first.json()
+        places.write_text('[{"name":"New Park"}]')
+        updated = client.get(path, headers={"If-None-Match": tag})
+        assert updated.status_code == 200 and updated.json()[0]["name"] == "New Park"
         url = result["tiles"][0].format(z=14, x=11730, y=7596)
         response = client.get(url)
         assert (

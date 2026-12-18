@@ -7,8 +7,9 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-from fastapi import APIRouter, HTTPException, Response
-from fastapi.responses import FileResponse
+from fastapi import APIRouter, HTTPException, Request, Response
+
+from app.public_data import file_bytes, public_json
 
 BOUNDS = (77.34, 12.73, 77.90, 13.24)
 MIN_ZOOM, MAX_ZOOM = 7, 14
@@ -35,23 +36,21 @@ def source():
 
 
 @router.get("/places")
-def places():
+def places(request: Request):
     edition = source().get("revision", "")
     if not re.fullmatch(r"[0-9]{8}_[0-9]{6}_[a-z0-9]+", edition):
         return []
     path = archive_dir() / (edition + ".places.json")
-    return json.loads(path.read_bytes()) if path.is_file() else []
+    return public_json(request, file_bytes(path)) if path.is_file() else []
 
 
 @router.get("/venues")
-def venues():
+def venues(request: Request):
     edition = source().get("revision", "")
     if re.fullmatch(r"[0-9]{8}_[0-9]{6}_[a-z0-9]+", edition):
         path = archive_dir() / (edition + ".venues.json")
         if path.is_file():
-            return FileResponse(
-                path, media_type="application/json", headers={"Cache-Control": "no-cache"}
-            )
+            return public_json(request, file_bytes(path))
     raise HTTPException(404, "Station guide unavailable for this map edition")
 
 
