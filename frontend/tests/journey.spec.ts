@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   await page.route("**/api/v1/users/voice", (r) =>
@@ -33,7 +34,7 @@ test("voice error recovery separates service failures from mic permissions", asy
     });
   });
   await page.goto("/workspace?view=settings");
-  await page.getByText("Try a demo").click();
+  await startTestSession(page);
   const voice = page.getByRole("button", { name: "Voice assistant" });
   await voice.click();
   await expect(page.getByRole("alert")).toContainText("could not connect");
@@ -56,7 +57,7 @@ test("English commands after a language change select real metro stops", async (
   page,
 }) => {
   await page.goto("/workspace?view=settings");
-  await page.getByText("Try a demo").click();
+  await startTestSession(page);
   const command = async (phrase: string) => {
     const input = page.getByLabel("Voice command", { exact: true });
     await input.fill(phrase);
@@ -122,7 +123,7 @@ test("voice opens planner and matches journey request", async ({ page }) => {
     Object.assign(window, { SpeechRecognition: Recognition });
   });
   await page.goto("/workspace?view=settings");
-  await page.getByText("Try a demo").click();
+  await startTestSession(page);
   await page.getByRole("button", { name: "Voice assistant" }).click();
   await expect(page.getByLabel("Journey request")).toBeVisible();
   await page.keyboard.press("Alt+Shift+v");
@@ -138,7 +139,7 @@ test("voice opens planner and matches journey request", async ({ page }) => {
 });
 test("city layers switch and display saved data", async ({ page }) => {
   await page.goto("/workspace?view=map");
-  await page.getByText("Try a demo").click();
+  await startTestSession(page);
   await page
     .getByRole("combobox", { name: "3D lighting" })
     .selectOption("night");
@@ -161,7 +162,7 @@ test("GPS creates a route only after opt-in and can be stopped", async ({
     accuracy: 10,
   });
   await page.goto("/workspace?view=emergency");
-  await page.getByText("Try a demo").click();
+  await startTestSession(page);
   await page
     .getByRole("combobox", { name: "Metro station" })
     .selectOption("majestic");

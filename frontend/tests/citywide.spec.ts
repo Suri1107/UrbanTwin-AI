@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 
 test("citywide coverage opens first and weather follows the chosen neighbourhood", async ({
@@ -23,7 +24,7 @@ test("citywide coverage opens first and weather follows the chosen neighbourhood
     }),
   );
   await page.goto("/workspace?view=map");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(
     page.getByRole("combobox", { name: "Map coverage" }),
   ).toHaveValue("city");

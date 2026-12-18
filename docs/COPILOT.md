@@ -1,6 +1,6 @@
 # City copilot
 
-Open [City copilot](http://127.0.0.1:5173/workspace?view=copilot) after signing in or selecting **Try a demo**. The copilot runs fixed, read-only queries against local study data. It works without an internet connection when the local web server, API and PostgreSQL are running. It has no language model, live weather or live traffic connection. The Environment and Traffic intelligence tabs handle current lookups.
+Open [City copilot](http://127.0.0.1:5173/workspace?view=copilot) after signing in. The copilot runs fixed, read-only queries against local study data. It works without an internet connection when the local web server, API and PostgreSQL are running. It has no language model, live weather or live traffic connection. The Environment and Traffic intelligence tabs handle current lookups.
 
 ## Follow a saved run
 

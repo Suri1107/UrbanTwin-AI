@@ -4,6 +4,10 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 18 December 2026
 
+### Welcome page
+
+Signed-out visitors choose Create an Account, Sign in as User or Sign in as Admin before entering credentials. Back clears the form. The demo button is removed. Browser fixtures use the existing temporary-session API directly. Verified all three paths at 375 px on the local site. Build, lint and 10 browser tests passed.
+
 ### Caching and performance · Phase 5
 
 Added [public data revalidation](docs/SETUP.md#performance-checks), on-demand environment compression and deferred private dashboard loading. No new service is required. Local Edge recorded 390,720 bytes of initial sign-in JavaScript before and 262,111 after. Opening a signed-in dashboard still loads the private chunk.

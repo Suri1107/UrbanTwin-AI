@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 import {
   itinerary,
@@ -166,7 +167,7 @@ test("Metro filters and trip planning work with cached stations and no map tiles
     }),
   );
   await page.goto("/workspace?view=map");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const panel = page.getByRole("region", { name: "Namma Metro" });
   await expect(
     page.getByRole("region", { name: "Citywide Bengaluru map" }),

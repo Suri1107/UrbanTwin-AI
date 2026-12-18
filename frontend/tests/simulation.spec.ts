@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 
 test("saved closure replays inaccessible trips, timeline and report", async ({
@@ -9,7 +10,7 @@ test("saved closure replays inaccessible trips, timeline and report", async ({
   );
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/workspace?view=simulations");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await page
     .getByLabel("Affected corridor")
     .selectOption({ label: "Indiranagar → Whitefield" });
@@ -64,7 +65,7 @@ test("weather follows a locality and an arbitrary Bengaluru coordinate", async (
     }),
   );
   await page.goto("/workspace?view=environment");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const box = page.getByLabel("Find a locality");
   await box.fill("Marathahalli");
   await page.getByRole("button", { name: /Marathahalli ·/ }).click();

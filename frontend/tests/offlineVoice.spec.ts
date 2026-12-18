@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 import { existsSync } from "node:fs";
 
@@ -30,7 +31,7 @@ test("synthetic speech through the capture worklet and Windows recognizer opens 
     });
   });
   await page.goto("/workspace?view=settings");
-  await page.getByText("Try a demo").click();
+  await startTestSession(page);
   await expect(page.getByLabel("Speech engine")).toHaveValue("windows");
   const result = page.waitForResponse(
     (r) => r.url().endsWith("/users/voice") && r.request().method() === "POST",

@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 
 test("inspect and filter study geometry, change perspective and reset the map on mobile", async ({
@@ -9,7 +10,7 @@ test("inspect and filter study geometry, change perspective and reset the map on
   );
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/workspace?view=map");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await page.getByRole("combobox", { name: "Map coverage" }).selectOption("");
   const twin = page.getByRole("region", {
     name: "Interactive geospatial twin",
@@ -97,7 +98,7 @@ test("a tagged building rises in 3D and returns to its footprint in 2D", async (
     await route.fulfill({ response, json: data });
   });
   await page.goto("/workspace?view=map");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await page.getByRole("combobox", { name: "Map coverage" }).selectOption("");
   const twin = page.getByRole("region", {
     name: "Interactive geospatial twin",

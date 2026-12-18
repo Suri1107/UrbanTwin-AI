@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 
@@ -34,7 +35,7 @@ test("saved weather, closure, copilot and downloaded report agree without extern
   test.setTimeout(60000);
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/workspace?view=environment");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(
     page.getByText(/Current update unavailable. Archive/),
   ).toBeVisible();
@@ -85,9 +86,13 @@ test("saved weather, closure, copilot and downloaded report agree without extern
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(1024);
   await page.getByRole("button", { name: "Sign out" }).click();
-  await expect(page.getByRole("button", { name: "Try a demo" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create an Account" }),
+  ).toBeVisible();
   await page.goBack();
-  await expect(page.getByRole("button", { name: "Try a demo" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create an Account" }),
+  ).toBeVisible();
   await expect(page.locator("article.city-inspector")).toHaveCount(0);
 });
 
@@ -96,15 +101,17 @@ test("a lost session clears report history and permits a fresh login", async ({
   context,
 }) => {
   await page.goto("/workspace?view=reports");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await page.getByRole("button", { name: "Generate report" }).click();
   const link = page.getByRole("link", { name: "PDF", exact: true });
   await expect(link).toBeVisible();
   await context.clearCookies();
   await link.click();
-  await expect(page.getByRole("button", { name: "Try a demo" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create an Account" }),
+  ).toBeVisible();
   await expect(link).toHaveCount(0);
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(page.getByText("No reports saved yet.")).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
 });

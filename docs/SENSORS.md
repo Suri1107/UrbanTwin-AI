@@ -1,6 +1,6 @@
 # Virtual sensor network
 
-Open the [sensor dashboard](http://127.0.0.1:5173/workspace?view=sensors) and choose **Try a demo**. Select an instrument for its last received value, sampling interval, coordinates and history. **Locate on city map** opens its position. Each marker links back to the matching instrument. The seven positions belong to the two central Bengaluru study cells.
+Open the [sensor dashboard](http://127.0.0.1:5173/workspace?view=sensors) and sign in. Select an instrument for its last received value, sampling interval, coordinates and history. **Locate on city map** opens its position. Each marker links back to the matching instrument. The seven positions belong to the two central Bengaluru study cells.
 
 ![Bengaluru virtual instrument network](images/sensor-network.png)
 

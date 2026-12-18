@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 
 test("demo opens private daily graphs and keeps preferences across a reload", async ({
@@ -9,7 +10,7 @@ test("demo opens private daily graphs and keeps preferences across a reload", as
   );
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(
     page.getByRole("heading", { name: "Daily mean temperature" }),
   ).toBeVisible();
@@ -43,10 +44,12 @@ test("demo opens private daily graphs and keeps preferences across a reload", as
   ).toBeLessThanOrEqual(375);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(
-    page.getByRole("button", { name: "Sign in as user", exact: true }),
+    page.getByRole("button", { name: "Sign in as User", exact: true }),
   ).toBeVisible();
   await page.reload();
-  await expect(page.getByRole("button", { name: "Try a demo" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create an Account" }),
+  ).toBeVisible();
 });
 
 test("a protected pipeline link survives sign-in, menu navigation and sign-out", async ({
@@ -73,7 +76,7 @@ test("a protected pipeline link survives sign-in, menu navigation and sign-out",
   await expect(
     page.getByRole("navigation", { name: "Workspace sections" }),
   ).toHaveCount(0);
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const menu = page.getByRole("navigation", { name: "Workspace sections" });
   await expect(
     menu.getByRole("link", { name: "Data engineering" }),
@@ -97,11 +100,13 @@ test("a protected pipeline link survives sign-in, menu navigation and sign-out",
   ).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(
-    other.getByRole("button", { name: "Sign in as user", exact: true }),
+    other.getByRole("button", { name: "Sign in as User", exact: true }),
   ).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/view=map/);
-  await expect(page.getByRole("button", { name: "Try a demo" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Create an Account" }),
+  ).toBeVisible();
 });
 
 test("overview handles loading, failure, empty history and expired sessions", async ({
@@ -137,7 +142,7 @@ test("overview handles loading, failure, empty history and expired sessions", as
       await route.fulfill({ status: 401, json: { detail: "Session ended." } });
   });
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   try {
     await expect(
       page.getByRole("status").filter({ hasText: "Loading daily history" }),
@@ -159,6 +164,6 @@ test("overview handles loading, failure, empty history and expired sessions", as
   state = "expired";
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Sign in as user", exact: true }),
+    page.getByRole("button", { name: "Sign in as User", exact: true }),
   ).toBeVisible();
 });

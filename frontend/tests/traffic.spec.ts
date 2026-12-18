@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 test("explore a dated traffic bottleneck, change corridor and inspect the hourly evidence", async ({
   page,
@@ -8,7 +9,7 @@ test("explore a dated traffic bottleneck, change corridor and inspect the hourly
   );
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/workspace?view=traffic");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(
     page.getByRole("heading", { name: "Traffic intelligence" }),
   ).toBeVisible();

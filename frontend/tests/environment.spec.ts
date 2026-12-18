@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { test, expect } from "@playwright/test";
 test.use({ timezoneId: "America/Los_Angeles" });
 test("compare rainfall scenarios, missing data and US AQI on mobile", async ({
@@ -41,7 +42,7 @@ test("compare rainfall scenarios, missing data and US AQI on mobile", async ({
     await route.fulfill({ response: res, json: data });
   });
   await page.goto("/workspace?view=environment");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await page.getByText(/Saved hourly study · Charts/).click();
   await expect(
     page.getByRole("heading", { name: "Waterlogging sensitivity" }),

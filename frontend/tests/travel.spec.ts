@@ -1,8 +1,9 @@
+import { startTestSession } from "./testSession";
 import { test, expect } from "@playwright/test";
 test("travel tools use the signed-in profile", async ({ page }) => {
   test.skip(process.env.URBANTWIN_GUIDE_TESTS !== "1");
   await page.goto("/workspace?view=emergency");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(page.locator('a[href="tel:112"]')).toBeVisible();
   await page
     .getByRole("combobox", { name: "Metro station" })

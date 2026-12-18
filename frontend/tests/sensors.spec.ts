@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 
 test("inspect persisted sensor faults and resume the event stream on mobile", async ({
@@ -9,7 +10,7 @@ test("inspect persisted sensor faults and resume the event stream on mobile", as
   );
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/workspace?view=sensors&sensor=virtual-speed");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(
     page.getByRole("heading", { name: "East avenue radar" }),
   ).toBeVisible();

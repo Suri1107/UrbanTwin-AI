@@ -1,6 +1,6 @@
 # One-hour Bengaluru traffic demand forecast
 
-Open [Predictive analytics](http://127.0.0.1:5173/workspace?view=predictions), choose **Try a demo**, then select **Indiranagar → Whitefield**, **4 December 2026** and **18:00 IST**. The synthetic scenario recorded 1,810 vehicles/hour. The fitted profile predicted 1,852.7 and the weekly baseline predicted 1,807. Use the hour slider or select a flagged hour to inspect another forecast.
+Open [Predictive analytics](http://127.0.0.1:5173/workspace?view=predictions), sign in, then select **Indiranagar → Whitefield**, **4 December 2026** and **18:00 IST**. The synthetic scenario recorded 1,810 vehicles/hour. The fitted profile predicted 1,852.7 and the weekly baseline predicted 1,807. Use the hour slider or select a flagged hour to inspect another forecast.
 
 ![Hourly demand and two forecasts on the Indiranagar to Whitefield corridor](images/forecast-demand.png)
 

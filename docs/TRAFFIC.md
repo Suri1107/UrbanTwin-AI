@@ -82,7 +82,7 @@ The study contains 8,064 synthetic hourly records across 12 directional corridor
 
 ## Explore a simulated rush hour
 
-Open [Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) and choose **Try a demo** if prompted. Select **Indiranagar → Whitefield**, set the date to **4 December 2026**, and compare 03:00 with 18:00 IST. In this scenario demand rises from 231 to 1,810 vehicles per hour and speed falls from 45.0 to 11.7 km/h. The 18:00 speed loss is 74% of the assumed 45 km/h free-flow speed.
+Open [Traffic intelligence](http://127.0.0.1:5173/workspace?view=traffic) and sign in if prompted. Select **Indiranagar → Whitefield**, set the date to **4 December 2026**, and compare 03:00 with 18:00 IST. In this scenario demand rises from 231 to 1,810 vehicles per hour and speed falls from 45.0 to 11.7 km/h. The 18:00 speed loss is 74% of the assumed 45 km/h free-flow speed.
 
 Select any corridor on the schematic or in the dropdown. The map, bottleneck ranking and four sector averages share the selected day and hour. The corridor chart shows hourly values for that day or daily averages for the full study. Expand **Hourly records** to check individual values. On the city map, **Synthetic traffic** shows the last study day's 18:00 snapshot. Selecting a dashed corridor links to its traffic history.
 

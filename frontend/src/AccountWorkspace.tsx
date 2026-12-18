@@ -1,5 +1,12 @@
 import { lazy, Suspense, useState, useEffect, type FormEvent } from "react";
-import { ArrowLeft, Box, UserRound, UserPlus, ShieldCheck } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Box,
+  UserRound,
+  UserPlus,
+  ShieldCheck,
+} from "lucide-react";
 import { sessionExpired } from "./workspaceRequest";
 import {
   type Profile,
@@ -15,8 +22,18 @@ import "./workspaceCursors.css";
 
 const PrivateView = lazy(() => import("./PrivateView"));
 
+const choices = [
+  ["signup", "Create an Account", UserPlus],
+  ["user", "Sign in as User", UserRound],
+  ["admin", "Sign in as Admin", ShieldCheck],
+] as const;
+type Mode = (typeof choices)[number][0];
+
 function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
-  const [signup, setSignup] = useState(false);
+  const [mode, setMode] = useState<Mode>();
+  const signup = mode === "signup";
+  const admin = mode === "admin";
+  const title = choices.find(([id]) => id === mode)?.[1];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -29,18 +46,15 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
       setError("Choose a password within 72 UTF-8 bytes.");
       return;
     }
-    const submitter = (e.nativeEvent as SubmitEvent).submitter;
-    const admin = !signup && submitter?.getAttribute("value") === "admin";
-    await open(signup ? "signup" : "signin", values, admin);
-  }
-  async function open(action: string, body?: unknown, admin = false) {
+    if (!mode || busy) return;
+    const action = signup ? "signup" : "signin";
     setError("");
     setBusy(true);
     try {
       const profile = await api<Profile>(
         "auth/" + action + (admin ? "?admin=true" : ""),
         "POST",
-        body,
+        values,
       );
       const destination = admin ? "/admin" : "/workspace";
       // Keep a bookmarked tab only when it belongs to the selected dashboard.
@@ -60,95 +74,92 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
         <div className="eyebrow">
           <span /> Bengaluru · UrbanTwin AI
         </div>
-        <h1>{signup ? "Create account" : "Sign in"}</h1>
-        <p>
-          {signup
-            ? "Create a user account for your Bengaluru workspace."
-            : "Enter your email and password, then choose your dashboard."}
-        </p>
-        <form onSubmit={submit} key={String(signup)}>
-          {signup && (
-            <label>
-              Display name
-              <input
-                name="display_name"
-                autoComplete="nickname"
-                maxLength={60}
-                required
-              />
-            </label>
-          )}
-          <label>
-            Email
-            <input
-              name="email"
-              type="email"
-              autoComplete="email"
-              maxLength={254}
-              required
-            />
-          </label>
-          <label>
-            Password
-            <input
-              name="password"
-              type="password"
-              autoComplete={signup ? "new-password" : "current-password"}
-              minLength={signup ? 12 : undefined}
-              required
-            />
-          </label>
-          {signup && (
-            <small>Use at least 12 characters, up to 72 UTF-8 bytes.</small>
-          )}
-          {signup ? (
-            <button className="primary" disabled={busy}>
-              <UserPlus size={17} /> Create account
-            </button>
-          ) : (
+        {!mode ? (
+          <>
+            <h1>Welcome</h1>
             <div className="signin-actions">
-              <button
-                className="primary"
-                type="submit"
-                value="user"
-                disabled={busy}
-              >
-                <UserRound size={17} /> Sign in as user
+              {choices.map(([id, label, Icon]) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={id === "signup" ? "primary" : undefined}
+                  onClick={() => setMode(id)}
+                >
+                  <Icon size={20} aria-hidden />
+                  {label}
+                  <ArrowRight size={17} aria-hidden />
+                </button>
+              ))}
+            </div>
+          </>
+        ) : (
+          <>
+            <h1>{title}</h1>
+            <form onSubmit={submit} key={mode}>
+              {signup && (
+                <label>
+                  Display name
+                  <input
+                    autoFocus
+                    name="display_name"
+                    autoComplete="nickname"
+                    maxLength={60}
+                    required
+                  />
+                </label>
+              )}
+              <label>
+                Email
+                <input
+                  autoFocus={!signup}
+                  name="email"
+                  type="email"
+                  autoComplete="email"
+                  maxLength={254}
+                  required
+                />
+              </label>
+              <label>
+                Password
+                <input
+                  name="password"
+                  type="password"
+                  autoComplete={signup ? "new-password" : "current-password"}
+                  minLength={signup ? 12 : undefined}
+                  required
+                />
+              </label>
+              {signup && (
+                <small>Use at least 12 characters, up to 72 UTF-8 bytes.</small>
+              )}
+              <button className="primary" type="submit" disabled={busy}>
+                {busy
+                  ? "Please wait…"
+                  : signup
+                    ? "Create an Account"
+                    : "Sign in"}
               </button>
-              <button type="submit" value="admin" disabled={busy}>
-                <ShieldCheck size={17} /> Sign in as admin
+            </form>
+            {error && <p role="alert">{error}</p>}
+            <div className="account-alternatives">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setMode(undefined);
+                  setError("");
+                }}
+              >
+                <ArrowLeft size={16} /> Back
               </button>
             </div>
-          )}
-        </form>
-        {error && <p role="alert">{error}</p>}
-        <div className="account-alternatives">
-          <button
-            disabled={busy}
-            onClick={() => {
-              setSignup(!signup);
-              setError("");
-            }}
-          >
-            {signup ? (
-              <>
-                <ArrowLeft size={16} /> Back to sign in
-              </>
-            ) : (
-              <>
-                <UserPlus size={16} /> Create account
-              </>
-            )}
-          </button>
-          <button disabled={busy} onClick={() => open("demo")}>
-            Try a demo
-          </button>
-        </div>
-        <small className="signin-notice">
-          The owner can see your account ID, name, login email and up to 90 days
-          of sign-ins, tab visits and selected actions. Demo activity is
-          anonymous. Activity logs exclude passwords, searches and locations.
-        </small>
+            <small className="signin-notice">
+              The owner can see your account ID, name, login email and up to 90
+              days of sign-ins, tab visits and selected actions. Activity logs
+              exclude passwords, searches and locations.
+            </small>
+          </>
+        )}
       </div>
       <CityStudy />
     </section>
@@ -209,13 +220,15 @@ export function AccountWorkspace() {
     <>
       <header>
         <nav>
-          <a className="brand" href="/">
+          <span className="brand">
             <Box size={28} />
             UrbanTwin <b>AI</b>
-          </a>
-          <a className="api" href="/city">
-            <ArrowLeft size={14} /> City overview
-          </a>
+          </span>
+          {user && (
+            <a className="api" href="/city">
+              <ArrowLeft size={14} /> City overview
+            </a>
+          )}
         </nav>
       </header>
       <main className="account-page">

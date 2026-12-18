@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
   test.skip(
@@ -71,7 +72,7 @@ test("current traffic reports partial coverage and clears colours when the feed 
     });
   });
   await page.goto("/workspace?view=traffic");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   for (const [label, name] of [
     ["Starting point", "Kengeri"],
     ["Destination", "Jayanagar"],
@@ -206,7 +207,7 @@ test("compare a heavy trip, switch to the quicker path and reset on edit", async
     });
   });
   await page.goto("/workspace?view=traffic#from=77.4843,12.923");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(page.getByLabel("Starting point", { exact: true })).toHaveValue(
     "Kengeri",
   );
@@ -272,7 +273,7 @@ test("monitor and return to a saved study with all three formats", async ({
   page,
 }) => {
   await page.goto("/workspace?view=pipeline");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(page.locator(".monitor-flow")).toContainText(
     "original downloads",
   );

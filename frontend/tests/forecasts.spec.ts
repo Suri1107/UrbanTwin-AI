@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 test("explore chronological forecast results and the next study hour on mobile", async ({
   page,
@@ -8,7 +9,7 @@ test("explore chronological forecast results and the next study hour on mobile",
   );
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto("/workspace?view=predictions");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(page.getByText(/2,016 corridor-hours/)).toBeVisible();
   await page.getByLabel("Evaluation period").selectOption("validation");
   await expect(page.getByText(/1,152 corridor-hours/)).toBeVisible();

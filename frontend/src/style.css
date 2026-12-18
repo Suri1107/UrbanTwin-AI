@@ -674,9 +674,9 @@ button:disabled {
 }
 .account-entry .signin-actions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
-  gap: 10px;
-  margin-top: 6px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin-top: 28px;
 }
 .signin-actions button,
 .account-entry .account-alternatives button {
@@ -687,10 +687,16 @@ button:disabled {
   font-size: 14px;
 }
 .signin-actions button {
-  padding: 12px 8px;
-  min-height: 46px;
+  padding: 14px 18px;
+  min-height: 56px;
+  justify-content: flex-start;
+  gap: 14px;
+  font-size: 16px;
   font-weight: 600;
-  border-radius: 8px;
+  border-radius: 12px;
+}
+.signin-actions button svg:last-child {
+  margin-left: auto;
 }
 .signin-actions button:not(.primary) {
   background: #381227;

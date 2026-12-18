@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { type Network } from "../src/metro";
@@ -55,7 +56,7 @@ test("local archive covers the full network and the map pins follow the chosen s
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 930 });
   await page.goto("/workspace?view=metro-guide");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(
     page.getByRole("heading", { name: "Metro Guide", level: 1 }),
   ).toBeVisible();
@@ -189,7 +190,7 @@ test("search across the network, choose a destination and recover from missing p
     });
   });
   await page.goto("/workspace?view=metro-guide");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await page.getByRole("button", { name: "Retry places" }).click();
 
   await expect(page.getByLabel("Explore a station")).toHaveValue("a");

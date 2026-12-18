@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { test, expect } from "@playwright/test";
 
 test("current locality cards separate probability and accumulation and never keep the last place on failure", async ({
@@ -54,7 +55,7 @@ test("current locality cards separate probability and accumulation and never kee
     });
   });
   await page.goto("/workspace?view=environment");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const card = page.locator(".weather-now");
   const value = (k: string) => card.locator("[data-metric=" + k + "] strong");
   await expect(value("chance")).toHaveText("—");
@@ -151,7 +152,7 @@ test("a linked route point refreshes at expiry and distinguishes an older model 
     }),
   );
   await page.goto("/workspace?view=environment#point=77.4843,12.923");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const card = page.locator(".weather-now");
   await expect(card).toContainText("Current conditions");
   await expect(card).toContainText("0 km/h");

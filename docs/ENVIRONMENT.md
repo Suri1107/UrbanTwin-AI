@@ -1,6 +1,6 @@
 # Bengaluru environment
 
-Open the local [Environment dashboard](http://127.0.0.1:5173/workspace?view=environment) and select **Try a demo** or sign in. Choose a neighbourhood, search the local map index, or enter latitude and longitude. For a more specific point, click the city map and use its weather button. Read the provider and time in IST above the five values.
+Open the local [Environment dashboard](http://127.0.0.1:5173/workspace?view=environment) and sign in. Choose a neighbourhood, search the local map index, or enter latitude and longitude. For a more specific point, click the city map and use its weather button. Read the provider and time in IST above the five values.
 
 ## Current conditions
 

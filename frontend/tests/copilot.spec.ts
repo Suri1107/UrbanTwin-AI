@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 test("copilot cites the traffic study and reopens the saved answer", async ({
   page,
@@ -7,7 +8,7 @@ test("copilot cites the traffic study and reopens the saved answer", async ({
     "Requires the saved study",
   );
   await page.goto("/workspace?view=copilot");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await page
     .getByRole("button", { name: "Which zone has the highest congestion?" })
     .click();
@@ -61,7 +62,7 @@ test("an offline reply follows the selected closure after saving a different sce
       : r.abort(),
   );
   await page.goto("/workspace?view=copilot");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const start = page.getByRole("button", {
     name: "Summarize my latest simulation.",
     exact: true,
@@ -109,7 +110,7 @@ test("an offline reply follows the selected closure after saving a different sce
     "/api/v1/simulations/" + surge.id,
   );
   await page.getByRole("button", { name: "Sign out" }).click();
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   await expect(start).toBeVisible();
   await expect(page.locator("article.city-inspector")).toHaveCount(0);
   await expect(page.locator(".reply-context")).toHaveCount(0);

@@ -199,39 +199,53 @@ test("shared entrance handles user, owner and account creation on one page", asy
     page.getByRole("button", { name, exact: true });
   const emailField = page.getByLabel("Email", { exact: true });
   const password = page.getByLabel("Password", { exact: true });
-  for (const name of ["Sign in as admin", "Sign in as user", "Create account"])
+  for (const name of [
+    "Sign in as Admin",
+    "Sign in as User",
+    "Create an Account",
+  ])
     await expect(button(name)).toBeVisible();
+  await expect(page.getByRole("button")).toHaveCount(3);
+  await expect(page.locator("input, form, a")).toHaveCount(0);
   await page.setViewportSize({ width: 375, height: 812 });
-  await expect(button("Create account")).toBeInViewport();
+  await expect(button("Sign in as Admin")).toBeInViewport();
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(375);
+  await button("Sign in as Admin").click();
   await emailField.fill(email);
   await password.fill("test-input-only");
-  await button("Sign in as admin").click();
+  await password.press("Enter");
   await expect(page.getByRole("alert")).toContainText("Choose Sign in as user");
   await expect(page).toHaveURL("/");
-  await button("Sign in as user").click();
+  await button("Back").click();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+  await button("Sign in as User").click();
+  await expect(password).toHaveValue("");
+  await emailField.fill(email);
+  await password.fill("test-input-only");
+  await button("Sign in").click();
   await expect(page).toHaveURL("/workspace");
   await expect(
     page.getByRole("heading", { name: "Command centre" }),
   ).toBeVisible();
   await button("Sign out").click();
   await expect(page).toHaveURL("/");
+  await button("Sign in as Admin").click();
   await emailField.fill("owner@example.invalid");
   await password.fill("test-input-only");
-  await button("Sign in as admin").click();
+  await button("Sign in").click();
   await expect(page).toHaveURL("/admin");
   await expect(
     page.getByRole("heading", { name: "Most visited tabs" }),
   ).toBeVisible();
   await button("Sign out").click();
-  await button("Create account").click();
+  await button("Create an Account").click();
   await expect(page).toHaveURL("/");
   await page.getByLabel("Display name").fill("Visitor");
   await emailField.fill(email);
   await password.fill("test-input-only");
-  await button("Create account").click();
+  await button("Create an Account").click();
   await expect(page).toHaveURL("/workspace");
   await expect(
     page.getByRole("heading", { name: "Command centre" }),
@@ -306,7 +320,7 @@ test("owner can compare tabs, change periods and open account activity", async (
   );
   await page.getByRole("button", { name: "Refresh", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Sign in", exact: true }),
+    page.getByRole("heading", { name: "Welcome", exact: true }),
   ).toBeVisible();
   await expect(page.getByText(email, { exact: false })).toHaveCount(0);
 });

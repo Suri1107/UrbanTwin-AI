@@ -1,3 +1,4 @@
+import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -24,7 +25,7 @@ test("mobile navigation keeps the current section in view and reaches every tab"
     r.fulfill({ status: 503 }),
   );
   await page.goto("/workspace");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const nav = page.getByRole("navigation", { name: "Workspace sections" });
   const links = nav.getByRole("link");
   await expect(links).toHaveCount(17);
@@ -82,7 +83,7 @@ test("the city overview prioritises Bengaluru above its road network", async ({
   );
   await page.setViewportSize({ width: 1440, height: 960 });
   await page.goto("/workspace?view=map");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const city = page.getByRole("region", { name: "Citywide Bengaluru map" });
   const canvas = city.locator(".city-canvas canvas");
   await expect(canvas).toBeVisible();
@@ -106,7 +107,7 @@ test("citywide 3D opens buildings and a new destination clears the previous poin
     "Needs the local Bengaluru street archive",
   );
   await page.goto("/workspace?view=map");
-  await page.getByRole("button", { name: "Try a demo" }).click();
+  await startTestSession(page);
   const city = page.getByRole("region", { name: "Citywide Bengaluru map" });
   const canvas = city.locator(".city-canvas canvas");
   await expect(canvas).toBeVisible();
