@@ -1,5 +1,8 @@
 import { expect, test } from "@playwright/test";
 test.beforeEach(async ({ page }) => {
+  await page.route("**/api/v1/users/voice", (r) =>
+    r.fulfill({ json: { available: false } }),
+  );
   test.skip(process.env.URBANTWIN_GUIDE_TESTS !== "1");
   await page.emulateMedia({ reducedMotion: "reduce" });
 });

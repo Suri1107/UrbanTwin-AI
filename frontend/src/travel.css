@@ -17,6 +17,10 @@
   align-items: center;
   font-size: 14px;
 }
+.voice-tools select {
+  max-width: 100%;
+  font-size: 14px;
+}
 .voice-status:empty {
   display: none;
 }

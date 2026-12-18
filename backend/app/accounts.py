@@ -15,6 +15,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.simulation import Scenario, simulate
 from app.copilot import QUESTIONS, Question, answer, restore_context
 from app import reports
+from app import local_voice
+from starlette.concurrency import run_in_threadpool
 from app.route_conditions import enrich, point_vulnerability
 from app.current_weather import Location, current_weather
 from app.observed_traffic import observe
@@ -194,6 +196,25 @@ def routes(engine, environment: str, query):
             accepted = record(key, "view", body.action)
         if not accepted:
             raise HTTPException(401, "Your session has ended.")
+
+    @router.get("/users/voice")
+    def voice_status(request: Request, user: Profile = Depends(profile)):
+        return {"available": local_voice.available(request, environment)}
+
+    @router.post("/users/voice", dependencies=writes)
+    async def voice_command(request: Request, key: str = Depends(token_hash),
+                            user: Profile = Depends(profile)):
+        if not local_voice.available(request, environment):
+            raise HTTPException(404, "Local speech unavailable.")
+        if request.headers.get("content-type") != "application/octet-stream":
+            raise HTTPException(415, "Expected PCM audio.")
+        await run_in_threadpool(budget, "speech:" + key, 90)
+        audio = bytearray()
+        async for chunk in request.stream():
+            if len(audio) + len(chunk) > local_voice.LIMIT:
+                raise HTTPException(413, "Command too long.")
+            audio.extend(chunk)
+        return await run_in_threadpool(local_voice.decode, bytes(audio))
 
     @router.get("/users/travel")
     def travel(key: str = Depends(token_hash)) -> Travel:

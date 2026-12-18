@@ -15,7 +15,8 @@ export async function workspaceRequest(
 ) {
   const headers = new Headers(options.headers);
   if (options.method && options.method !== "GET") {
-    headers.set("Content-Type", "application/json");
+    if (!headers.has("Content-Type"))
+      headers.set("Content-Type", "application/json");
     headers.set("X-UrbanTwin-Request", "workspace");
   }
   const response = await fetch("/api/v1/" + path, {

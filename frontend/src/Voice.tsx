@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
+import { localCommand } from "./localSpeech";
 type Recognition = {
   lang: string;
   processLocally?: boolean;
@@ -25,6 +26,10 @@ type Browser = Window & {
 const blocked =
   "Microphone access blocked. Open the site controls beside the address, allow Microphone for this site, then retry.";
 const errors: Record<string, string> = {
+  "local-service":
+    "Windows recognition did not respond. Retry or switch to browser speech.",
+  unclear:
+    "Sorry, I couldn't match that command. Try Open weather, Open planner or Help.",
   "not-allowed": blocked,
   NotAllowedError: blocked,
   SecurityError: blocked,
@@ -64,6 +69,27 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
   const [status, note] = useState(""),
     [listening, listen] = useState(false);
   const active = useRef<Recognition | null>(null);
+  const recording = useRef<AbortController | null>(null);
+  const [installed, ready] = useState(false),
+    [useWindows, selectWindows] = useState(false);
+  useEffect(() => {
+    if (
+      !["127.0.0.1", "localhost", "[::1]"].includes(location.hostname) ||
+      !window.AudioWorkletNode
+    )
+      return;
+    const c = new AbortController();
+    fetch("/api/v1/users/voice", { signal: c.signal, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((v) => {
+        if (v?.available && !c.signal.aborted) {
+          ready(true);
+          selectWindows(true);
+        }
+      })
+      .catch(() => undefined);
+    return () => c.abort();
+  }, []);
   const [failure, fail] = useState(""),
     [input, setInput] = useState(""),
     [checking, check] = useState(false),
@@ -136,6 +162,8 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
   }
   function stop() {
     generation.current++;
+    recording.current?.abort();
+    recording.current = null;
     const rec = active.current;
     active.current = null;
     rec?.abort();
@@ -197,7 +225,8 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
     }
   }
   function toggle(offline = "") {
-    if (active.current) {
+    if (checking) return;
+    if (active.current || recording.current) {
       stop();
       return;
     }
@@ -207,6 +236,30 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
     micStatus("");
     if (!window.isSecureContext) {
       void problem("insecure");
+      return;
+    }
+    if (useWindows && !offline) {
+      const c = new AbortController();
+      recording.current = c;
+      listen(true);
+      window.speechSynthesis?.cancel();
+      localCommand(c.signal, note)
+        .then((text) => {
+          if (!c.signal.aborted) {
+            note("Heard " + text);
+            command(text);
+          }
+        })
+        .catch((e) => {
+          if (!c.signal.aborted)
+            void problem(errors[e.name] ? e.name : e.message);
+        })
+        .finally(() => {
+          if (recording.current === c) {
+            recording.current = null;
+            listen(false);
+          }
+        });
       return;
     }
     if (!Engine) {
@@ -269,7 +322,7 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
       }
       if (e.key === "Escape") {
         window.speechSynthesis?.cancel();
-        if (active.current) stop();
+        if (active.current || recording.current) stop();
       }
     }
     window.addEventListener("keydown", key);
@@ -278,6 +331,8 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
   useEffect(
     () => () => {
       generation.current++;
+      recording.current?.abort();
+      recording.current = null;
       const rec = active.current;
       active.current = null;
       rec?.abort();
@@ -296,6 +351,22 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
         <Mic size={16} />
         {listening ? "Stop listening" : "Voice assistant"}
       </button>
+      {installed && (
+        <select
+          aria-label="Speech engine"
+          value={useWindows ? "windows" : "browser"}
+          disabled={listening || checking}
+          onChange={(e) => {
+            selectWindows(e.target.value === "windows");
+            fail("");
+            note("");
+            setLocal("");
+          }}
+        >
+          <option value="windows">Windows offline · English</option>
+          <option value="browser">Browser speech</option>
+        </select>
+      )}
       <button onClick={() => command("read page")}>Read page</button>
       <button onClick={() => field.current?.focus()}>Dictate or type</button>
       <button
@@ -307,8 +378,10 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
         Stop reading
       </button>
       <small id="voice-help">
-        Alt + Shift + V · Say “Help”, “Open weather” or a tab name. Your browser
-        may send speech to its recognition service.
+        Alt + Shift + V · Say “Help”, “Open weather” or a tab name.{" "}
+        {useWindows
+          ? "Up to seven seconds of audio are processed on this laptop. For free-form trips, use dictation or browser speech."
+          : "Your browser may send speech to its recognition service."}
       </small>
       <span role="status" className="voice-status">
         {status.slice(0, 90)}
@@ -334,7 +407,7 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
         onSubmit={(e) => {
           e.preventDefault();
           if (!input.trim()) return;
-          if (active.current) stop();
+          if (active.current || recording.current) stop();
           fail("");
           command(input.trim());
           setInput("");
