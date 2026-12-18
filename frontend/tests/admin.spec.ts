@@ -15,15 +15,57 @@ const profile = {
 };
 test("owner operations show measured values", async ({ page }) => {
   await page.route("**/api/v1/users/me", (r) => r.fulfill({ json: profile }));
-  await page.route("**/api/v1/admin/operations", (r) =>
+  await page.route("**/api/v1/admin/operations*", (r) =>
     r.fulfill({
-      json: { active: 4, requests: 20, errors: 1, client_errors: 2, p95: 71 },
+      json: {
+        active: 4,
+        requests: 20,
+        errors: 1,
+        client_errors: 2,
+        p95: 71,
+        monitor: r.request().url().endsWith("?health=true")
+          ? {
+              checked_at: now,
+              checks: [
+                {
+                  name: "Weather model",
+                  status: "Stale",
+                  stamp: now,
+                  detail: "Check the hourly environment worker.",
+                },
+              ],
+              routes: [
+                {
+                  path: "/api/v1/environment",
+                  count: 3,
+                  errors: 1,
+                  last_error: now,
+                  p95: 84,
+                },
+              ],
+            }
+          : undefined,
+      },
     }),
   );
   await page.goto("/admin?view=live");
   await expect(page.getByText("4 active accounts")).toBeVisible();
   await page.getByRole("link", { name: "API performance" }).click();
   await expect(page.getByText("71 ms")).toBeVisible();
+  await expect(page.getByText("Stale", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("row").filter({ hasText: "/api/v1/environment" }),
+  ).toContainText("84 ms");
+  await page.route(
+    "**/api/v1/admin/operations*",
+    (r) => r.fulfill({ status: 503 }),
+    { times: 1 },
+  );
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(page.getByText(/Health check unavailable/)).toBeVisible();
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(page.getByText("Stale", { exact: true })).toBeVisible();
+  await expect(page.getByText(/Health check unavailable/)).toHaveCount(0);
 });
 const now = "2026-12-18T10:30:00Z";
 const email = "visitor@example.invalid";

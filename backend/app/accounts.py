@@ -232,7 +232,8 @@ def routes(engine, environment: str, query):
         return body
 
     @router.get("/admin/operations")
-    def operations(request: Request,key: str = Depends(token_hash)):
+    def operations(request: Request,key: str = Depends(token_hash), health: bool = False):
+        from app.monitoring import diagnostics
         from pathlib import Path
         data = execute("SELECT accounts.operations(:key) AS data",key=key)["data"]
         if data is None:
@@ -241,12 +242,14 @@ def routes(engine, environment: str, query):
         backups = sorted(p for p in root.glob("*/verified.sha256") if (p.parent / "urbantwin.pgdump").is_file())
         worker = root.parent / "backup-worker.txt"
         samples = request.app.state.samples.copy()
-        times = sorted(t for _,t in samples)
+        times = sorted(sample[1] for sample in samples)
+        if health:
+            data["monitor"] = diagnostics(query, samples, getattr(request.app.state, "weather_check", None))
         return {**data,"environment":environment,"version":request.app.version,
                 "heartbeat":worker.stat().st_mtime if worker.is_file() else None,
                 "backup":backups[-1].stat().st_mtime if backups else None,
-                "requests":len(times),"errors":sum(s>=500 for s,_ in samples),
-                "client_errors":sum(400<=s<500 for s,_ in samples),
+                "requests":len(times),"errors":sum(s[0]>=500 for s in samples),
+                "client_errors":sum(400<=s[0]<500 for s in samples),
                 "p95":times[(95*len(times)-1)//100] if times else None}
 
     @router.post("/admin/revoke/{member}",dependencies=writes)
@@ -405,8 +408,15 @@ def routes(engine, environment: str, query):
         )
 
     @router.post("/environment/current", dependencies=writes, tags=["environment"])
-    def current(point: Location, user: Profile = Depends(profile)):
-        return current_weather(point)
+    def current(point: Location, request: Request, user: Profile = Depends(profile)):
+        from app.monitoring import weather_summary
+        try:
+            result = current_weather(point)
+        except HTTPException:
+            request.app.state.weather_check = weather_summary(None)
+            raise
+        request.app.state.weather_check = weather_summary(result)
+        return result
 
     @router.post("/environment/vulnerability", dependencies=writes, tags=["environment"])
     def vulnerability(point: Location, user: Profile = Depends(profile)):

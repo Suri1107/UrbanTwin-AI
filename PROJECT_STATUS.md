@@ -4,6 +4,12 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 18 December 2026
 
+### Backend monitoring · Phase 2
+
+The owner [API performance view](docs/SETUP.md#owner-monitoring) shows seven checks and recent route errors with response times. The local reader confirmed current weather and air model coverage, advancing virtual sensors, 88 metro stations and the last successful historical study. On-demand traffic and weather checks require user lookups. Alerts are visible in the dashboard only. External station agreement remains unverified.
+
+All 89 backend tests and four Edge admin tests passed, including access checks, failed refresh and recovery. The frontend build and lint passed. The local proxy served the updated bundle and returned 401 with no-store for the signed-out monitoring request.
+
 ### Backend audit · Phase 1
 
 The local stack was offline after an interrupted database shutdown. PostgreSQL completed recovery. The documented startup log now sits outside PGDATA to avoid a Windows sharing conflict. Added [native restart instructions](docs/SETUP.md#restart-an-existing-native-windows-installation) and a database readiness endpoint. Repeated startup succeeded. All 86 backend tests passed with local PostGIS access. Signed-out requests to admin operations and user profile returned 401. The proxy served the workspace, zones and 88 metro stations with the feed marked fresh.

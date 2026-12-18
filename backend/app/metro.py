@@ -269,11 +269,7 @@ def directory():
     return Path(os.environ.get("URBANTWIN_METRO_DIR", archive_dir() / "metro"))
 
 
-@router.get("/metro")
-def network(background: BackgroundTasks, response: Response):
-    global _busy
-    response.headers["Cache-Control"] = "no-store"
-    root = directory()
+def saved_network(root):
     now = datetime.now(IST)
     data = None
     stale = True
@@ -286,6 +282,15 @@ def network(background: BackgroundTasks, response: Response):
             data = doc
     except (OSError, ValueError, KeyError, TypeError):
         pass
+    return data, stale
+
+
+@router.get("/metro")
+def network(background: BackgroundTasks, response: Response):
+    global _busy
+    response.headers["Cache-Control"] = "no-store"
+    root = directory()
+    data, stale = saved_network(root)
     with LOCK:
         upgrade = not stale and ("transfers" not in data or "fare_paise" not in data)
         if (stale or upgrade) and not _busy and monotonic() >= _retry_after:

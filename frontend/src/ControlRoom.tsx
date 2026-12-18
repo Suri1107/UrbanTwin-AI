@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 import { workspaceRequest } from "./workspaceRequest";
 import { bengaluruTime } from "./bengaluruTime";
+import { HealthPanel, type Monitor } from "./HealthPanel";
 type Stats = {
+  monitor?: Monitor;
   active: number;
   size: string;
   revision: string;
@@ -29,19 +31,34 @@ export default function ControlRoom({ view }: { view: string }) {
     [filter, search] = useState("");
   useEffect(() => {
     const c = new AbortController();
+    let pending = false;
     async function read() {
+      if (pending) return;
+      pending = true;
       try {
-        const r = await workspaceRequest("admin/operations", {
-          signal: c.signal,
-        });
+        const r = await workspaceRequest(
+          "admin/operations" + (view === "health" ? "?health=true" : ""),
+          {
+            signal: AbortSignal.any([c.signal, AbortSignal.timeout(12000)]),
+          },
+        );
         if (!r.ok) throw Error();
         const d = await r.json();
-        if (!c.signal.aborted) set(d);
+        if (!c.signal.aborted) {
+          set(d);
+          if (view === "health") note("");
+        }
       } catch {
         if (!c.signal.aborted) {
           set(undefined);
-          note("Owner data unavailable. Refresh or sign in again.");
+          note(
+            view === "health"
+              ? "Health check unavailable. Check the API and database, then refresh."
+              : "Owner data unavailable. Refresh or sign in again.",
+          );
         }
+      } finally {
+        pending = false;
       }
     }
     void read();
@@ -52,7 +69,7 @@ export default function ControlRoom({ view }: { view: string }) {
       clearInterval(timer);
       c.abort();
     };
-  }, [revision]);
+  }, [revision, view]);
   async function revoke(id: number) {
     if (
       !confirm(
@@ -151,7 +168,12 @@ export default function ControlRoom({ view }: { view: string }) {
             )}
             {view === "health" && (
               <>
-                <h2>API responding · Database connected</h2>
+                {data.monitor ? (
+                  <HealthPanel monitor={data.monitor} />
+                ) : (
+                  <p role="alert">Detailed checks unavailable.</p>
+                )}
+                <h3>Request totals</h3>
                 <p>
                   Last {data.requests} requests on this process · Up to 500
                   since restart

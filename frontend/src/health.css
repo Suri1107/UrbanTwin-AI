@@ -1,0 +1,61 @@
+.health-panel {
+  min-width: 0;
+  max-width: 100%;
+}
+.health-panel [data-tone="good"] {
+  --signal: #89edc4;
+}
+.health-panel [data-tone="alert"] {
+  --signal: #ffb071;
+}
+.health-summary,
+.health-cards article {
+  border-left: 4px solid var(--signal, #bfacc8);
+  background: #ffffff0a;
+  padding: 1rem;
+  border-radius: 10px;
+}
+.health-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 255px), 1fr));
+  gap: 12px;
+  margin-bottom: 1rem;
+}
+.health-cards article {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+.health-cards article b,
+.health-panel td[data-tone="alert"] {
+  color: var(--signal);
+  font-weight: 700;
+}
+.health-cards article p {
+  margin: 0;
+}
+.health-cards article small {
+  margin-top: auto;
+}
+.health-scroll {
+  max-height: 320px;
+  overflow: auto;
+  max-width: 100%;
+}
+.health-scroll table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.health-scroll th,
+.health-scroll td {
+  white-space: nowrap;
+  padding: 0.65rem;
+  border-bottom: 1px solid #ffffff24;
+}
+.health-scroll th {
+  position: sticky;
+  top: 0;
+  background: #48172b;
+}

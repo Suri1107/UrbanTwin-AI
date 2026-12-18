@@ -6,6 +6,21 @@ From the repository root, run `pwsh -NoProfile -File scripts/Start-Local.ps1` af
 
 Check [database readiness](http://127.0.0.1:5173/api/v1/ready) through the dashboard proxy. A 200 confirms the API can query PostGIS and the city catalog. A 503 indicates an unconfigured or unavailable database. The separate `/api/v1/health` endpoint only checks the API process. Check timestamps in `/api/v1/environment` and `/api/v1/sensors` separately. Worker logs are under `.local`.
 
+## Owner monitoring
+
+Sign in as the owner and open [API performance](http://127.0.0.1:5173/admin?view=health). The visible page requests `/api/v1/admin/operations?health=true` every 30 seconds. Checks are passive. They do not query providers, record locations, or send external notifications. A timeout or outage clears the previous report. A successful refresh restores it.
+
+| Check | What to investigate |
+| --- | --- |
+| Weather and air models | Check the environment worker if the last attempt failed or a download is over 75 minutes old. Review current UTC hour coverage and ingestion ranges for each of the five saved sites. Missing values are distinct from zero. |
+| Current weather | Review the last dashboard lookup for provider fallback, missing rain fields or failure. After 30 minutes request a fresh lookup. |
+| Virtual sensors | Check the simulation worker if no frame arrived for 30 seconds. |
+| Metro | Open Namma Metro to refresh a missing timetable, expired validity period or daily check. |
+| Bus speeds | Request a current traffic route. This on-demand cache expires after 20 minutes. |
+| Historical study | Inspect the last manual run in the pipeline dashboard. Its age is independent of hourly feed refresh. |
+
+Route counts, server errors, latest error times and 95th percentile latency use the last 500 requests on this process. Latency ends at response headers. Restarting the API resets the request window and on-demand observations. Field checks do not measure agreement with physical weather stations.
+
 ## Voice and initial setup
 
 Press Alt+Shift+V once per command. Try “Change the language to Kannada”, “Change the language to Hindi” or “Change the language to English”. English tab names still work after switching. In Namma Metro or AI trip planner, say “From station Jnanabharathi” and then “To station Challaghatta”. “From station choose station” focuses the selector. The offline vocabulary in `scripts/LocalVoice.cs` must be updated and rebuilt when the network adds stations.

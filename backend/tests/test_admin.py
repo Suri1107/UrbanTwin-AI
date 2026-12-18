@@ -56,6 +56,13 @@ def test_owner_dashboard(monkeypatch):
             assert user.get(ops).status_code == 403
             assert demo.post("/api/v1/admin/revoke/1").status_code == 403
             assert owner.get(ops).json()["requests"] > 0
+            health = ops + "?health=true"
+            assert user.get(health).status_code == 403
+            assert demo.get(health).status_code == 403
+            monitor = owner.get(health).json()["monitor"]
+            assert len(monitor["checks"]) == 7
+            assert all(c["status"] != "Unavailable" for c in monitor["checks"])
+            assert all("?" not in r["path"] for r in monitor["routes"])
             assert owner.get(ADMIN + "?days=8").status_code == 422
             for bad in [{"action": "signin"}, {"action": "map", "user_id": 1},
                         {"action": "map", "password": "secret"}, {"action": "unknown"}]:

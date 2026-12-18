@@ -115,12 +115,17 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def log_request(request: Request, call_next):
         start = perf_counter()
+        def record(status):
+            # Store only route templates, never query strings, account IDs or coordinates.
+            path = getattr(request.scope.get("route"), "path", "Unmatched")
+            app.state.samples.append((status, round((perf_counter()-start)*1000, 1),
+                                      path, datetime.now(UTC)))
         try:
             response = await call_next(request)
         except Exception:
-            app.state.samples.append((500,round((perf_counter()-start)*1000,1)))
+            record(500)
             raise
-        app.state.samples.append((response.status_code,round((perf_counter()-start)*1000,1)))
+        record(response.status_code)
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith(private_prefixes):
             response.headers["Cache-Control"] = "no-store"
