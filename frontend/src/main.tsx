@@ -151,7 +151,7 @@ function App() {
           <a className="nav-link" href="#registry">
             Source registry
           </a>
-          <a className="account-link" href="/workspace">
+          <a className="account-link" href="/">
             My workspace
           </a>
           <a className="api" href="/api/docs">
@@ -174,7 +174,7 @@ function App() {
               air-quality figures back to their hourly records.
             </p>
             <div className="hero-actions">
-              <a className="primary" href="/workspace">
+              <a className="primary" href="/">
                 Open command centre <ArrowUpRight size={16} />
               </a>
               <a className="map-link" href="#registry">
@@ -280,12 +280,13 @@ function App() {
     </>
   );
 }
+const path = location.pathname.replace(/\/$/, "");
+const city =
+  path === "/city" ||
+  (path === "" &&
+    ["#overview", "#registry", "#pipeline", "#street-map"].includes(
+      location.hash,
+    ));
 createRoot(document.getElementById("root")!).render(
-  ["/workspace", "/admin"].includes(
-    window.location.pathname.replace(/\/$/, ""),
-  ) ? (
-    <AccountWorkspace />
-  ) : (
-    <App />
-  ),
+  city ? <App /> : <AccountWorkspace />,
 );

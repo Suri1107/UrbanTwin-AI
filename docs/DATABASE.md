@@ -2,8 +2,9 @@
 
 ## Owner dashboard
 
-On a migrated local installation, sign in at [the owner console](http://127.0.0.1:5173/admin)
-with the registered owner account. A session issued before the grant must sign
+On a migrated local installation, open [UrbanTwin](http://127.0.0.1:5173/),
+enter the registered owner's credentials and select **Sign in as admin**.
+A session issued before the grant must sign
 out and back in. The user workspace shows the owner a link to the console.
 The default registered workspace has eight main tabs. City studies opens
 the existing research tools, which retain their per-account permissions.

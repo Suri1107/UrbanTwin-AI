@@ -32,7 +32,9 @@ docker compose up --build -d --wait
 python scripts/verify_release.py
 ```
 
-Open [My workspace](http://127.0.0.1:5173/workspace) and select **Try a demo**. The verifier creates two temporary demo accounts and signs them out. Your browser starts its own session. Stop with `docker compose down` to keep the database volume.
+Open [UrbanTwin](http://127.0.0.1:5173/) and select **Sign in as user**, **Sign in as admin** or **Create account**. New registrations receive user access. Only the [provisioned owner](docs/DATABASE.md#owner-dashboard) can enter the admin dashboard. The public [City overview](http://127.0.0.1:5173/city) is available without signing in.
+
+Select **Try a demo** for a temporary workspace. The verifier creates two temporary demo accounts and signs them out. Your browser starts its own session. Stop with `docker compose down` to keep the database volume.
 
 The seeded study works without the optional citywide road archive. To use the street planner, [build the map and road indexes](docs/TRAFFIC.md#install-local-routing). [Deployment and recovery](docs/DEPLOYMENT.md) · [Native Windows, Linux and macOS setup](docs/SETUP.md) · [API explorer](http://127.0.0.1:5173/api/docs) · [OpenAPI JSON](http://127.0.0.1:5173/api/openapi.json)
 

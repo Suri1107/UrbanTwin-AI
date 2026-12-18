@@ -25,6 +25,8 @@ import {
   MapPinned,
   TrainFront,
   Users,
+  UserRound,
+  UserPlus,
   Activity,
   ShieldCheck,
   RefreshCw,
@@ -70,7 +72,6 @@ const BengaluruMap = lazy(() => import("./BengaluruMap"));
 const MetroWorkspace = lazy(() => import("./MetroPanel"));
 const MetroGuide = lazy(() => import("./StationGuide"));
 const AdminDashboard = lazy(() => import("./AdminDashboard"));
-const adminPage = location.pathname.replace(/\/$/, "") === "/admin";
 type Settings = { metric: Metric; days: number };
 type Profile = {
   display_name: string;
@@ -140,13 +141,25 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
       setError("Choose a password within 72 UTF-8 bytes.");
       return;
     }
-    await open(signup ? "signup" : "signin", values);
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    const admin = !signup && submitter?.getAttribute("value") === "admin";
+    await open(signup ? "signup" : "signin", values, admin);
   }
-  async function open(action: string, body?: unknown) {
+  async function open(action: string, body?: unknown, admin = false) {
     setError("");
     setBusy(true);
     try {
-      onLogin(await api<Profile>("auth/" + action, "POST", body));
+      const profile = await api<Profile>(
+        "auth/" + action + (admin ? "?admin=true" : ""),
+        "POST",
+        body,
+      );
+      const destination = admin ? "/admin" : "/workspace";
+      // Keep a bookmarked tab only when it belongs to the selected dashboard.
+      if (location.pathname.replace(/\/$/, "") !== destination) {
+        window.history.replaceState(null, "", destination);
+      }
+      onLogin(profile);
     } catch (e) {
       setError(message(e));
     } finally {
@@ -156,24 +169,15 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
   return (
     <section className="account-welcome">
       <div className="account-entry">
-        <h1>
-          {adminPage
-            ? "Owner sign in"
-            : signup
-              ? "Create an account"
-              : "Welcome to UrbanTwin"}
-        </h1>
+        <div className="eyebrow">
+          <span /> Bengaluru · UrbanTwin AI
+        </div>
+        <h1>{signup ? "Create account" : "Sign in"}</h1>
         <p>
-          {adminPage
-            ? "Use your registered owner account to open the admin dashboard."
-            : "Open your Bengaluru command centre to explore the city map, track environmental data and trace each reading to its source."}
+          {signup
+            ? "Create a user account for your Bengaluru workspace."
+            : "Enter your email and password, then choose your dashboard."}
         </p>
-        <small>
-          The owner can see your account ID, name and login email. The last 90
-          days of sign-ins, tab visits and selected actions are visible to the
-          owner. Demo activity is anonymous. Activity logs exclude passwords,
-          searches and locations.
-        </small>
         <form onSubmit={submit} key={String(signup)}>
           {signup && (
             <label>
@@ -209,29 +213,54 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
           {signup && (
             <small>Use at least 12 characters, up to 72 UTF-8 bytes.</small>
           )}
-          <button className="primary" disabled={busy}>
-            {signup ? "Create account" : "Sign in"}
-          </button>
+          {signup ? (
+            <button className="primary" disabled={busy}>
+              <UserPlus size={17} /> Create account
+            </button>
+          ) : (
+            <div className="signin-actions">
+              <button
+                className="primary"
+                type="submit"
+                value="user"
+                disabled={busy}
+              >
+                <UserRound size={17} /> Sign in as user
+              </button>
+              <button type="submit" value="admin" disabled={busy}>
+                <ShieldCheck size={17} /> Sign in as admin
+              </button>
+            </div>
+          )}
         </form>
         {error && <p role="alert">{error}</p>}
-        {adminPage ? (
-          <a href="/workspace">Open user dashboard ↗</a>
-        ) : (
-          <div className="account-alternatives">
-            <button
-              disabled={busy}
-              onClick={() => {
-                setSignup(!signup);
-                setError("");
-              }}
-            >
-              {signup ? "Use an existing account" : "Create an account"}
-            </button>
-            <button disabled={busy} onClick={() => open("demo")}>
-              Try a demo
-            </button>
-          </div>
-        )}
+        <div className="account-alternatives">
+          <button
+            disabled={busy}
+            onClick={() => {
+              setSignup(!signup);
+              setError("");
+            }}
+          >
+            {signup ? (
+              <>
+                <ArrowLeft size={16} /> Back to sign in
+              </>
+            ) : (
+              <>
+                <UserPlus size={16} /> Create account
+              </>
+            )}
+          </button>
+          <button disabled={busy} onClick={() => open("demo")}>
+            Try a demo
+          </button>
+        </div>
+        <small className="signin-notice">
+          The owner can see your account ID, name, login email and up to 90 days
+          of sign-ins, tab visits and selected actions. Demo activity is
+          anonymous. Activity logs exclude passwords, searches and locations.
+        </small>
       </div>
       <CityStudy />
     </section>
@@ -313,7 +342,6 @@ const adminSections = [
   { id: "activity", label: "Activity history", icon: Activity },
   ...sections.filter((item) => studyIds.has(item.id)),
 ] as const;
-const requested = new URLSearchParams(location.search).get("view");
 const tabLabels = Object.fromEntries(
   sections.map((item) => [item.id, item.label]),
 );
@@ -863,6 +891,8 @@ function PrivateView({
     [error, setError] = useState(""),
     [revision, refresh] = useState(0);
   const tabs = useRef<HTMLElement>(null);
+  const adminPage = location.pathname.replace(/\/$/, "") === "/admin";
+  const requested = new URLSearchParams(location.search).get("view");
   const menu = adminPage
     ? adminSections
     : user.demo || studyIds.has(requested ?? "")
@@ -875,7 +905,7 @@ function PrivateView({
       visited.current = true;
       recordActivity(section.id);
     }
-  }, [section.id]);
+  }, [section.id, adminPage]);
   useLayoutEffect(() => {
     const nav = tabs.current;
     if (!nav) return;
@@ -905,6 +935,7 @@ function PrivateView({
     setError("");
     try {
       await request("auth/signout", "POST");
+      window.history.replaceState(null, "", "/");
       onExit();
       if ("BroadcastChannel" in window) {
         const channel = new BroadcastChannel("urbantwin-session");
@@ -1134,7 +1165,7 @@ export function AccountWorkspace() {
             <Box size={28} />
             UrbanTwin <b>AI</b>
           </a>
-          <a className="api" href="/">
+          <a className="api" href="/city">
             <ArrowLeft size={14} /> City overview
           </a>
         </nav>

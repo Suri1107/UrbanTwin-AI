@@ -259,7 +259,9 @@ def routes(engine, environment: str, query):
         )
 
     @router.post("/auth/signin", dependencies=writes)
-    def signin(body: Credentials, request: Request, response: Response) -> Profile:
+    def signin(
+        body: Credentials, request: Request, response: Response, admin: bool = False
+    ) -> Profile:
         throttle(request, body.email)
         raw = secrets.token_urlsafe(32)
         row = execute(
@@ -270,6 +272,9 @@ def routes(engine, environment: str, query):
         )
         if not row["ok"]:
             raise HTTPException(401, "Email or password is incorrect.")
+        if admin and not profile(digest(raw)).admin:
+            execute("SELECT accounts.sign_out(:key)", key=digest(raw))
+            raise HTTPException(403, "This account has user access. Choose Sign in as user.")
         return signed_in(request, response, raw, "signin")
 
     @router.post("/auth/signout", dependencies=writes, status_code=204)

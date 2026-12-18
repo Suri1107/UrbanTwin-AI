@@ -43,7 +43,7 @@ test("demo opens private daily graphs and keeps preferences across a reload", as
   ).toBeLessThanOrEqual(375);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(
-    page.getByRole("button", { name: "Sign in", exact: true }),
+    page.getByRole("button", { name: "Sign in as user", exact: true }),
   ).toBeVisible();
   await page.reload();
   await expect(page.getByRole("button", { name: "Try a demo" })).toBeVisible();
@@ -97,7 +97,7 @@ test("a protected pipeline link survives sign-in, menu navigation and sign-out",
   ).toBeVisible();
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(
-    other.getByRole("button", { name: "Sign in", exact: true }),
+    other.getByRole("button", { name: "Sign in as user", exact: true }),
   ).toBeVisible();
   await page.goForward();
   await expect(page).toHaveURL(/view=map/);
@@ -159,6 +159,6 @@ test("overview handles loading, failure, empty history and expired sessions", as
   state = "expired";
   await page.reload();
   await expect(
-    page.getByRole("button", { name: "Sign in", exact: true }),
+    page.getByRole("button", { name: "Sign in as user", exact: true }),
   ).toBeVisible();
 });

@@ -666,6 +666,49 @@ button:disabled {
 }
 .account-entry {
   padding: clamp(24px, 4vw, 56px);
+  min-width: 0;
+}
+.account-entry .eyebrow {
+  margin-bottom: 14px;
+  text-transform: uppercase;
+}
+.account-entry .signin-actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 164px), 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+.signin-actions button,
+.account-entry .account-alternatives button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.signin-actions button {
+  padding: 12px 8px;
+  min-height: 46px;
+  font-weight: 600;
+  border-radius: 8px;
+}
+.signin-actions button:not(.primary) {
+  background: #381227;
+  border-color: #ae7484;
+}
+.signin-actions button:not(.primary):hover {
+  background: #64243e;
+}
+.account-entry .account-alternatives button:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.signin-notice {
+  display: block;
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 14px;
+  font-size: 12px;
 }
 .account-page h1 {
   font-size: clamp(36px, 4vw, 64px);

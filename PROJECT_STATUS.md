@@ -6,6 +6,12 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
 
+## Shared sign-in · 18 December 2026
+
+The [home page](http://127.0.0.1:5173/) offers user and admin sign-in with the same email and password fields, plus registration and demo access. Successful sign-in opens the selected dashboard. A failed owner check issues no cookie. New registrations have user access. Explicit sign-out returns to the home page. Public city information is available at [City overview](http://127.0.0.1:5173/city).
+
+Three local PostgreSQL account and owner tests and 13 Edge checks passed, covering dashboard selection, registration, deep links, sign-out, mobile layout and public city features. The browser sign-in test uses synthetic profiles. The source changes remain local.
+
 ## Owner dashboard · 18 December 2026
 
 The [local owner console](http://127.0.0.1:5173/admin) now links the workspace to a registered account directory, filtered activity history, most-visited tabs, daily trends and action counts. The API and database verify a single owner grant on a fresh login. Migration `0012_activity` and the local owner grant are applied. Credentials and private activity stay outside the city mirror. See [database operations](docs/DATABASE.md#owner-dashboard) for setup, retention and counting rules.

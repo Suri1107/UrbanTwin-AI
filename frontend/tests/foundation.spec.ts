@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test("browse the API catalog and inspect attribution", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/city");
   await expect(page.getByText("API online")).toBeVisible();
   await expect(page.locator("#registry .card")).toHaveCount(4);
   await page.getByLabel("Domain").selectOption("environment");
@@ -29,7 +29,7 @@ test("browse the API catalog and inspect attribution", async ({ page }) => {
 
 test("recover after an unavailable API", async ({ page }) => {
   await page.route("**/api/v1/health", (route) => route.abort());
-  await page.goto("/");
+  await page.goto("/city");
   await expect(page.getByRole("alert")).toBeVisible();
   await expect(page.getByText("API unavailable")).toBeVisible();
   await page.unroute("**/api/v1/health");
@@ -44,7 +44,7 @@ test("trace a Gold mean to hourly values and original bytes", async ({
     process.env.URBANTWIN_SPATIAL_TESTS !== "1",
     "Requires the seeded PostGIS pipeline",
   );
-  await page.goto("/");
+  await page.goto("/city");
   const panel = page.getByRole("region", { name: "Pipeline evidence" });
   await panel.getByLabel("Day (UTC)").selectOption("2026-12-04");
   await panel.getByRole("button", { name: /Mean temperature/ }).click();
@@ -85,7 +85,7 @@ test("trace a Gold mean to hourly values and original bytes", async ({
 
 test("mobile layout fits and source navigation works", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.goto("/");
+  await page.goto("/city");
   await expect(page.getByText("API online")).toBeVisible();
   await page.getByRole("link", { name: "Explore sources" }).click();
   await expect(page).toHaveURL(/#registry$/);
@@ -100,7 +100,7 @@ test("mobile layout fits and source navigation works", async ({ page }) => {
 
 test("overview displays the backend snapshot", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
-  await page.goto("/");
+  await page.goto("/city");
   await expect(page.getByText("API online")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Bengaluru." })).toBeVisible();
   const map = page.getByRole("region", { name: "Bengaluru street map" });
@@ -128,7 +128,7 @@ test("city orbits freely, follows a drag and resumes on release without a toolba
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  await page.goto("/");
+  await page.goto("/city");
   const stage = page.locator(".city-stage");
   await expect(stage.getByRole("button")).toHaveCount(0);
   await expect(stage.getByText("Drag to rotate")).toHaveCount(0);
@@ -156,7 +156,7 @@ test("mobile reduced-motion view starts still and links to the street map", asyn
 }) => {
   await page.setViewportSize({ width: 375, height: 812 });
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/city");
   await expect(page.locator("canvas")).toBeVisible();
   const canvas = page.locator("canvas");
   const before = await canvas.evaluate((c) => c.toDataURL());

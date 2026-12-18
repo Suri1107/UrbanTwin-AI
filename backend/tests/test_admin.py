@@ -43,7 +43,11 @@ def test_owner_dashboard(monkeypatch):
                 with db.connect() as c:
                     assert c.scalar(text("SELECT accounts.owner_overview(:key,7,true,NULL,0,0)"),
                                     {"key": digest(client.cookies[COOKIE])}) is None
-            assert owner.post("/api/v1/auth/signin", json=creds).json()["admin"]
+            with TestClient(create_app(), headers=HEADERS) as entrant:
+                denied = entrant.post("/api/v1/auth/signin?admin=true", json=visitor)
+                assert denied.status_code == 403 and COOKIE not in entrant.cookies
+                assert entrant.get(ADMIN).status_code == 401
+            assert owner.post("/api/v1/auth/signin?admin=true", json=creds).json()["admin"]
             assert owner.get(ADMIN + "?days=8").status_code == 422
             for bad in [{"action": "signin"}, {"action": "map", "user_id": 1},
                         {"action": "map", "password": "secret"}, {"action": "unknown"}]:
