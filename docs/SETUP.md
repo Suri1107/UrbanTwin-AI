@@ -8,6 +8,16 @@ Check [database readiness](http://127.0.0.1:5173/api/v1/ready) through the dashb
 
 ## Owner monitoring
 
+### Visit patterns
+
+The [admin insights page](http://127.0.0.1:5173/admin?view=insights) requires database revision `0015_engagement`. Upgrade the database before rolling out the updated API. The owner overview requests `engagement=true` to calculate the charts in the same SQL statement as the totals. The database checks the owner session again inside the aggregate function.
+
+Select 7, 30 or 90 Bengaluru calendar days including today. Use the tab selector to filter the heatmap and repeat-visitor chart. Each cell sums recorded tab views for one weekday and hour across the chosen window. Reloads count. Today is partial, and the busiest slot shows the first maximum if tied. Select a cell or use the arrow keys to inspect it. Hourly CSV exports all 168 counts with dates, tab and demo settings, without account details.
+
+Repeat visitors are registered accounts with tab views on at least two distinct local dates divided by registered accounts with at least one view in the selection. An account visiting multiple tabs on one day still counts once in the all-tabs audience. Anonymous demos can add views to the heatmap only. This chart measures activity within the window, not long-term retention.
+
+### API performance
+
 Sign in as the owner and open [API performance](http://127.0.0.1:5173/admin?view=health). The visible page requests `/api/v1/admin/operations?health=true` every 30 seconds. Checks are passive. They do not query providers, record locations, or send external notifications. A timeout or outage clears the previous report. A successful refresh restores it.
 
 | Check | What to investigate |

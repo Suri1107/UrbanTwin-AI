@@ -91,6 +91,24 @@ def test_owner_dashboard(monkeypatch):
             assert overview["tabs"] == [{"tab": "metro", "total": 2}, {"tab": "map", "total": 1}]
             assert len(overview["daily"]) == 7 and overview["daily"][-1]["visits"] == 3
             assert overview["logins"] == 1
+            assert user.get(ADMIN + "?engagement=true").status_code == 401
+            assert demo.get(ADMIN + "?engagement=true").status_code == 403
+            assert "engagement" not in overview
+            metrics = owner.get(ADMIN + "?engagement=true").json()["engagement"]
+            assert sum(c["visits"] for c in metrics["cells"]) == 3
+            assert all(a["people"] == 1 and a["returning_count"] == 0 for a in metrics["audience"])
+            with db.begin() as c:
+                assert c.scalar(text("SELECT accounts.engagement(:k,7,true)"),
+                                {"k": digest(demo.cookies[COOKIE])}) is None
+                c.execute(text("""UPDATE accounts.activity SET created_at=
+                    (((now() AT TIME ZONE 'Asia/Kolkata')::date-1)+time '23:45') AT TIME ZONE 'Asia/Kolkata'
+                    WHERE id=(SELECT min(id) FROM accounts.activity WHERE tab='metro')"""))
+            metrics = owner.get(ADMIN + "?engagement=true&demos=true").json()["engagement"]
+            assert sum(c["visits"] for c in metrics["cells"]) == 4
+            assert any(c["hour"] == 23 and c["tab"] == "metro" for c in metrics["cells"])
+            assert {a["scope"]: a["returning_count"] for a in metrics["audience"]} == {
+                "all": 1, "metro": 1, "map": 0,
+            }
             member = next(row for row in overview["accounts"] if row["email"] == visitor["email"])
             assert member["visits"] == 3 and not member["admin"]
             history = owner.get(ADMIN, params={"member": member["id"]}).json()

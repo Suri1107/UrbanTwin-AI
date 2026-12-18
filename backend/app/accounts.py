@@ -269,6 +269,7 @@ def routes(engine, environment: str, query):
     def overview(
         days: int = Query(7, ge=7, le=90),
         demos: bool = False,
+        engagement: bool = False,
         member: int | None = Query(None, gt=0, le=2**63 - 1),
         accounts_offset: int = Query(0, ge=0, le=2**31 - 1),
         events_offset: int = Query(0, ge=0, le=2**31 - 1),
@@ -279,8 +280,11 @@ def routes(engine, environment: str, query):
             raise HTTPException(403, "Owner access required.")
         if days not in (7, 30, 90):
             raise HTTPException(422, "Choose 7, 30 or 90 days.")
+        statement = "SELECT accounts.owner_overview(:key,:days,:demos,:member,:a,:e)"
+        if engagement:
+            statement += " || jsonb_build_object('engagement', accounts.engagement(:key,:days,:demos))"
         result = execute(
-            "SELECT accounts.owner_overview(:key,:days,:demos,:member,:a,:e) AS data",
+            statement + " AS data",
             key=key, days=days, demos=demos, member=member, a=accounts_offset, e=events_offset,
         )["data"]
         if result is None:

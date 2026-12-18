@@ -110,6 +110,19 @@ test("owner sees sign-in limits and a damaged backup cannot appear current", asy
 });
 const email = "visitor@example.invalid";
 const summary = {
+  engagement: {
+    audience: [
+      { scope: "all", people: 6, returning_count: 3 },
+      { scope: "metro", people: 4, returning_count: 1 },
+    ],
+    cells: [
+      { tab: "metro", weekday: 1, hour: 8, visits: 15 },
+      { tab: "metro", weekday: 1, hour: 9, visits: 5 },
+      { tab: "traffic", weekday: 1, hour: 8, visits: 12 },
+      { tab: "environment", weekday: 2, hour: 10, visits: 6 },
+      { tab: "metro-guide", weekday: 3, hour: 11, visits: 2 },
+    ],
+  },
   registered: 18,
   logins: 9,
   active: 6,
@@ -247,6 +260,23 @@ test("owner can compare tabs, change periods and open account activity", async (
     "Namma Metro",
   );
   await expect(page.locator(".owner-rank").first()).toContainText("50%");
+  await expect(page.locator(".engage-ring")).toHaveText("50%");
+  await expect(page.locator(".engage-time h3")).toContainText("27 visits");
+  await page.getByLabel("Filter visit patterns by tab").selectOption("metro");
+  await expect(page.locator(".engage-ring")).toHaveText("25%");
+  await expect(page.locator(".engage-time h3")).toContainText("15 visits");
+  await page
+    .locator('.engage-map button[aria-pressed="true"]')
+    .press("ArrowRight");
+  await expect(page.locator(".engage-time strong")).toContainText("5 visits");
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Hourly CSV" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^visits-metro-/);
+  const csv = await (await file.createReadStream()).toArray();
+  const rows = Buffer.concat(csv).toString().split("\r\n");
+  expect(rows).toHaveLength(169);
+  expect(rows[9]).toContain("metro,false,Mon,8,15");
   await page.getByLabel("Daily metric").selectOption("logins");
   await expect(page.locator("output")).toContainText("18 Dec · 3");
   await page.getByLabel("Inspect day").press("Home");

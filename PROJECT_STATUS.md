@@ -4,6 +4,12 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 18 December 2026
 
+### Admin analytics · Phase 4
+
+Applied `0015_engagement` locally. [Visit patterns](docs/SETUP.md#visit-patterns) adds an owner-only hourly heatmap, repeat-visitor breakdown, tab filter and aggregate CSV. The migration reads existing view events without collecting new personal information. The reader role can execute the owner-checked aggregate and cannot select raw activity.
+
+All 91 backend tests and five Edge admin tests passed. Tests covered demo isolation, repeated visits on separate Bengaluru dates, keyboard inspection, CSV totals and mobile width. The frontend build and lint passed.
+
 ### Security and recovery · Phase 3
 
 Successful authentication retires the previous browser session. The owner session page shows sign-in errors and rate limits within the API process request window. The backup worker rechecks archive integrity hourly and retries failed verification. See [database recovery](docs/DATABASE.md) for local recovery steps.

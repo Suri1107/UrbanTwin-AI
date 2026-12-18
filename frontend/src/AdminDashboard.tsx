@@ -10,10 +10,12 @@ import {
 import { workspaceRequest } from "./workspaceRequest";
 import { bengaluruTime } from "./bengaluruTime";
 import "./admin.css";
+import Engagement, { type EngagementData } from "./Engagement";
 
 type Labels = Record<string, string>;
 type Day = { day: string; visits: number; active: number; logins: number };
 type Summary = {
+  engagement?: EngagementData;
   as_of: string;
   registered: number;
   active: number;
@@ -207,10 +209,16 @@ function Insights({
   data,
   labels,
   link,
+  demos,
+  filter,
+  choose,
 }: {
   data: Summary;
   labels: Labels;
   link: (view: string) => string;
+  demos: boolean;
+  filter: string;
+  choose: (tab: string) => void;
 }) {
   const total = data.actions.reduce((n, a) => n + a.total, 0);
   return (
@@ -225,6 +233,17 @@ function Insights({
           </a>
         ))}
       </div>
+      {data.engagement && (
+        <Engagement
+          stats={data.engagement}
+          filter={filter}
+          choose={choose}
+          labels={labels}
+          start={data.daily[0].day}
+          end={data.daily.at(-1)!.day}
+          demos={demos}
+        />
+      )}
       <div className="owner-grid">
         <section className="owner-panel">
           <h2>Most visited tabs</h2>
@@ -301,6 +320,7 @@ export default function AdminDashboard({
   const [offset, setOffset] = useState(0);
   const [revision, refresh] = useState(0);
   const [data, setData] = useState<Summary>();
+  const [filter, choose] = useState("all");
   const [error, setError] = useState("");
   const member = view === "activity" ? params.get("member") : null;
   const link = (target: string) =>
@@ -310,6 +330,7 @@ export default function AdminDashboard({
     demos: String(demos),
   });
   if (member) query.set("member", member);
+  if (view === "insights") query.set("engagement", "true");
   if (view === "accounts") query.set("accounts_offset", String(offset));
   if (view === "activity") query.set("events_offset", String(offset));
   const url = "admin/overview?" + query;
@@ -402,7 +423,14 @@ export default function AdminDashboard({
             Updated {bengaluruTime(data.as_of)} · Refreshes every 30 seconds
           </small>
           {view === "insights" ? (
-            <Insights data={data} labels={labels} link={link} />
+            <Insights
+              data={data}
+              labels={labels}
+              link={link}
+              demos={demos}
+              filter={filter}
+              choose={choose}
+            />
           ) : (
             <section className="owner-panel">
               <div className="owner-row">
