@@ -281,7 +281,9 @@ function App() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  window.location.pathname.replace(/\/$/, "") === "/workspace" ? (
+  ["/workspace", "/admin"].includes(
+    window.location.pathname.replace(/\/$/, ""),
+  ) ? (
     <AccountWorkspace />
   ) : (
     <App />

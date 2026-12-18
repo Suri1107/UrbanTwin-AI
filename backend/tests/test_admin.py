@@ -1,0 +1,79 @@
+"""Production SQL with independent owner, visitor and demo sessions."""
+
+import os
+import secrets
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
+
+from app.accounts import COOKIE, digest
+from app.main import create_app
+from db_fixture import isolated_database
+
+pytestmark = pytest.mark.skipif(
+    os.getenv("URBANTWIN_SPATIAL_TESTS") != "1", reason="Needs disposable PostGIS"
+)
+HEADERS = {"X-UrbanTwin-Request": "workspace"}
+ADMIN = "/api/v1/admin/overview"
+EVENT = "/api/v1/activity"
+
+
+def test_owner_dashboard(monkeypatch):
+    creds = {"email": "owner@example.invalid", "password": secrets.token_urlsafe(20)}
+    visitor = {"email": "user@example.invalid", "password": secrets.token_urlsafe(20)}
+    with isolated_database(monkeypatch) as db:
+        with (
+            TestClient(create_app(), headers=HEADERS) as owner,
+            TestClient(create_app(), headers=HEADERS) as user,
+            TestClient(create_app(), headers=HEADERS) as demo,
+        ):
+            assert owner.get(ADMIN).status_code == 401
+            for client, account in [(owner, creds), (user, visitor)]:
+                result = client.post("/api/v1/auth/signup", json={**account, "display_name": "Guest"})
+                assert result.status_code == 201 and result.json()["admin"] is False
+            assert demo.post("/api/v1/auth/demo").json()["admin"] is False
+            with db.begin() as c:
+                c.execute(text("INSERT INTO accounts.owner(user_id) SELECT id FROM urban.users WHERE email=:email"), creds)
+            with pytest.raises(IntegrityError), db.begin() as c:
+                c.execute(text("INSERT INTO accounts.owner(user_id) SELECT id FROM urban.users WHERE email=:email"), visitor)
+            for client in [owner, user, demo]:
+                assert client.get(ADMIN).status_code == 403
+                with db.connect() as c:
+                    assert c.scalar(text("SELECT accounts.owner_overview(:key,7,true,NULL,0,0)"),
+                                    {"key": digest(client.cookies[COOKIE])}) is None
+            assert owner.post("/api/v1/auth/signin", json=creds).json()["admin"]
+            assert owner.get(ADMIN + "?days=8").status_code == 422
+            for bad in [{"action": "signin"}, {"action": "map", "user_id": 1},
+                        {"action": "map", "password": "secret"}, {"action": "unknown"}]:
+                invalid = user.post(EVENT, json=bad)
+                assert invalid.status_code == 422 and "secret" not in invalid.text
+            for action in ["metro", "map", "metro", "metro_trip"]:
+                assert user.post(EVENT, json={"action": action}).status_code == 204
+            assert demo.post(EVENT, json={"action": "map"}).status_code == 204
+            assert user.post("/api/v1/auth/signout").status_code == 204
+            assert user.post(EVENT, json={"action": "metro"}).status_code == 401
+            res = owner.get(ADMIN)
+            assert res.status_code == 200 and res.headers["cache-control"] == "no-store"
+            for private in [creds["password"], visitor["password"], owner.cookies[COOKIE],
+                            "password_hash", "token_hash", "@demo.invalid"]:
+                assert private not in res.text
+            overview = res.json()
+            assert overview["registered"] == overview["active"] == 2
+            assert overview["tabs"] == [{"tab": "metro", "total": 2}, {"tab": "map", "total": 1}]
+            assert len(overview["daily"]) == 7 and overview["daily"][-1]["visits"] == 3
+            assert overview["logins"] == 1
+            member = next(row for row in overview["accounts"] if row["email"] == visitor["email"])
+            assert member["visits"] == 3 and not member["admin"]
+            history = owner.get(ADMIN, params={"member": member["id"]}).json()
+            assert history["event_count"] == 6
+            assert {e["email"] for e in history["events"]} == {visitor["email"]}
+            assert history["events"][0]["kind"] == "signout"
+            assert owner.get(ADMIN + "?events_offset=25").json()["events"] == []
+            full = owner.get(ADMIN + "?days=90&demos=true").json()
+            assert full["visits"] == 4 and len(full["daily"]) == 90
+            assert full["registered"] == 2 and "@demo.invalid" not in str(full)
+            with db.begin() as c:
+                c.execute(text("UPDATE accounts.sessions SET expires_at=now()-interval '1 hour'"))
+            assert owner.get(ADMIN).status_code == 401

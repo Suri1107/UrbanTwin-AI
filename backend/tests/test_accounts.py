@@ -47,6 +47,7 @@ def test_account_lifecycle_and_private_history(monkeypatch):
             assert user.put("/api/v1/users/me", json=prefs).json() == {
                 **prefs,
                 "demo": False,
+                "admin": False,
             }
             second = guest.post("/api/v1/auth/demo", headers=HEADERS)
             assert second.status_code == 201 and second.json()["demo"]
@@ -93,7 +94,7 @@ def test_account_lifecycle_and_private_history(monkeypatch):
             restarted.cookies.set(
                 COOKIE, token, domain="testserver.local", path="/api/v1"
             )
-            assert restarted.get("/api/v1/users/me").json() == {**prefs, "demo": False}
+            assert restarted.get("/api/v1/users/me").json() == {**prefs, "demo": False, "admin": False}
             assert restarted.post("/api/v1/auth/signout").status_code == 204
             assert restarted.get("/api/v1/analytics/history").status_code == 401
             restarted.cookies.set(
@@ -102,7 +103,7 @@ def test_account_lifecycle_and_private_history(monkeypatch):
             assert restarted.get("/api/v1/users/me").status_code == 401
             assert restarted.post(
                 "/api/v1/auth/signin", json={**creds, "email": creds["email"].upper()}
-            ).json() == {**prefs, "demo": False}
+            ).json() == {**prefs, "demo": False, "admin": False}
             with db.begin() as conn:
                 conn.execute(
                     text(

@@ -1,5 +1,49 @@
 # Spatial database operations
 
+## Owner dashboard
+
+On a migrated local installation, sign in at [the owner console](http://127.0.0.1:5173/admin)
+with the registered owner account. A session issued before the grant must sign
+out and back in. The user workspace shows the owner a link to the console.
+The default registered workspace has eight main tabs. City studies opens
+the existing research tools, which retain their per-account permissions.
+Demo sessions keep the full research menu.
+
+Migration `0012_activity` creates an empty singleton `accounts.owner` table.
+There is no first-signup privilege. Provision only after independently verifying
+the intended registered ID. From a trusted local database administrator's
+`psql` session, this prompts for the numeric ID and refuses demo records.
+An existing grant blocks a second insertion.
+
+```sql
+\prompt 'Verified registered user ID ' owner_id
+INSERT INTO accounts.owner(user_id)
+SELECT id FROM urban.users
+WHERE id = :'owner_id'::bigint AND demo_until IS NULL;
+```
+
+FastAPI and the PostgreSQL function both check the active session. The web
+role cannot issue grants or read the private tables directly. Account emails
+come from `urban.users` when an owner requests the directory or history.
+Existing salted password hashes stay in the authentication system. No account
+or activity tables are included in the Supabase city mirror.
+
+Tab views count authenticated workspace page loads, including reloads.
+The browser can report only named tabs, trip plans and place selections.
+The backend records successful account actions, route calculations, simulation
+saves, copilot answers and report creation and export. Event rows contain
+an ID, account reference, timestamp, action and optional tab. Demo references
+are null. Sign-ins exclude new accounts and demos. Active accounts have one
+or more events in the selected Bengaluru calendar period.
+
+History is limited to 7, 30 or 90 IST calendar days. On each new event the
+database removes up to 500 rows older than 90 days. With no writes, expired
+rows can remain on disk until the next event. Deleting a registered account
+cascades to its events. An offline browser, rate limiting or a failed write
+can miss activity. These counts are usage estimates. Demo totals, when
+enabled, also include local browser tests. No history is reconstructed for
+the period before installation.
+
 ## Private Supabase city dashboard
 
 The native Windows installation can mirror the twelve city datasets to an existing

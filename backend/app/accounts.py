@@ -7,7 +7,7 @@ import secrets
 from datetime import date
 from typing import Literal
 
-from fastapi import APIRouter, Depends, Header, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request, Response
 from fastapi.security import APIKeyCookie
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, field_validator
 from sqlalchemy import text
@@ -82,6 +82,15 @@ class Settings(Name):
 
 class Profile(Settings):
     demo: bool
+    admin: bool
+
+
+class Interaction(Input):
+    action: Literal[
+        "overview", "map", "metro", "metro-guide", "traffic", "environment",
+        "sensors", "simulations", "copilot", "predictions", "pipeline",
+        "reports", "settings", "metro_trip", "guide_place",
+    ]
 
 
 class Day(BaseModel):
@@ -144,12 +153,62 @@ def routes(engine, environment: str, query):
         return digest(raw)
 
     def profile(key: str = Depends(token_hash)) -> Profile:
-        row = execute("SELECT * FROM accounts.profile(:key)", key=key)
+        row = execute(
+            "SELECT p.*,accounts.is_owner(:key) AS admin FROM accounts.profile(:key) p",
+            key=key,
+        )
         if not row:
             raise HTTPException(401, "Your session has ended. Sign in again.")
         return Profile.model_validate(row)
 
-    def signed_in(request, response, raw):
+    def record(key, kind, tab=None):
+        return execute(
+            "SELECT accounts.record_event(:key,:kind,:tab) AS ok",
+            key=key, kind=kind, tab=tab,
+        )["ok"]
+
+    def note(key, kind):
+        # Analytics outages must not block sign-out or retry an already saved operation.
+        try:
+            record(key, kind)
+        except HTTPException as exc:
+            if exc.status_code != 503:
+                raise
+
+    @router.post("/activity", dependencies=writes, status_code=204)
+    def activity(body: Interaction, key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        budget("activity:" + key, 300)
+        if body.action in ("metro_trip", "guide_place"):
+            accepted = record(key, body.action)
+        else:
+            accepted = record(key, "view", body.action)
+        if not accepted:
+            raise HTTPException(401, "Your session has ended.")
+
+    @router.get("/admin/overview")
+    def overview(
+        days: int = Query(7, ge=7, le=90),
+        demos: bool = False,
+        member: int | None = Query(None, gt=0, le=2**63 - 1),
+        accounts_offset: int = Query(0, ge=0, le=2**31 - 1),
+        events_offset: int = Query(0, ge=0, le=2**31 - 1),
+        key: str = Depends(token_hash),
+        user: Profile = Depends(profile),
+    ):
+        if not user.admin:
+            raise HTTPException(403, "Owner access required.")
+        if days not in (7, 30, 90):
+            raise HTTPException(422, "Choose 7, 30 or 90 days.")
+        result = execute(
+            "SELECT accounts.owner_overview(:key,:days,:demos,:member,:a,:e) AS data",
+            key=key, days=days, demos=demos, member=member, a=accounts_offset, e=events_offset,
+        )["data"]
+        if result is None:
+            raise HTTPException(403, "Owner access required.")
+        return result
+
+    def signed_in(request, response, raw, event):
+        note(digest(raw), event)
         response.set_cookie(
             COOKIE,
             raw,
@@ -173,7 +232,7 @@ def routes(engine, environment: str, query):
         )
         if not row["ok"]:
             raise HTTPException(409, "Unable to create this account. Try signing in.")
-        return signed_in(request, response, raw)
+        return signed_in(request, response, raw, "demo" if demo else "signup")
 
     @router.post("/auth/signup", dependencies=writes, status_code=201)
     def signup(body: Registration, request: Request, response: Response) -> Profile:
@@ -211,11 +270,12 @@ def routes(engine, environment: str, query):
         )
         if not row["ok"]:
             raise HTTPException(401, "Email or password is incorrect.")
-        return signed_in(request, response, raw)
+        return signed_in(request, response, raw, "signin")
 
     @router.post("/auth/signout", dependencies=writes, status_code=204)
     def signout(response: Response, raw: str | None = Depends(cookie)):
         if raw and len(raw) == 43:
+            note(digest(raw), "signout")
             execute("SELECT accounts.sign_out(:key)", key=digest(raw))
         response.delete_cookie(
             COOKIE,
@@ -239,6 +299,7 @@ def routes(engine, environment: str, query):
         )
         if not row["ok"]:
             raise HTTPException(401, "Your session has ended. Sign in again.")
+        note(key, "preferences")
         return profile(key)
 
     @router.get("/analytics/history", tags=["analytics"])
@@ -276,10 +337,11 @@ def routes(engine, environment: str, query):
         return point_vulnerability((point.longitude, point.latitude))
 
     @router.post("/traffic/route", dependencies=writes, tags=["traffic"])
-    def route(trip: Trip, user: Profile = Depends(profile)):
+    def route(trip: Trip, user: Profile = Depends(profile), key: str = Depends(token_hash)):
         result = enrich(plan(trip, query), trip, query)
         if trip.hour is None and not result["live"]:
-            return observe(result)
+            result = observe(result)
+        note(key, "route")
         return result
 
     @router.post("/simulations", dependencies=writes, status_code=201)
@@ -294,6 +356,7 @@ def routes(engine, environment: str, query):
         )
         if row["id"] is None:
             raise HTTPException(401, "Your session has ended.")
+        note(key, "simulation")
         return {**result, "id": row["id"]}
 
     @router.get("/simulations")
@@ -336,6 +399,7 @@ def routes(engine, environment: str, query):
                       key=key, q=question, answer=json.dumps(response))
         if row["id"] is None:
             raise HTTPException(401, "Your session has ended.")
+        note(key, "question")
         return {"id": row["id"], "question": question, "answer": response}
 
     @router.get("/pipelines/monitor")
@@ -358,6 +422,7 @@ def routes(engine, environment: str, query):
             raise HTTPException(503, "Could not save this report.") from None
         if report_id is None:
             raise HTTPException(401, "Sign in again.")
+        note(key, "report")
         return {"id": report_id}
 
     @router.get("/reports")
@@ -378,6 +443,8 @@ def routes(engine, environment: str, query):
         )["items"]
         if not items:
             raise HTTPException(404, "Unknown report.")
-        return reports.export(items[0]["snapshot"], report_id, fmt)
+        result = reports.export(items[0]["snapshot"], report_id, fmt)
+        note(key, "export")
+        return result
 
     return router

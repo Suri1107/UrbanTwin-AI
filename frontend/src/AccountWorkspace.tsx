@@ -24,13 +24,20 @@ import {
   Map as MapIcon,
   MapPinned,
   TrainFront,
+  Users,
+  Activity,
+  ShieldCheck,
   RefreshCw,
   RadioTower,
   Settings2,
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
 import { PipelineMonitor, Reports } from "./Operations";
-import { sessionExpired, workspaceRequest } from "./workspaceRequest";
+import {
+  recordActivity,
+  sessionExpired,
+  workspaceRequest,
+} from "./workspaceRequest";
 import "./motion.css";
 import "./workspaceCursors.css";
 const RoutePlanner = lazy(() => import("./RoutePlanner"));
@@ -62,8 +69,15 @@ type Metric = "temperature" | "pm25";
 const BengaluruMap = lazy(() => import("./BengaluruMap"));
 const MetroWorkspace = lazy(() => import("./MetroPanel"));
 const MetroGuide = lazy(() => import("./StationGuide"));
+const AdminDashboard = lazy(() => import("./AdminDashboard"));
+const adminPage = location.pathname.replace(/\/$/, "") === "/admin";
 type Settings = { metric: Metric; days: number };
-type Profile = { display_name: string; settings: Settings; demo: boolean };
+type Profile = {
+  display_name: string;
+  settings: Settings;
+  demo: boolean;
+  admin: boolean;
+};
 type Reading = { day: string; mean_value: number; hours: number };
 type History = {
   source_id: string;
@@ -142,11 +156,24 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
   return (
     <section className="account-welcome">
       <div className="account-entry">
-        <h1>{signup ? "Create an account" : "Welcome to UrbanTwin"}</h1>
+        <h1>
+          {adminPage
+            ? "Owner sign in"
+            : signup
+              ? "Create an account"
+              : "Welcome to UrbanTwin"}
+        </h1>
         <p>
-          Open your Bengaluru command centre to explore the city map, track
-          environmental data and trace each reading to its source.
+          {adminPage
+            ? "Use your registered owner account to open the admin dashboard."
+            : "Open your Bengaluru command centre to explore the city map, track environmental data and trace each reading to its source."}
         </p>
+        <small>
+          The owner can see your account ID, name and login email. The last 90
+          days of sign-ins, tab visits and selected actions are visible to the
+          owner. Demo activity is anonymous. Activity logs exclude passwords,
+          searches and locations.
+        </small>
         <form onSubmit={submit} key={String(signup)}>
           {signup && (
             <label>
@@ -187,20 +214,24 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
           </button>
         </form>
         {error && <p role="alert">{error}</p>}
-        <div className="account-alternatives">
-          <button
-            disabled={busy}
-            onClick={() => {
-              setSignup(!signup);
-              setError("");
-            }}
-          >
-            {signup ? "Use an existing account" : "Create an account"}
-          </button>
-          <button disabled={busy} onClick={() => open("demo")}>
-            Try a demo
-          </button>
-        </div>
+        {adminPage ? (
+          <a href="/workspace">Open user dashboard ↗</a>
+        ) : (
+          <div className="account-alternatives">
+            <button
+              disabled={busy}
+              onClick={() => {
+                setSignup(!signup);
+                setError("");
+              }}
+            >
+              {signup ? "Use an existing account" : "Create an account"}
+            </button>
+            <button disabled={busy} onClick={() => open("demo")}>
+              Try a demo
+            </button>
+          </div>
+        )}
       </div>
       <CityStudy />
     </section>
@@ -269,10 +300,23 @@ const sections = [
   { id: "reports", label: "Reports", icon: FileText },
   { id: "settings", label: "Preferences", icon: Settings2 },
 ] as const;
-const section =
-  sections.find(
-    (item) => item.id === new URLSearchParams(location.search).get("view"),
-  ) ?? sections[0];
+const studyIds = new Set([
+  "sensors",
+  "simulations",
+  "predictions",
+  "pipeline",
+  "reports",
+]);
+const adminSections = [
+  { id: "insights", label: "Admin dashboard", icon: ChartNoAxesCombined },
+  { id: "accounts", label: "User accounts", icon: Users },
+  { id: "activity", label: "Activity history", icon: Activity },
+  ...sections.filter((item) => studyIds.has(item.id)),
+] as const;
+const requested = new URLSearchParams(location.search).get("view");
+const tabLabels = Object.fromEntries(
+  sections.map((item) => [item.id, item.label]),
+);
 
 function LoadingPanel({ label }: { label: string }) {
   return (
@@ -819,8 +863,22 @@ function PrivateView({
     [error, setError] = useState(""),
     [revision, refresh] = useState(0);
   const tabs = useRef<HTMLElement>(null);
+  const menu = adminPage
+    ? adminSections
+    : user.demo || studyIds.has(requested ?? "")
+      ? sections
+      : sections.filter((item) => !studyIds.has(item.id));
+  const section = menu.find((item) => item.id === requested) ?? menu[0];
+  const visited = useRef(false);
+  useEffect(() => {
+    if (!adminPage && !visited.current) {
+      visited.current = true;
+      recordActivity(section.id);
+    }
+  }, [section.id]);
   useLayoutEffect(() => {
-    const nav = tabs.current!;
+    const nav = tabs.current;
+    if (!nav) return;
     const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
     const centreActive = () => {
       if (active && nav.scrollWidth > nav.clientWidth) {
@@ -859,12 +917,29 @@ function PrivateView({
       setBusy(false);
     }
   }
+  if (adminPage && !user.admin)
+    return (
+      <section className="account-settings">
+        <h1>Owner access required</h1>
+        <p>
+          Sign out and sign back in with the owner account to open this
+          dashboard.
+        </p>
+        {error && <p role="alert">{error}</p>}
+        <div className="account-alternatives">
+          <a href="/workspace">Return to workspace</a>
+          <button disabled={busy} onClick={signout}>
+            Sign out
+          </button>
+        </div>
+      </section>
+    );
   return (
     <div className="command-layout">
       <aside className="command-rail">
         <div className="rail-city">
-          <Box size={22} />
-          <span>Bengaluru</span>
+          {adminPage ? <ShieldCheck size={22} /> : <Box size={22} />}
+          <span>{adminPage ? "Owner console" : "Bengaluru"}</span>
         </div>
         <button
           className="rail-step"
@@ -875,10 +950,18 @@ function PrivateView({
           <ChevronLeft size={18} />
         </button>
         <nav className="command-nav" ref={tabs} aria-label="Workspace sections">
-          {sections.map(({ id, label, icon: Icon }) => (
+          {menu.map(({ id, label, icon: Icon }) => (
             <a
               key={id}
-              href={id === "overview" ? "/workspace" : "/workspace?view=" + id}
+              href={
+                adminPage
+                  ? id === "insights"
+                    ? "/admin"
+                    : "/admin?view=" + id
+                  : id === "overview"
+                    ? "/workspace"
+                    : "/workspace?view=" + id
+              }
               aria-current={id === section.id ? "page" : undefined}
             >
               <Icon size={17} />
@@ -904,6 +987,24 @@ function PrivateView({
             <p>
               {user.display_name}
               {user.demo ? " · Temporary demo account" : ""}
+              {user.admin && (
+                <span>
+                  {" "}
+                  ·{" "}
+                  <a
+                    style={{ textDecoration: "underline" }}
+                    href={adminPage ? "/workspace" : "/admin"}
+                  >
+                    {adminPage ? "User dashboard" : "Admin dashboard"} ↗
+                  </a>
+                </span>
+              )}
+              {!adminPage && menu.length < sections.length && (
+                <span>
+                  {" "}
+                  · <a href="/workspace?view=sensors">City studies ↗</a>
+                </span>
+              )}
             </p>
           </div>
           <button disabled={busy} onClick={signout}>
@@ -911,6 +1012,16 @@ function PrivateView({
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
+        {adminPage &&
+          (section.id === "insights" ||
+            section.id === "accounts" ||
+            section.id === "activity") && (
+            <Suspense
+              fallback={<LoadingPanel label="Opening admin dashboard…" />}
+            >
+              <AdminDashboard view={section.id} labels={tabLabels} />
+            </Suspense>
+          )}
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}
         {section.id === "map" && <CityMapView onExit={onExit} />}
         {section.id === "metro" && (

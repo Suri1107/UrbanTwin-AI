@@ -6,6 +6,12 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
 
+## Owner dashboard · 18 December 2026
+
+The [local owner console](http://127.0.0.1:5173/admin) now links the workspace to a registered account directory, filtered activity history, most-visited tabs, daily trends and action counts. The API and database verify a single owner grant on a fresh login. Migration `0012_activity` and the local owner grant are applied. Credentials and private activity stay outside the city mirror. See [database operations](docs/DATABASE.md#owner-dashboard) for setup, retention and counting rules.
+
+The full PostGIS backend suite passed 85 tests. The focused Edge run passed 17 checks across the admin console, accounts, navigation, metro and guide. Owner UI tests used synthetic records and backend tests used isolated accounts. Local checks confirmed one registered owner, denied direct table access for the reader and an HTTP 401 for signed-out admin data requests. The owner's personal sign-in was left to the owner. No public deployment.
+
 ## Metro Guide · 18 December 2026
 
 Metro Guide is a separate workspace tab at `/workspace?view=metro-guide`. It opens around Majestic and offers a full rail map, adjacent stops by line, nearby places and citywide name search. The selected stop can be passed to Namma Metro for planning. Namma Metro keeps its original journey, fare, transfer and playback controls and no longer requests the venue index. The local guide uses four supplied pictures for filters, listings and numbered pins. Git and Docker builds use the bundled symbols by default.

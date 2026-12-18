@@ -96,6 +96,7 @@ def create_app() -> FastAPI:
                   redoc_url=None, openapi_url="/api/openapi.json")
 
     private_prefixes = (
+        "/api/v1/admin/", "/api/v1/activity",
         "/api/v1/auth/", "/api/v1/users/", "/api/v1/analytics/", "/api/v1/simulations",
         "/api/v1/copilot", "/api/v1/reports", "/api/v1/pipelines/monitor",
         "/api/v1/pipelines/refresh", "/api/v1/traffic/route",

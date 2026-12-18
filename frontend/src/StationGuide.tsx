@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { recordActivity } from "./workspaceRequest";
 import {
   LngLatBounds,
   Marker,
@@ -282,6 +283,7 @@ function StationGuide({
   }, [map, station, results, selected, visible, frame]);
 
   function explore(id: string, place?: Venue) {
+    if (place) recordActivity("guide_place");
     search("");
     choose(id);
     pick(place ? { station: id, place } : undefined);

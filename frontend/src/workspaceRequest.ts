@@ -1,5 +1,14 @@
 export const sessionExpired = "urbantwin-session-expired";
 
+// Only named interactions. Do not attach URLs, input values or user identifiers.
+export function recordActivity(action: string) {
+  void workspaceRequest("activity", {
+    method: "POST",
+    body: JSON.stringify({ action }),
+    keepalive: true,
+  }).catch(() => undefined);
+}
+
 export async function workspaceRequest(
   path: string,
   options: RequestInit = {},

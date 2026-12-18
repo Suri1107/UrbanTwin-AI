@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { recordActivity } from "./workspaceRequest";
 import {
   LngLatBounds,
   type Map as CityMap,
@@ -100,7 +101,9 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
     inspect("");
     start(from);
     end(to);
-    fit(itinerary(network, from, to).flatMap(track));
+    const trip = itinerary(network, from, to);
+    if (trip.length && from !== to) recordActivity("metro_trip");
+    fit(trip.flatMap(track));
   }
   useEffect(() => {
     if (map) return installMetro(map);

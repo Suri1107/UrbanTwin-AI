@@ -208,7 +208,7 @@ def test_persist_private_study_across_api_restart(monkeypatch, tmp_path):
             assert section["text"] == answer["text"] and section["url"] == answer["url"]
         restart()
         with api_process() as api:
-            assert request(api, "users/me", token) == {**prefs, "demo": False}
+            assert request(api, "users/me", token) == {**prefs, "demo": False, "admin": False}
             assert request(api, "copilot", token)["turns"][-1]["answer"] == answer
             assert request(api, f"simulations/{run['id']}", token) == run
             assert request(api, export, token) == snapshot
