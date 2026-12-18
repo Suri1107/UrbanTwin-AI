@@ -4,6 +4,12 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 18 December 2026
 
+### Security and recovery · Phase 3
+
+Successful authentication retires the previous browser session. The owner session page shows sign-in errors and rate limits within the API process request window. The backup worker rechecks archive integrity hourly and retries failed verification. See [database recovery](docs/DATABASE.md) for local recovery steps.
+
+An isolated restore of a fresh PostgreSQL snapshot matched 42 persistent tables. The drill verified excluded sessions, excluded rate-limit counters and private table access. All 91 backend tests, five Edge admin tests, lint and the frontend build passed. This is same-drive recovery. Off-device storage and recovery after device loss remain untested.
+
 ### Backend monitoring · Phase 2
 
 The owner [API performance view](docs/SETUP.md#owner-monitoring) shows seven checks and recent route errors with response times. The local reader confirmed current weather and air model coverage, advancing virtual sensors, 88 metro stations and the last successful historical study. On-demand traffic and weather checks require user lookups. Alerts are visible in the dashboard only. External station agreement remains unverified.

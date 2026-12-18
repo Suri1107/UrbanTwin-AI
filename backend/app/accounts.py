@@ -232,22 +232,28 @@ def routes(engine, environment: str, query):
         return body
 
     @router.get("/admin/operations")
-    def operations(request: Request,key: str = Depends(token_hash), health: bool = False):
+    def operations(request: Request,key: str = Depends(token_hash), health: bool = False,
+                   backup: bool = False):
+        from app.backup_status import ROOT, inspect_backup, modified
         from app.monitoring import diagnostics
-        from pathlib import Path
         data = execute("SELECT accounts.operations(:key) AS data",key=key)["data"]
         if data is None:
             raise HTTPException(403, "Owner required")
-        root = Path(__file__).resolve().parents[2] / ".local" / "backups"
-        backups = sorted(p for p in root.glob("*/verified.sha256") if (p.parent / "urbantwin.pgdump").is_file())
-        worker = root.parent / "backup-worker.txt"
         samples = request.app.state.samples.copy()
         times = sorted(sample[1] for sample in samples)
+        if backup:
+            data["recovery"] = inspect_backup()
+        auth = [status for status, _, route, _ in samples if route == "/api/v1/auth/signin"]
+        data["security"] = {
+            "failed": auth.count(401), "denied": auth.count(403),
+            "limited": auth.count(429), "lifetime_hours": LIFETIME // 3600,
+            "secure_cookie": environment == "production" or request.url.scheme == "https",
+        }
         if health:
             data["monitor"] = diagnostics(query, samples, getattr(request.app.state, "weather_check", None))
         return {**data,"environment":environment,"version":request.app.version,
-                "heartbeat":worker.stat().st_mtime if worker.is_file() else None,
-                "backup":backups[-1].stat().st_mtime if backups else None,
+                "heartbeat":modified(ROOT / "backup-worker.txt"),
+                "backup":data.get("recovery", {}).get("verified"),
                 "requests":len(times),"errors":sum(s[0]>=500 for s in samples),
                 "client_errors":sum(400<=s[0]<500 for s in samples),
                 "p95":times[(95*len(times)-1)//100] if times else None}
@@ -283,6 +289,10 @@ def routes(engine, environment: str, query):
 
     def signed_in(request, response, raw, event):
         note(digest(raw), event)
+        # Replacing a browser cookie must also retire its previous database session.
+        previous = request.cookies.get(COOKIE)
+        if previous and len(previous) == 43 and previous != raw:
+            execute("SELECT accounts.sign_out(:key)", key=digest(previous))
         response.set_cookie(
             COOKIE,
             raw,
@@ -352,7 +362,7 @@ def routes(engine, environment: str, query):
         return signed_in(request, response, raw, "signin")
 
     @router.post("/auth/signout", dependencies=writes, status_code=204)
-    def signout(response: Response, raw: str | None = Depends(cookie)):
+    def signout(request: Request, response: Response, raw: str | None = Depends(cookie)):
         if raw and len(raw) == 43:
             note(digest(raw), "signout")
             execute("SELECT accounts.sign_out(:key)", key=digest(raw))
@@ -361,7 +371,7 @@ def routes(engine, environment: str, query):
             path="/api/v1",
             httponly=True,
             samesite="strict",
-            secure=environment == "production",
+            secure=environment == "production" or request.url.scheme == "https",
         )
 
     @router.get("/users/me")

@@ -3,11 +3,17 @@ $ErrorActionPreference = 'Stop'
 $base = Join-Path (Split-Path $PSScriptRoot) '.local'
 while ($true) {
     Set-Content -LiteralPath (Join-Path $base 'backup-worker.txt') -Value $PID
-    $last = Get-ChildItem -Path (Join-Path $base 'backups/*/verified.sha256') -ErrorAction SilentlyContinue |
-        Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
-    if (!$last -or $last.LastWriteTimeUtc -lt [DateTime]::UtcNow.AddDays(-1)) {
-        try { & (Join-Path $PSScriptRoot 'Backup-LocalDatabase.ps1') }
-        catch { Write-Warning 'Verification failed. Retrying in one hour.' }
+    try {
+        $project = Split-Path $PSScriptRoot
+        & (Join-Path $project '.venv/Scripts/python.exe') (Join-Path $project 'backend/app/backup_status.py')
+        if ($LASTEXITCODE -eq 1) {
+            # Keep database credentials out of the long-running worker.
+            & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'Backup-LocalDatabase.ps1')
+        }
+        if ($LASTEXITCODE -ne 0) { throw 'Backup check failed.' }
+    } catch {
+        Set-Content -LiteralPath (Join-Path $base 'backup-failed.txt') -Value 'Verification failed'
+        Write-Warning 'Verification failed. Retrying in one hour.'
     }
     Start-Sleep -Seconds 3600
 }

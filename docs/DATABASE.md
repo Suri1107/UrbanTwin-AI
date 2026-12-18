@@ -143,8 +143,14 @@ Sessions and temporary login counters are excluded. A successful restore check
 produces `verified.sha256` after comparing persistent table contents with the
 same exported snapshot used by pg_dump and checking private table permissions.
 
-Run `pwsh -NoProfile -File scripts/Watch-Backups.ps1` once per Windows
-session to check hourly and back up when the last verification is a day old.
+After a reboot, run `pwsh -NoProfile -File scripts/Start-Local.ps1` to start the
+site and its backup worker. The worker checks the newest marked archive on
+startup and hourly. A missing archive, failed verification, SHA-256 mismatch
+or verification at least 24 hours old triggers a new backup in a fresh folder.
+The worker retries failures hourly and preserves previous archives.
+The owner can review the checksum, table count, failure time and heartbeat in
+[Backup & recovery](http://127.0.0.1:5173/admin?view=backup).
+The checksum detects accidental damage. Only restore trusted local archives.
 The worker needs the local database running. There is no automatic pruning
 or off-device copy. Monitor free disk space. Map archives, environment files
 and cluster roles must be preserved separately.
@@ -156,6 +162,9 @@ for every attempt. Keep the production database intact.
 ```powershell
 . ./scripts/Use-LocalDatabase.ps1 -Role admin
 $archive = Read-Host 'Path of verified urbantwin.pgdump'
+$marker = Join-Path (Split-Path $archive) 'verified.sha256'
+$hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256 -ErrorAction Stop).Hash
+if ((Get-Content -LiteralPath $marker -Raw -ErrorAction Stop).Trim() -ne "$hash  urbantwin.pgdump") { throw 'Checksum mismatch' }
 $target = 'recovery_' + [Guid]::NewGuid().ToString('N')
 & ./.local/pgsql/bin/createdb.exe -T template0 $target
 if ($LASTEXITCODE -ne 0) { throw 'Creation failed' }

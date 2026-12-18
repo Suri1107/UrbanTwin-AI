@@ -47,13 +47,21 @@ def test_owner_dashboard(monkeypatch):
                 denied = entrant.post("/api/v1/auth/signin?admin=true", json=visitor)
                 assert denied.status_code == 403 and COOKIE not in entrant.cookies
                 assert entrant.get(ADMIN).status_code == 401
+            previous = owner.cookies[COOKIE]
             assert owner.post("/api/v1/auth/signin?admin=true", json=creds).json()["admin"]
+            with db.connect() as c:
+                assert not c.scalar(text("SELECT EXISTS (SELECT FROM accounts.sessions WHERE token_hash=:k)"),
+                                    {"k": digest(previous)})
             ops = "/api/v1/admin/operations"
             url = "/api/v1/users/travel"
             prefs = {"language":"kn","saved":[{"start":"majestic","end":"kengeri"}]}
             assert user.put(url,json=prefs).json() == prefs
             assert user.get(url).json() == prefs and not owner.get(url).json()["saved"]
             assert user.get(ops).status_code == 403
+            assert user.get(ops + "?backup=true").status_code == 403
+            assert "recovery" not in owner.get(ops).json()
+            assert "state" in owner.get(ops + "?backup=true").json()["recovery"]
+            assert owner.get(ops).json()["security"]["lifetime_hours"] == 24
             assert demo.post("/api/v1/admin/revoke/1").status_code == 403
             assert owner.get(ops).json()["requests"] > 0
             health = ops + "?health=true"

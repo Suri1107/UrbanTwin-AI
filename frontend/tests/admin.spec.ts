@@ -68,6 +68,46 @@ test("owner operations show measured values", async ({ page }) => {
   await expect(page.getByText(/Health check unavailable/)).toHaveCount(0);
 });
 const now = "2026-12-18T10:30:00Z";
+test("owner sees sign-in limits and a damaged backup cannot appear current", async ({
+  page,
+}) => {
+  await page.route("**/api/v1/users/me", (r) => r.fulfill({ json: profile }));
+  let damaged = false;
+  await page.route("**/api/v1/admin/operations*", (r) =>
+    r.fulfill({
+      json: {
+        requests: 32,
+        sessions: [],
+        security: {
+          failed: 2,
+          denied: 1,
+          limited: 3,
+          lifetime_hours: 24,
+          secure_cookie: false,
+        },
+        heartbeat: Date.now() / 1000,
+        backup: Date.now() / 1000,
+        recovery: r.request().url().endsWith("?backup=true")
+          ? {
+              state: damaged ? "Checksum mismatch" : "Verified",
+              tables: damaged ? null : 42,
+              size: damaged ? null : 3000000,
+              failure: null,
+            }
+          : undefined,
+      },
+    }),
+  );
+  await page.goto("/admin?view=security");
+  await expect(page.getByText("Rate limited", { exact: true })).toBeVisible();
+  await page.goto("/admin?view=backup");
+  await expect(page.getByText("42 tables matched")).toBeVisible();
+  await expect(page.getByText("Verification current")).toBeVisible();
+  damaged = true;
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  await expect(page.getByText("Checksum mismatch")).toBeVisible();
+  await expect(page.getByText("Verification current")).toHaveCount(0);
+});
 const email = "visitor@example.invalid";
 const summary = {
   registered: 18,

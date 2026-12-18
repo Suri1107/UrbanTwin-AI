@@ -4,6 +4,19 @@ import { bengaluruTime } from "./bengaluruTime";
 import { HealthPanel, type Monitor } from "./HealthPanel";
 type Stats = {
   monitor?: Monitor;
+  security?: {
+    failed: number;
+    denied: number;
+    limited: number;
+    lifetime_hours: number;
+    secure_cookie: boolean;
+  };
+  recovery?: {
+    state: string;
+    size: number | null;
+    tables: number | null;
+    failure: number | null;
+  };
   active: number;
   size: string;
   revision: string;
@@ -37,7 +50,12 @@ export default function ControlRoom({ view }: { view: string }) {
       pending = true;
       try {
         const r = await workspaceRequest(
-          "admin/operations" + (view === "health" ? "?health=true" : ""),
+          "admin/operations" +
+            (view === "health"
+              ? "?health=true"
+              : view === "backup"
+                ? "?backup=true"
+                : ""),
           {
             signal: AbortSignal.any([c.signal, AbortSignal.timeout(12000)]),
           },
@@ -46,7 +64,12 @@ export default function ControlRoom({ view }: { view: string }) {
         const d = await r.json();
         if (!c.signal.aborted) {
           set(d);
-          if (view === "health") note("");
+          note((previous) =>
+            previous.startsWith("Owner data unavailable") ||
+            previous.startsWith("Health check unavailable")
+              ? ""
+              : previous,
+          );
         }
       } catch {
         if (!c.signal.aborted) {
@@ -109,7 +132,40 @@ export default function ControlRoom({ view }: { view: string }) {
           <>
             {view === "security" && (
               <>
-                <h2>Registered accounts with valid sessions</h2>
+                <h2>Sign-in security</h2>
+                {data.security && (
+                  <>
+                    <p>
+                      Sign-in responses in the last {data.requests} API requests
+                      on this process · resets on restart
+                    </p>
+                    <div className="health-cards">
+                      {Object.entries({
+                        "Incorrect credentials": data.security.failed,
+                        "Access denied": data.security.denied,
+                        "Rate limited": data.security.limited,
+                      }).map(([label, count]) => (
+                        <article
+                          key={label}
+                          data-tone={count ? "alert" : "good"}
+                        >
+                          <strong>{label}</strong>
+                          <b>{count}</b>
+                        </article>
+                      ))}
+                    </div>
+                    <p>
+                      Session lifetime · {data.security.lifetime_hours} hours ·
+                      HttpOnly · SameSite Strict
+                    </p>
+                    <p>
+                      {data.security.secure_cookie
+                        ? "Secure cookie enabled"
+                        : "Secure cookie disabled · Use HTTPS before public deployment."}
+                    </p>
+                  </>
+                )}
+                <h3>Registered accounts with valid sessions</h3>
                 <p>
                   Sign out a user on all devices. Your current owner session
                   stays open.
@@ -194,19 +250,58 @@ export default function ControlRoom({ view }: { view: string }) {
             {view === "backup" && (
               <>
                 <h2>Daily database backup</h2>
+                <div className="health-cards">
+                  <article
+                    data-tone={
+                      data.recovery?.state === "Verified" ? "good" : "alert"
+                    }
+                  >
+                    <strong>Archive checksum</strong>
+                    <b>{data.recovery?.state ?? "Unavailable"}</b>
+                    {data.recovery?.size != null && (
+                      <small>
+                        {(data.recovery.size / 1048576).toFixed(2)} MiB ·
+                        SHA-256
+                      </small>
+                    )}
+                  </article>
+                  <article>
+                    <strong>Recovery drill</strong>
+                    <b>
+                      {data.recovery?.tables
+                        ? data.recovery.tables + " tables matched"
+                        : "No verified table count"}
+                    </b>
+                    <small>
+                      Temporary restore · sessions and login counters excluded
+                    </small>
+                  </article>
+                </div>
                 <p>Last verified restore · {time(data.backup)}</p>
                 <p>Hourly worker check · {time(data.heartbeat)}</p>
-                <strong>
-                  {!data.heartbeat || Date.now() / 1000 - data.heartbeat > 3900
-                    ? "Worker overdue or unavailable"
-                    : !data.backup || Date.now() / 1000 - data.backup > 90000
-                      ? "Backup overdue"
-                      : "Verification current"}
+                {data.recovery?.failure && (
+                  <p role="alert">
+                    Backup check failed at {time(data.recovery.failure)}. Check
+                    the worker logs.
+                  </p>
+                )}
+                <strong role="status">
+                  {data.recovery?.state !== "Verified" || data.recovery.failure
+                    ? "Recovery needs attention · Check the backup worker"
+                    : !data.heartbeat ||
+                        Date.now() / 1000 - data.heartbeat > 3900
+                      ? "Worker overdue or unavailable"
+                      : !data.backup ||
+                          data.backup > Date.now() / 1000 ||
+                          Date.now() / 1000 - data.backup > 90000
+                        ? "Backup overdue"
+                        : "Verification current"}
                 </strong>
                 <p>
                   Recovery checks use a separate database. Follow
                   docs/DATABASE.md for manual recovery. Archives stay on this
-                  machine.
+                  machine. A drive failure could destroy both the database and
+                  its backups.
                 </p>
               </>
             )}

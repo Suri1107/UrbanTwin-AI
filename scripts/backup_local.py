@@ -54,6 +54,8 @@ def backup(folder):
         ], check=True)
         expected = fingerprints(source)
 
+    with archive.open("rb") as stream:
+        before = hashlib.file_digest(stream, "sha256").hexdigest()
     # The only database removed is the one successfully created by this invocation.
     target = "urbantwin_check_" + uuid4().hex
     with psycopg.connect(dbname="postgres", autocommit=True) as admin:
@@ -80,7 +82,12 @@ def backup(folder):
 
     with archive.open("rb") as stream:
         checksum = hashlib.file_digest(stream, "sha256").hexdigest()
-    (folder / "verified.sha256").write_text(f"{checksum}  {archive.name}\n", encoding="ascii")
+    if checksum != before:
+        raise RuntimeError("Archive changed during verification")
+    (folder / "verified-tables.txt").write_text(str(len(expected)), encoding="ascii")
+    pending = folder / "pending.sha256"
+    pending.write_text(f"{checksum}  {archive.name}\n", encoding="ascii")
+    pending.replace(folder / "verified.sha256")
     print(f"Verified {len(expected)} tables and private access checks. Archive: {archive}")
 
 
