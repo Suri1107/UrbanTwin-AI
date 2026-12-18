@@ -2,17 +2,49 @@ import { useEffect, useRef, useState } from "react";
 import { Mic } from "lucide-react";
 type Recognition = {
   lang: string;
+  processLocally?: boolean;
   start: () => void;
   abort: () => void;
   onresult: (e: {
     results: ArrayLike<ArrayLike<{ transcript: string }>>;
   }) => void;
-  onerror: () => void;
+  onerror: (event: { error: string }) => void;
   onend: () => void;
 };
+type EngineType = {
+  new (): Recognition;
+  available?: (options: {
+    langs: string[];
+    processLocally: boolean;
+  }) => Promise<string>;
+};
 type Browser = Window & {
-  SpeechRecognition?: new () => Recognition;
-  webkitSpeechRecognition?: new () => Recognition;
+  SpeechRecognition?: EngineType;
+  webkitSpeechRecognition?: EngineType;
+};
+const blocked =
+  "Microphone access blocked. Open the site controls beside the address, allow Microphone for this site, then retry.";
+const errors: Record<string, string> = {
+  "not-allowed": blocked,
+  NotAllowedError: blocked,
+  SecurityError: blocked,
+  "audio-capture":
+    "No microphone audio. Check your input device, mute switch and Windows microphone permissions.",
+  NotFoundError: "No microphone detected. Connect or select an input device.",
+  NotReadableError:
+    "Microphone unavailable. Close other recording apps and retry.",
+  "no-speech":
+    "No speech detected. Check mute and speak after Listening appears.",
+  "language-not-supported":
+    "This speech service does not support the selected language. Try English or use dictation below.",
+  "service-not-allowed":
+    "The browser blocked its speech service. Try a different browser or use dictation below.",
+  network:
+    "The speech service could not connect. Check your connection or use dictation below.",
+  unsupported:
+    "Speech recognition is unavailable in this browser. Use dictation below.",
+  insecure:
+    "Microphone access needs HTTPS or localhost. Open the local site at http://127.0.0.1:5173/ on this computer.",
 };
 const aliases: Record<string, string> = {
   weather: "environment",
@@ -32,6 +64,13 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
   const [status, note] = useState(""),
     [listening, listen] = useState(false);
   const active = useRef<Recognition | null>(null);
+  const [failure, fail] = useState(""),
+    [input, setInput] = useState(""),
+    [checking, check] = useState(false),
+    [mic, micStatus] = useState(""),
+    [local, setLocal] = useState("");
+  const field = useRef<HTMLInputElement>(null);
+  const generation = useRef(0);
   const browser = window as Browser,
     Engine = browser.SpeechRecognition ?? browser.webkitSpeechRecognition;
   function speak(text: string) {
@@ -52,7 +91,8 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
       .replace(/^(open|show|go to) /, "")
       .trim();
     const id =
-      aliases[text] ?? tabs.find((t) => t.name.toLowerCase() === text)?.id;
+      (Object.hasOwn(aliases, text) ? aliases[text] : undefined) ??
+      tabs.find((t) => t.name.toLowerCase() === text)?.id;
     if (id) {
       location.assign("/workspace?view=" + id);
       return;
@@ -86,7 +126,7 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
         ".last-mile button[aria-pressed=false]:nth-of-type(2)",
     };
     const control =
-      selectors[text] &&
+      Object.hasOwn(selectors, text) &&
       document.querySelector<HTMLButtonElement>(selectors[text]);
     if (control && !control.disabled) {
       control.click();
@@ -94,21 +134,101 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
     }
     speak("Command unavailable. Say help to hear the options.");
   }
-  function toggle() {
+  function stop() {
+    generation.current++;
+    const rec = active.current;
+    active.current = null;
+    rec?.abort();
+    listen(false);
+    note("Stopped");
+  }
+  async function problem(code: string, language = "") {
+    const attempt = ++generation.current;
+    const msg =
+      errors[code] ??
+      "Speech recognition could not start. Check the microphone or use dictation below.";
+    fail(msg);
+    note("");
+    setLocal("");
+    if (
+      !language ||
+      !Engine?.available ||
+      !["network", "service-not-allowed", "language-not-supported"].includes(
+        code,
+      )
+    )
+      return;
+    for (const lang of language === "en-IN" ? ["en-IN", "en-US"] : [language]) {
+      try {
+        if (
+          (await Engine.available({ langs: [lang], processLocally: true })) ===
+          "available"
+        ) {
+          if (attempt === generation.current) setLocal(lang);
+          return;
+        }
+      } catch {
+        return;
+      }
+    }
+  }
+  async function testMic() {
+    check(true);
+    micStatus("");
+    try {
+      if (!navigator.mediaDevices?.getUserMedia) {
+        micStatus("Microphone testing is unavailable in this browser.");
+        return;
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const ready = stream
+        .getAudioTracks()
+        .some((track) => track.readyState === "live");
+      stream.getTracks().forEach((track) => track.stop());
+      micStatus(
+        ready
+          ? "Browser microphone access works. The test has stopped. If recognition still fails, try dictation."
+          : errors["audio-capture"],
+      );
+    } catch (e) {
+      micStatus(errors[(e as Error).name] ?? errors["audio-capture"]);
+    } finally {
+      check(false);
+    }
+  }
+  function toggle(offline = "") {
     if (active.current) {
-      active.current.abort();
-      active.current = null;
-      listen(false);
-      note("Stopped");
+      stop();
+      return;
+    }
+    generation.current++;
+    fail("");
+    setLocal("");
+    micStatus("");
+    if (!window.isSecureContext) {
+      void problem("insecure");
       return;
     }
     if (!Engine) {
-      speak("Voice input unavailable. Use keyboard controls or read page.");
+      void problem("unsupported");
       return;
     }
     window.speechSynthesis?.cancel();
-    const rec = new Engine();
-    rec.lang = document.documentElement.lang + "-IN";
+    let rec: Recognition;
+    try {
+      rec = new Engine();
+      if (offline) {
+        if (!("processLocally" in rec)) {
+          void problem("unsupported");
+          return;
+        }
+        rec.processLocally = true;
+      }
+      rec.lang = offline || document.documentElement.lang + "-IN";
+    } catch (e) {
+      void problem((e as Error).name);
+      return;
+    }
     active.current = rec;
     listen(true);
     note("Listening…");
@@ -118,9 +238,15 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
         command(e.results[0][0].transcript);
       }
     };
-    rec.onerror = () => {
-      if (active.current === rec)
-        note("Microphone or recognition unavailable. Check permissions.");
+    rec.onerror = (event) => {
+      if (active.current !== rec) return;
+      active.current = null;
+      listen(false);
+      if (event.error === "aborted") {
+        note("Stopped");
+        return;
+      }
+      void problem(event.error, offline ? "" : rec.lang);
     };
     rec.onend = () => {
       if (active.current === rec) {
@@ -131,9 +257,8 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
     };
     try {
       rec.start();
-    } catch {
-      rec.onerror();
-      rec.onend();
+    } catch (e) {
+      rec.onerror({ error: (e as Error).name });
     }
   }
   useEffect(() => {
@@ -144,7 +269,7 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
       }
       if (e.key === "Escape") {
         window.speechSynthesis?.cancel();
-        active.current?.abort();
+        if (active.current) stop();
       }
     }
     window.addEventListener("keydown", key);
@@ -152,8 +277,10 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
   });
   useEffect(
     () => () => {
-      active.current?.abort();
+      generation.current++;
+      const rec = active.current;
       active.current = null;
+      rec?.abort();
       window.speechSynthesis?.cancel();
     },
     [],
@@ -163,12 +290,14 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
       <button
         aria-keyshortcuts="Alt+Shift+V"
         aria-describedby="voice-help"
-        onClick={toggle}
+        onClick={() => toggle()}
+        disabled={checking}
       >
         <Mic size={16} />
         {listening ? "Stop listening" : "Voice assistant"}
       </button>
       <button onClick={() => command("read page")}>Read page</button>
+      <button onClick={() => field.current?.focus()}>Dictate or type</button>
       <button
         onClick={() => {
           window.speechSynthesis?.cancel();
@@ -184,6 +313,48 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
       <span role="status" className="voice-status">
         {status.slice(0, 90)}
       </span>
+      {failure && (
+        <div className="voice-recovery">
+          <p role="alert">{failure}</p>
+          {local && (
+            <button onClick={() => toggle(local)}>
+              Try on-device speech ({local})
+            </button>
+          )}
+          <button disabled={checking} onClick={testMic}>
+            {checking ? "Checking…" : "Check microphone"}
+          </button>
+          <small role="status">
+            {mic || "Checks access briefly without saving audio."}
+          </small>
+        </div>
+      )}
+      <form
+        className="voice-command"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!input.trim()) return;
+          if (active.current) stop();
+          fail("");
+          command(input.trim());
+          setInput("");
+        }}
+      >
+        <input
+          ref={field}
+          aria-label="Voice command"
+          aria-describedby="dictation-hint"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Open weather"
+          maxLength={240}
+        />
+        <button disabled={!input.trim()}>Run command</button>
+        <small id="dictation-hint">
+          Windows dictation · Select the field, press Win + H, speak, then press
+          Enter.
+        </small>
+      </form>
     </div>
   );
 }

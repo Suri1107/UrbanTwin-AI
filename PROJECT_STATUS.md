@@ -6,6 +6,10 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
 
+## Voice input recovery
+
+The voice toolbar distinguishes browser permission, capture, service, language and connectivity failures. Check microphone requests an audio stream on demand and stops every track immediately. A supported browser with an installed speech pack can offer on-device retry. Dictate or type focuses the command box for Windows voice typing or keyboard use. The Edge regression uses simulated speech events and input streams. Physical microphone capture remains unverified.
+
 ## Journey planner, GPS, voice and city layers
 
 - Open AI trip planner. A small local Naive Bayes classifier infers price or time preference from English phrases. Character bigrams match suggested station names. Confirm both stations. Metro fares come from the installed table. Auto and cab examples use editable base and per-kilometre rates and the same modelled driving time. The price ranking excludes walking.

@@ -23,6 +23,27 @@
 .voice-status {
   overflow-wrap: anywhere;
 }
+.account-page .voice-command,
+.voice-recovery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  margin: 0;
+  min-width: 0;
+}
+.voice-recovery p {
+  flex-basis: 100%;
+  margin: 0;
+}
+.voice-command input {
+  flex: 1 1 140px;
+  max-width: 100%;
+}
+.voice-command small {
+  flex: 2 1 260px;
+}
 .city-layers button {
   margin: 4px;
   font-size: 13px;

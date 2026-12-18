@@ -3,6 +3,52 @@ test.beforeEach(async ({ page }) => {
   test.skip(process.env.URBANTWIN_GUIDE_TESTS !== "1");
   await page.emulateMedia({ reducedMotion: "reduce" });
 });
+test("voice error recovery separates service failures from mic permissions", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    let attempts = 0;
+    class Recognition {
+      static async available() {
+        return "available";
+      }
+      processLocally = false;
+      onerror?: (event: { error: string }) => void;
+      start() {
+        this.onerror?.({ error: attempts++ === 0 ? "network" : "not-allowed" });
+      }
+      abort() {}
+    }
+    Object.assign(window, { SpeechRecognition: Recognition });
+    Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+      value: async () => ({
+        getAudioTracks: () => [{ readyState: "live" }],
+        getTracks: () => [
+          { stop: () => (document.body.dataset.released = "yes") },
+        ],
+      }),
+    });
+  });
+  await page.goto("/workspace?view=settings");
+  await page.getByText("Try a demo").click();
+  const voice = page.getByRole("button", { name: "Voice assistant" });
+  await voice.click();
+  await expect(page.getByRole("alert")).toContainText("could not connect");
+  await expect(page.getByText(/Try on-device speech/)).toBeVisible();
+  await page.getByRole("button", { name: "Check microphone" }).click();
+  await expect(page.locator("body")).toHaveAttribute("data-released", "yes");
+  await voice.click();
+  await expect(page.getByRole("alert")).toContainText(
+    "Microphone access blocked",
+  );
+  await page.getByRole("button", { name: "Dictate or type" }).click();
+  const field = page.getByRole("textbox", { name: "Voice command" });
+  await expect(field).toBeFocused();
+  await field.fill("Open weather.");
+  await field.press("Enter");
+  await expect(page).toHaveURL(/view=environment/);
+});
+
 test("voice opens planner and matches journey request", async ({ page }) => {
   await page.addInitScript(() => {
     class Recognition {
