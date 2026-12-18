@@ -173,7 +173,7 @@ test("GPS creates a route only after opt-in and can be stopped", async ({
       r.url().endsWith("users/station-route") &&
       r.postDataJSON().start[0] === 77.572,
   );
-  await page.getByText("Navigate with GPS").click();
+  await page.getByRole("button", { name: /Start GPS/ }).click();
   await sent;
   await expect(page.locator(".trip-step")).toBeVisible();
   await page.getByText("Stop GPS").click();

@@ -225,7 +225,7 @@ export function Voice({
       return;
     }
     const selectors: Record<string, string> = {
-      "start directions": ".begin-trip",
+      "start directions": ".start-gps, .begin-trip",
       next: ".trip-step + .trip-options button:last-child",
       back: ".trip-step + .trip-options button:first-child",
       "speak directions":

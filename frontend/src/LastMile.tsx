@@ -1,5 +1,11 @@
-import { useEffect, useState } from "react";
-import { LngLatBounds, type Map as CityMap, Marker } from "maplibre-gl";
+import { useEffect, useRef, useState } from "react";
+import {
+  LngLatBounds,
+  type GeoJSONSource,
+  type Map as CityMap,
+  Marker,
+} from "maplibre-gl";
+import { remainingLine } from "./routeProgress";
 import {
   Car,
   Footprints,
@@ -39,8 +45,8 @@ export function LastMile({
   const current = route?.steps[step];
   const [fix, setFix] = useState<Point | null>(null);
   const [spoken, read] = useState(false);
+  const locationMarker = useRef<Marker | null>(null);
   const gps = useGps(
-    map,
     route,
     (p) => {
       if (!p && !fix) return;
@@ -76,7 +82,6 @@ export function LastMile({
           set(data);
           if (!fix)
             change((m) => (data[m] ? m : data.walking ? "walking" : "vehicle"));
-          if (fix) go(0);
         }
       })
       .catch(() => {
@@ -113,7 +118,7 @@ export function LastMile({
         },
       });
     }
-    map.fitBounds(bounds, { padding: 65, maxZoom: 17, duration: 0 });
+    if (!fix) map.fitBounds(bounds, { padding: 65, maxZoom: 17, duration: 0 });
     return () => {
       if (!map.getStyle()) return;
       for (const key of [id, id + "-border"])
@@ -122,7 +127,44 @@ export function LastMile({
     };
   }, [map, route, station, place, mode, colour, fix]);
   useEffect(() => {
-    if (!map || !current) return;
+    if (!map || !route || !gps.match) return;
+    const source = map.getSource<GeoJSONSource>("station-trip");
+    const coordinates = remainingLine(route, gps.match);
+    source?.setData(
+      coordinates.length
+        ? { type: "LineString", coordinates }
+        : { type: "FeatureCollection", features: [] },
+    );
+  }, [map, route, gps.match]);
+  useEffect(() => {
+    if (!map || !gps.enabled) return;
+    const dot = document.createElement("div");
+    dot.className = "guide-gps-dot";
+    dot.setAttribute("role", "img");
+    dot.setAttribute("aria-label", "Your GPS location");
+    const marker = new Marker({ element: dot, subpixelPositioning: true });
+    locationMarker.current = marker;
+    return () => {
+      marker.remove();
+      locationMarker.current = null;
+    };
+  }, [map, gps.enabled]);
+  useEffect(() => {
+    const marker = locationMarker.current;
+    if (!map || !marker || !gps.point) return;
+    marker.setLngLat(gps.point);
+    if (!marker.getElement().isConnected) {
+      marker.addTo(map);
+      map.getContainer().scrollIntoView({ block: "nearest" });
+    }
+    map.easeTo({
+      center: gps.point,
+      zoom: Math.max(map.getZoom(), mode === "walking" ? 17 : 16),
+      duration: 350,
+    });
+  }, [map, gps.point, mode]);
+  useEffect(() => {
+    if (!map || !current || gps.enabled) return;
     const marker = new Marker({ color: "#e03853" })
       .setLngLat(current.point)
       .addTo(map);
@@ -130,7 +172,7 @@ export function LastMile({
     return () => {
       marker.remove();
     };
-  }, [current, map]);
+  }, [current, map, gps.enabled]);
   const dest = place.point[1] + "," + place.point[0];
   const origin = station.point[1] + "," + station.point[0];
   const external =
@@ -142,13 +184,30 @@ export function LastMile({
   return (
     <div className="last-mile">
       <small>
-        GPS sends your starting position to UrbanTwin for routing. Check
+        GPS sends your position to UrbanTwin for routing and rerouting. Check
         crossings and entrances independently.
       </small>
-      <button aria-pressed={gps.enabled} onClick={gps.toggle}>
-        {gps.enabled ? "Stop GPS" : "Navigate with GPS"}
+      <button
+        className={!gps.enabled ? "start-gps" : undefined}
+        aria-pressed={gps.enabled}
+        onClick={gps.toggle}
+      >
+        {gps.enabled ? (
+          "Stop GPS"
+        ) : (
+          <>
+            <Navigation size={16} /> Start GPS ·{" "}
+            {mode === "walking" ? "Walking" : "Vehicle"}
+          </>
+        )}
       </button>
-      <div role="status">{gps.message}</div>
+      <div role="status">
+        {gps.enabled && fix && !route
+          ? routes === undefined
+            ? "Updating GPS route…"
+            : "Waiting for a mapped route."
+          : gps.message}
+      </div>
       {"speechSynthesis" in window && (
         <button aria-pressed={spoken} onClick={() => read(!spoken)}>
           {spoken ? "Mute directions" : "Speak directions"}
@@ -167,6 +226,11 @@ export function LastMile({
                   disabled={!r}
                   aria-pressed={!!r && mode === k}
                   onClick={() => {
+                    if (k === mode) return;
+                    if (gps.enabled && gps.latest) {
+                      set(undefined);
+                      setFix([...gps.latest]);
+                    }
                     go(-1);
                     change(k);
                   }}
@@ -207,10 +271,25 @@ export function LastMile({
                   m to destination. Time excludes these gaps.
                 </small>
               )}
-              {!current ? (
-                <button className="begin-trip" onClick={() => go(0)}>
-                  <Navigation size={16} /> Start
-                </button>
+              {gps.enabled &&
+              gps.startGap !== undefined &&
+              gps.startGap > 20 &&
+              gps.startGap < 100 ? (
+                <div className="trip-step" aria-live="polite">
+                  <strong>
+                    Mapped route starts {distance(gps.startGap)} away
+                  </strong>
+                  <small>
+                    Check access to the start of the coloured line. Directions
+                    begin when you reach it.
+                  </small>
+                </div>
+              ) : !current ? (
+                gps.enabled ? null : (
+                  <button className="begin-trip" onClick={() => go(0)}>
+                    <Navigation size={16} /> Preview steps
+                  </button>
+                )
               ) : (
                 <>
                   <div className="trip-step" aria-live="polite">
@@ -218,33 +297,41 @@ export function LastMile({
                       Step {step + 1} of {route.steps.length}
                     </small>
                     <strong>
-                      {current.instruction} · {distance(current.metres)}
+                      {current.instruction}
+                      {!gps.enabled && " · " + distance(current.metres)}
                     </strong>
-                    {step === route.steps.length - 1 && (
+                    {(gps.enabled
+                      ? gps.match && gps.match.remaining < 15
+                      : step === route.steps.length - 1) && (
                       <p>End of mapped route near {place.name}.</p>
                     )}
                   </div>
-                  <div className="trip-options">
-                    <button disabled={!step} onClick={() => go(step - 1)}>
-                      <ChevronLeft size={15} /> Back
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (step + 1 < route.steps.length) go(step + 1);
-                        else {
-                          go(-1);
-                          if (map) {
-                            const bounds = new LngLatBounds();
-                            route.points.forEach((p) => bounds.extend(p));
-                            map.fitBounds(bounds, { padding: 64, maxZoom: 17 });
+                  {!gps.enabled && (
+                    <div className="trip-options">
+                      <button disabled={!step} onClick={() => go(step - 1)}>
+                        <ChevronLeft size={15} /> Back
+                      </button>
+                      <button
+                        onClick={() => {
+                          if (step + 1 < route.steps.length) go(step + 1);
+                          else {
+                            go(-1);
+                            if (map) {
+                              const bounds = new LngLatBounds();
+                              route.points.forEach((p) => bounds.extend(p));
+                              map.fitBounds(bounds, {
+                                padding: 64,
+                                maxZoom: 17,
+                              });
+                            }
                           }
-                        }
-                      }}
-                    >
-                      {step + 1 === route.steps.length ? "Finish" : "Next"}
-                      <ChevronRight size={15} />
-                    </button>
-                  </div>
+                        }}
+                      >
+                        {step + 1 === route.steps.length ? "Finish" : "Next"}
+                        <ChevronRight size={15} />
+                      </button>
+                    </div>
+                  )}
                 </>
               )}
               <details>
@@ -252,7 +339,7 @@ export function LastMile({
                 <ol>
                   {route.steps.map((s, i) => (
                     <li key={i}>
-                      <button onClick={() => go(i)}>
+                      <button disabled={gps.enabled} onClick={() => go(i)}>
                         {s.instruction} · {distance(s.metres)}
                       </button>
                     </li>

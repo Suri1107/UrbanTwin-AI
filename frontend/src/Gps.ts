@@ -1,66 +1,60 @@
 import { useEffect, useRef, useState } from "react";
-import { Marker, type Map as CityMap } from "maplibre-gl";
 import { distance } from "./stationPlaces";
-type Point = [number, number];
-type Path = {
-  points: Point[];
-  steps: { point: Point; instruction: string; metres: number }[];
-};
-export function progress(point: Point, path: Path) {
-  let best = Infinity,
-    index = 0,
-    remaining = 0,
-    total = 0;
-  for (let i = path.points.length - 2; i >= 0; i--) {
-    const a = path.points[i],
-      b = path.points[i + 1];
-    const dx = b[0] - a[0],
-      dy = b[1] - a[1];
-    const fraction = Math.max(
-      0,
-      Math.min(
-        1,
-        ((point[0] - a[0]) * dx + (point[1] - a[1]) * dy) /
-          (dx * dx + dy * dy || 1),
-      ),
-    );
-    const gap = distance(point, [a[0] + fraction * dx, a[1] + fraction * dy]);
-    const length = distance(a, b);
-    if (gap < best) {
-      index = i;
-      best = gap;
-      remaining = total + (1 - fraction) * length;
-    }
-    total += length;
-  }
-  let step = 0;
-  for (let i = 0; i <= index; i++) {
-    const next = path.steps[step + 1]?.point;
-    if (next && next[0] === path.points[i][0] && next[1] === path.points[i][1])
-      step++;
-  }
-  return { step, remaining, gap: best };
-}
+import { progress, type Match, type Point, type Path } from "./routeProgress";
+type Fix = { point: Point; accuracy: number };
 export function useGps(
-  map: CityMap | null,
   path: Path | undefined | null,
   reroute: (p: Point | null) => void,
   advance: (n: number) => void,
 ) {
   const [enabled, enable] = useState(false),
-    [message, tell] = useState("");
-  const state = useRef({ path, reroute, advance });
-  const lastPoint = useRef<Point | null>(null);
+    [message, tell] = useState(""),
+    [fix, locate] = useState<Fix>(),
+    [position, show] = useState<{ path: Path; match: Match }>();
+  const state = useRef({ reroute, advance });
+  state.current = { reroute, advance };
+  const last = useRef(0);
+  const previous = useRef<{ path: Path; match: Match } | undefined>(undefined);
+  const clear = () => {
+    last.current = 0;
+    previous.current = undefined;
+    show(undefined);
+    locate(undefined);
+  };
   useEffect(() => {
-    if (!enabled || !path || !lastPoint.current) return;
-    const { gap, remaining } = progress(lastPoint.current, path);
+    if (!enabled || !fix || !path) return;
+    const prior =
+      previous.current?.path === path ? previous.current.match : undefined;
+    const match = progress(fix.point, path, prior);
+    if (match.gap > Math.max(20, Math.min(45, fix.accuracy * 1.5))) {
+      const startGap = distance(fix.point, path.points[0]);
+      if (!prior && startGap < 100) {
+        tell("GPS location is outside the mapped streets.");
+        return;
+      }
+      if (
+        match.gap > Math.max(60, fix.accuracy * 2) &&
+        Date.now() - last.current > 25000
+      ) {
+        last.current = Date.now();
+        state.current.reroute(fix.point);
+        tell("Updating the route from your GPS location…");
+      } else tell("Away from the mapped route. Check your surroundings.");
+      return;
+    }
+    const update = { path, match };
+    previous.current = update;
+    show(update);
+    state.current.advance(match.step);
     tell(
-      gap > 80
-        ? "Route starts away from your position. Check access."
-        : Math.round(remaining) + " m left on route",
+      (match.remaining < 15
+        ? "Near the end of the mapped route"
+        : Math.round(match.remaining) + " m left on route") +
+        " · GPS ±" +
+        Math.ceil(fix.accuracy) +
+        " m",
     );
-  }, [enabled, path]);
-  state.current = { path, reroute, advance };
+  }, [enabled, fix, path]);
   useEffect(() => {
     if (!enabled) return;
     if (!navigator.geolocation) {
@@ -68,15 +62,18 @@ export function useGps(
       enable(false);
       return;
     }
-    let marker: Marker | undefined,
-      last = 0,
-      active = true;
+    let active = true;
     tell("Waiting for your location…");
     const watch = navigator.geolocation.watchPosition(
       ({ coords }) => {
         if (!active) return;
-        const p: Point = [coords.longitude, coords.latitude];
-        if (p[0] < 77.34 || p[0] > 77.9 || p[1] < 12.73 || p[1] > 13.24) {
+        const point: Point = [coords.longitude, coords.latitude];
+        if (
+          point[0] < 77.34 ||
+          point[0] > 77.9 ||
+          point[1] < 12.73 ||
+          point[1] > 13.24
+        ) {
           tell("Outside Bengaluru map coverage.");
           return;
         }
@@ -84,68 +81,53 @@ export function useGps(
           tell("GPS accuracy is low. Waiting for a better fix.");
           return;
         }
-        if (map) {
-          if (!marker)
-            marker = new Marker({ color: "#408aff" }).setLngLat(p).addTo(map);
-          marker.setLngLat(p);
-        }
-        const { path, advance, reroute } = state.current;
-        const pos = path && progress(p, path);
-        if (
-          !last ||
-          (pos &&
-            pos.gap > Math.max(60, coords.accuracy * 2) &&
-            Date.now() - last > 25000)
-        ) {
-          last = Date.now();
-          lastPoint.current = p;
-          reroute(p);
+        if (!last.current) {
+          last.current = Date.now();
+          state.current.reroute(point);
           tell("Routing from your GPS location…");
-          return;
         }
-        if (!pos || !path) {
-          tell("Waiting for a mapped route.");
-          return;
-        }
-        if (pos.gap > 80) {
-          tell("Away from mapped route. Check your surroundings.");
-          return;
-        }
-        advance(pos.step);
-        tell(
-          (pos.remaining < 15
-            ? "Near the end of the mapped route"
-            : Math.round(pos.remaining) + " m left on route") +
-            " · GPS ±" +
-            Math.ceil(coords.accuracy) +
-            " m",
-        );
+        locate({ point, accuracy: coords.accuracy });
       },
       (e) => {
-        if (active) {
-          tell(
-            e.code === 1
-              ? "Location permission denied."
-              : "GPS unavailable. Check location settings.",
-          );
-          if (e.code === 1) enable(false);
+        if (!active) return;
+        tell(
+          e.code === 1
+            ? "Location permission denied."
+            : "GPS unavailable. Check location settings.",
+        );
+        if (e.code === 1) {
+          clear();
+          enable(false);
+          state.current.reroute(null);
         }
       },
       { enableHighAccuracy: true, maximumAge: 4000, timeout: 15000 },
     );
     return () => {
       active = false;
-      lastPoint.current = null;
       navigator.geolocation.clearWatch(watch);
-      marker?.remove();
     };
-  }, [enabled, map]);
+  }, [enabled]);
+  const match = position && position.path === path ? position.match : undefined;
+  const point =
+    fix &&
+    match &&
+    distance(fix.point, match.point) <=
+      Math.max(20, Math.min(45, fix.accuracy * 1.5))
+      ? match.point
+      : fix?.point;
   return {
     enabled,
     message,
+    match,
+    startGap:
+      fix && path && !match ? distance(fix.point, path.points[0]) : undefined,
+    point,
+    latest: fix?.point,
     toggle: () => {
       if (enabled) {
-        reroute(null);
+        clear();
+        state.current.reroute(null);
         tell("");
       }
       enable(!enabled);

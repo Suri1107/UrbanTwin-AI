@@ -6,6 +6,12 @@ From the repository root, run `pwsh -NoProfile -File scripts/Start-Local.ps1` af
 
 Check [database readiness](http://127.0.0.1:5173/api/v1/ready) through the dashboard proxy. A 200 confirms the API can query PostGIS and the city catalog. A 503 indicates an unconfigured or unavailable database. The separate `/api/v1/health` endpoint only checks the API process. Check timestamps in `/api/v1/environment` and `/api/v1/sensors` separately. Worker logs are under `.local`.
 
+## Metro Guide navigation
+
+Choose a destination in Metro Guide, select Walking or Vehicle and press Start GPS. Allow location access in the browser. Preview steps shows the route from the station without requesting location. Live navigation starts at the device position and follows the blue dot. The coloured line shows the remaining mapped streets. Switching modes during navigation requests a route from the latest accepted location.
+
+Keep the page open while travelling. Poor fixes can pause progress. If you leave the route, the app can send a new starting point to the backend to recalculate. Stop GPS ends the browser watch and restores the station preview. Mapped routes may end short of an entrance. Check the displayed gap. The local 127.0.0.1 link only works on the computer running the site. A separate phone needs a reachable secure site.
+
 ## Owner monitoring
 
 ### Performance checks
