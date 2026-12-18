@@ -4,6 +4,12 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Next work · 18 December 2026
 
+### Backend audit · Phase 1
+
+The local stack was offline after an interrupted database shutdown. PostgreSQL completed recovery. The documented startup log now sits outside PGDATA to avoid a Windows sharing conflict. Added [native restart instructions](docs/SETUP.md#restart-an-existing-native-windows-installation) and a database readiness endpoint. Repeated startup succeeded. All 86 backend tests passed with local PostGIS access. Signed-out requests to admin operations and user profile returned 401. The proxy served the workspace, zones and 88 metro stations with the feed marked fresh.
+
+Weather and air downloads resumed at 23:19 IST, simulated sensor frames advanced, and the API reported a city-only Supabase commit of 1,255 changed rows. The separate historical pipeline last succeeded on 6 December. Generated traffic and virtual sensors remain simulations. A verified backup marker exists for 18 December. Full restore, external provider accuracy and production load remain untested.
+
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
 
 ## Voice input recovery

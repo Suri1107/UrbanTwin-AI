@@ -96,6 +96,8 @@ def test_invalid_writes_are_rejected(db, statement):
 def test_api_reads_database(db):
     with TestClient(create_app()) as client:
         assert client.get("/api/v1/health").json()["spatial_database_configured"]
+        probe = client.get("/api/v1/ready")
+        assert probe.status_code == 200 and probe.json() == {"status": "ready"}
         zones = client.get("/api/v1/zones")
         assert zones.status_code == 200
         rows = [z for z in zones.json() if z["dataset_id"] == DATASET]

@@ -1,5 +1,13 @@
 # Development setup
 
+## Restart an existing native Windows installation
+
+From the repository root, run `pwsh -NoProfile -File scripts/Start-Local.ps1` after a reboot. This assumes the portable cluster, migrations, worker grants, credentials and frontend build are already installed. It starts missing services for the dashboard, API, environment downloads, simulated sensors and daily backups. The reader API resumes city-only sync when configured. No startup task is installed. Rebuild the frontend after edits and restart existing processes to apply code changes.
+
+Check [database readiness](http://127.0.0.1:5173/api/v1/ready) through the dashboard proxy. A 200 confirms the API can query PostGIS and the city catalog. A 503 indicates an unconfigured or unavailable database. The separate `/api/v1/health` endpoint only checks the API process. Check timestamps in `/api/v1/environment` and `/api/v1/sensors` separately. Worker logs are under `.local`.
+
+## Voice and initial setup
+
 Press Alt+Shift+V once per command. Try “Change the language to Kannada”, “Change the language to Hindi” or “Change the language to English”. English tab names still work after switching. In Namma Metro or AI trip planner, say “From station Jnanabharathi” and then “To station Challaghatta”. “From station choose station” focuses the selector. The offline vocabulary in `scripts/LocalVoice.cs` must be updated and rebuilt when the network adds stations.
 
 For optional offline voice commands on Windows, run `powershell.exe -NoProfile -File .\scripts\Install-LocalVoice.ps1` from the repository root with the US English speech recognizer installed. Reload the local dashboard, select Windows offline, press Voice assistant and say “Open weather” when listening starts. This mode sends up to seven seconds of audio to the local backend for fixed English commands. Use the text box for free-form requests.

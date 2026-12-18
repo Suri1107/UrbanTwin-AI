@@ -150,6 +150,18 @@ def create_app() -> FastAPI:
             logger.warning("Database read failed")
             raise HTTPException(503, "Spatial database is unavailable.") from None
 
+    @app.get("/api/v1/ready", tags=["system"])
+    def readiness():
+        """Check the API role can use PostGIS and read the city catalog."""
+        try:
+            query("SELECT postgis_version(), EXISTS (SELECT 1 FROM urban.data_sources)")
+        except HTTPException as error:
+            if error.status_code != 503:
+                raise
+            return JSONResponse({"status": "unavailable"}, status_code=503,
+                                headers={"Cache-Control": "no-store"})
+        return JSONResponse({"status": "ready"}, headers={"Cache-Control": "no-store"})
+
     @app.get("/api/v1/sources", tags=["catalog"])
     def list_sources(category: Category | None = None) -> list[Source]:
         """Return registered source metadata; ingestion timestamps start empty."""

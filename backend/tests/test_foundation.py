@@ -46,6 +46,7 @@ def test_catalog_only_mode(monkeypatch):
     with TestClient(create_app()) as offline:
         assert offline.get("/api/v1/sources").status_code == 200
         assert offline.get("/api/v1/zones").status_code == 503
+        assert offline.get("/api/v1/ready").status_code == 503
         assert not offline.get("/api/v1/health").json()["spatial_database_configured"]
 
 
@@ -53,5 +54,8 @@ def test_database_outage_keeps_liveness_independent(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost:1/urbantwin")
     with TestClient(create_app()) as unavailable:
         assert unavailable.get("/api/v1/health").status_code == 200
+        probe = unavailable.get("/api/v1/ready")
+        assert probe.status_code == 503 and probe.json() == {"status": "unavailable"}
+        assert probe.headers["cache-control"] == "no-store"
         assert unavailable.get("/api/v1/sources").status_code == 503
         assert unavailable.get("/api/v1/zones").status_code == 503
