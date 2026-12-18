@@ -29,6 +29,7 @@ FIELDS = {
     "weather": {
         "temperature_2m": ("Temperature", "°C", -100, 70),
         "relative_humidity_2m": ("Humidity", "%", 0, 100),
+        "precipitation_probability": ("Precipitation chance", "%", 0, 100),
         "precipitation": ("Hourly precipitation", "mm", 0, None),
         "wind_speed_10m": ("Wind speed", "km/h", 0, None),
         "wind_direction_10m": ("Wind direction", "°", 0, 360),
@@ -99,6 +100,8 @@ def normalize(body, feed, archived=False):
             raise ValueError("Invalid hourly sequence")
         values = {}
         for key in fields:
+            if key == "precipitation_probability" and key not in data:
+                continue
             _, unit, low, high = FIELDS[feed][key]
             if (
                 units.get(key, "").replace("µ", "μ") != unit

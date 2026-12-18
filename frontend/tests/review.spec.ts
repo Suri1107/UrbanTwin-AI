@@ -27,7 +27,7 @@ test("mobile navigation keeps the current section in view and reaches every tab"
   await page.getByRole("button", { name: "Try a demo" }).click();
   const nav = page.getByRole("navigation", { name: "Workspace sections" });
   const links = nav.getByRole("link");
-  await expect(links).toHaveCount(16);
+  await expect(links).toHaveCount(17);
   const labels = await links.allTextContents();
   await page.getByRole("button", { name: "Next sections" }).click();
   await expect
@@ -116,14 +116,18 @@ test("citywide 3D opens buildings and a new destination clears the previous poin
   );
   await city.getByRole("button", { name: "3D", exact: true }).click();
   await textures;
-  await expect(city.getByRole("combobox")).toHaveValue("City centre");
+  await expect(
+    city.getByRole("combobox", { name: "Go to neighbourhood" }),
+  ).toHaveValue("City centre");
   await expect(
     city.getByRole("button", { name: "3D", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
   await expect(city.locator(".city-notice")).toHaveCount(0, { timeout: 15000 });
   await canvas.click();
   await expect(city.locator(".weather-point-marker")).toHaveCount(1);
-  await city.getByRole("combobox").selectOption("Whitefield");
+  await city
+    .getByRole("combobox", { name: "Go to neighbourhood" })
+    .selectOption("Whitefield");
   await expect(city.locator(".weather-point-marker")).toHaveCount(0);
   await expect(
     city.getByRole("link", { name: /Plan a drive from Whitefield/ }),

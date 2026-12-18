@@ -216,6 +216,12 @@ export function EnvironmentPanel({
             </div>
           ))}
         </div>
+        {data.fields.precipitation_probability && (
+          <p>
+            Precipitation chance ·{" "}
+            {display(at("precipitation_probability"), "%")}
+          </p>
+        )}
         <p>
           Wind direction {display(at("wind_direction_10m"), "°")} ·
           precipitation covers the preceding hour.

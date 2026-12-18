@@ -127,6 +127,9 @@ function drawCity(
   textures: HTMLCanvasElement[][],
 ) {
   const scale = Math.min(width / 498, height / 305);
+  const localHour = (Date.now() / 3600000 + 5.5) % 24;
+  const azimuth = ((localHour - 12) * Math.PI) / 12;
+  const shade = 0.19 + 0.19 * Math.max(0, -Math.cos(azimuth));
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
   ctx.translate(width / 2, height * 0.59);
@@ -215,9 +218,13 @@ function drawCity(
           Math.max(4, Math.round(length * 6) * 8),
         );
         ctx.drawImage(texture, 0, 0, sourceWidth, sourceHeight, 0, 0, 1, 1);
-        // Fixed sunlight gives corners and setbacks depth as the view turns.
+        // Approximate daily lighting in Bengaluru time.
         ctx.fillStyle =
-          "rgba(13,23,47," + (0.19 + (0.15 * (dy + 0.6 * dx)) / length) + ")";
+          "rgba(13,23,47," +
+          (shade +
+            (0.15 * (dy * Math.cos(azimuth) + dx * Math.sin(azimuth))) /
+              length) +
+          ")";
         ctx.fillRect(0, 0, 1, 1);
         ctx.restore();
       }

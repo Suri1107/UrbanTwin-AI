@@ -80,6 +80,19 @@ def test_reject_invalid_or_stale_samples(monkeypatch, damage):
         wx.meteo(POINT, NOW)
 
 
+def test_weather_hourly_fallback_preserves_zero(monkeypatch):
+    doc = document(NOW)
+    stamp = int(NOW.timestamp()) // 3600 * 3600
+    doc["current"].update(relative_humidity_2m=None, precipitation=None)
+    doc["hourly_units"] = wx.FIELDS
+    doc["hourly"] = dict(time=[stamp, stamp+3600], relative_humidity_2m=[52,63],
+                         precipitation_probability=[22,0], precipitation=[0.3,2])
+    monkeypatch.setattr(wx, "read", lambda *_: doc)
+    sample = wx.meteo(POINT,NOW)
+    assert (sample["humidity"],sample["chance"],sample["amount"]) == (52,0,0.3)
+    assert sample["interval_seconds"] == 3600
+
+
 def test_optional_google_and_no_mixing(monkeypatch):
     key = "test-only"
     monkeypatch.setenv("GOOGLE_WEATHER_API_KEY", key)

@@ -28,7 +28,9 @@ test("citywide coverage opens first and weather follows the chosen neighbourhood
     page.getByRole("combobox", { name: "Map coverage" }),
   ).toHaveValue("city");
   const city = page.getByRole("region", { name: "Citywide Bengaluru map" });
-  await city.getByRole("combobox").selectOption("Whitefield");
+  await city
+    .getByRole("combobox", { name: "Go to neighbourhood" })
+    .selectOption("Whitefield");
   const request = page.waitForRequest((r) =>
     r.url().endsWith("/api/v1/environment/current"),
   );

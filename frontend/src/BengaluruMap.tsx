@@ -9,6 +9,7 @@ import {
 import "maplibre-gl/dist/maplibre-gl.css";
 import { installFacadeImages } from "./buildingMaterials";
 import { installLandscape } from "./landscape";
+import { CityLayers } from "./CityLayers";
 import { prepareBuildingTile, releaseBuildingWorker } from "./buildingTiles";
 import { NeighbourhoodWeather } from "./NeighbourhoodWeather";
 import type { SensorFrame } from "./SensorPanel";
@@ -431,6 +432,7 @@ export default function BengaluruMap({
           </div>
         </div>
       )}
+      {!Transit && <CityLayers map={ready ? map.current : null} />}
       {Transit ? (
         <Transit map={ready ? map.current : null} />
       ) : (

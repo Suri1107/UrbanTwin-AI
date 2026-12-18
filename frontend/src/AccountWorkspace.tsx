@@ -35,6 +35,8 @@ import {
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
 import { Traveller, useTraveller } from "./Traveller";
+import { Voice } from "./Voice";
+const JourneyPlanner = lazy(() => import("./JourneyPlanner"));
 import { Languages, Star, PhoneCall, HardDrive, Server } from "lucide-react";
 const ControlRoom = lazy(() => import("./ControlRoom"));
 import { PipelineMonitor, Reports } from "./Operations";
@@ -334,6 +336,7 @@ const sections = [
   { id: "emergency", label: "Emergency assistance", icon: PhoneCall },
   { id: "language", label: "Language selection", icon: Languages },
   { id: "saved", label: "Saved places", icon: Star },
+  { id: "planner", label: "AI trip planner", icon: MapPinned },
 ] as const;
 const studyIds = new Set([
   "sensors",
@@ -980,6 +983,14 @@ function PrivateView({
     );
   return (
     <div className="command-layout">
+      {!adminPage && (
+        <Voice
+          tabs={menu.map((item) => ({
+            id: item.id,
+            name: travel.label(item.id, item.label),
+          }))}
+        />
+      )}
       <aside className="command-rail">
         <div className="rail-city">
           {adminPage ? <ShieldCheck size={22} /> : <Box size={22} />}
@@ -1087,6 +1098,11 @@ function PrivateView({
           )}
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}
         {section.id === "map" && <CityMapView onExit={onExit} />}
+        {section.id === "planner" && (
+          <Suspense fallback={<LoadingPanel label="Opening trip planner…" />}>
+            <JourneyPlanner />
+          </Suspense>
+        )}
         {section.id === "metro" && (
           <Suspense fallback={<LoadingPanel label="Opening Namma Metro…" />}>
             <MetroWorkspace />

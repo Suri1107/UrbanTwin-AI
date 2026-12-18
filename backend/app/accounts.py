@@ -89,7 +89,7 @@ class Interaction(Input):
     action: Literal[
         "overview", "map", "metro", "metro-guide", "traffic", "environment",
         "sensors", "simulations", "copilot", "predictions", "pipeline",
-        "reports", "settings", "metro_trip", "guide_place", "emergency", "saved", "language",
+        "reports", "settings", "metro_trip", "guide_place", "emergency", "saved", "language", "planner",
     ]
 
 

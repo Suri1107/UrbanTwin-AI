@@ -115,6 +115,9 @@ def meteo(point, now):
             "latitude": point.latitude,
             "longitude": point.longitude,
             "current": ",".join(FIELDS),
+            "hourly": "relative_humidity_2m,precipitation_probability,precipitation",
+            "past_hours": 3,
+            "forecast_hours": 4,
             "timezone": "GMT",
             "timeformat": "unixtime",
             "temperature_unit": "celsius",
@@ -136,14 +139,31 @@ def meteo(point, now):
     gap = distance_km((point.longitude, point.latitude), grid)
     if gap > 25:
         raise ValueError("Grid is outside the locality")
+    hourly = doc.get("hourly", {})
+    hours = hourly.get("time", [])
+    previous = int(now.timestamp()) // 3600 * 3600
+
+    def at(field, end):
+        if (end not in hours or doc.get("hourly_units", {}).get(field) != FIELDS[field]):
+            return None
+        values = hourly.get(field, [])
+        idx = hours.index(end)
+        return values[idx] if idx < len(values) else None
+
+    humidity = current.get("relative_humidity_2m")
+    amount = current.get("precipitation")
+    chance = at("precipitation_probability", previous + 3600)
+    def stamp(seconds):
+        return datetime.fromtimestamp(seconds, tz=UTC).isoformat()
+
     result = sample(
         "Open-Meteo",
         datetime.fromtimestamp(current["time"], tz=UTC),
         current["temperature_2m"],
-        current["relative_humidity_2m"],
+        humidity if humidity is not None else at("relative_humidity_2m", previous),
         current["wind_speed_10m"],
-        current.get("precipitation_probability"),
-        current.get("precipitation"),
+        chance if chance is not None else current.get("precipitation_probability"),
+        amount if amount is not None else at("precipitation", previous),
         current.get("wind_direction_10m"),
         now,
     )
@@ -151,7 +171,10 @@ def meteo(point, now):
         **result,
         "grid": grid,
         "grid_km": round(gap, 1),
-        "interval_seconds": number(current["interval"], 1, 3600),
+        "interval_seconds": number(current["interval"], 1, 3600) if amount is not None else 3600,
+        "chance_end": stamp(previous+3600) if chance is not None else None,
+        "humidity_at": stamp(previous) if humidity is None else None,
+        "rain_end": stamp(previous) if amount is None else None,
     }
 
 
@@ -159,7 +182,13 @@ def current_weather(point):
     key = os.getenv("GOOGLE_WEATHER_API_KEY", "").strip()
     if key:
         try:
-            return google(point, key, datetime.now(UTC))
+            primary = google(point, key, datetime.now(UTC))
+            if primary["chance"] is not None and primary["amount"] is not None:
+                return primary
+            try:
+                return {**meteo(point, datetime.now(UTC)), "google_unavailable": True}
+            except ERRORS:
+                return primary
         except ERRORS:
             pass
     try:

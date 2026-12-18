@@ -1,3 +1,59 @@
+.voice-tools,
+.city-layers {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  min-width: 0;
+}
+.voice-tools button {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 14px;
+}
+.voice-status:empty {
+  display: none;
+}
+.voice-status {
+  overflow-wrap: anywhere;
+}
+.city-layers button {
+  margin: 4px;
+  font-size: 13px;
+}
+.city-layers select {
+  max-width: 100%;
+}
+.city-layers label {
+  min-width: 0;
+}
+.heat-key {
+  display: inline-block;
+  width: 120px;
+  height: 10px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #3ab5ff, #44ebbe, #ffdc60, #fc445c);
+}
+canvas[data-lighting="night"] {
+  filter: brightness(0.74) saturate(0.85) hue-rotate(12deg);
+}
+canvas[data-lighting="sunset"] {
+  filter: sepia(0.24) saturate(1.32);
+}
+.plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  gap: 10px;
+}
+.plan-grid label {
+  min-width: 0;
+}
 .journey {
   display: grid;
   gap: 18px;

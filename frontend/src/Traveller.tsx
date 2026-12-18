@@ -9,6 +9,7 @@ import "./travel.css";
 type Lang = "en" | "kn" | "hi";
 type Prefs = { language: Lang; saved: { start: string; end: string }[] };
 const titles: Record<string, [string, string]> = {
+  planner: ["ಪ್ರಯಾಣ ಯೋಜನೆ", "यात्रा योजना"],
   overview: ["ಅವಲೋಕನ", "अवलोकन"],
   map: ["ನಗರ ನಕ್ಷೆ", "शहर का नक्शा"],
   metro: ["ನಮ್ಮ ಮೆಟ್ರೋ", "नम्मा मेट्रो"],

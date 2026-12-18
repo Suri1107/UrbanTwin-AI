@@ -6,6 +6,14 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
 
+## Journey planner, GPS, voice and city layers
+
+- Open AI trip planner. A small local Naive Bayes classifier infers price or time preference from English phrases. Character bigrams match suggested station names. Confirm both stations. Metro fares come from the installed table. Auto and cab examples use editable base and per-kilometre rates and the same modelled driving time. The price ranking excludes walking.
+- In Metro Guide select a place, then Navigate with GPS. Location permission is optional. The browser sends fixes to the local route endpoint on startup and rerouting. It computes progress on the device. The route index uses simplified geometry without verified crossings. Spoken directions are supplemental. Stop GPS returns to the station route.
+- Voice assistant uses browser speech services which may process audio remotely. Alt + Shift + V starts one command. Try Help, Open planner, Cheapest trip from Kengeri to Lalbagh, Read page, Next or Back. Escape cancels speech. Commands work primarily in English. Recognition depends on browser support.
+- City map has automatic Bengaluru hour lighting and manual day, golden hour and night presets. Heatmaps show saved weather and air model values around the five study sites. Colours communicate relative intensity. No citywide sensor coverage is implied.
+- Open-Meteo provides point weather without a key. Hourly chance uses the forecast hour containing the current instant. Rain accumulation is separate and carries an interval label. Missing current humidity or rain can use the last completed model hour. Missing values remain unavailable. All ten preset localities returned numeric humidity, chance and rainfall during the local check.
+
 ## Station to destination
 
 Metro Guide previews separate walking and vehicle routes for selected venues. Emergency listings open the same guide. Start opens manual step guidance. Rebuild both indexes in [Traffic](docs/TRAFFIC.md) after a tile update. One backend routing test and five browser checks passed. Local samples covered five categories around Majestic. A restaurant sharing a vehicle access vertex had no distinct driving route.

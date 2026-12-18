@@ -27,6 +27,9 @@ type Conditions = {
   grid_km?: number;
   interval_seconds?: number;
   google_unavailable?: boolean;
+  chance_end?: string;
+  rain_end?: string;
+  humidity_at?: string;
   archive_id?: number;
 };
 type Reading = { mode: "current" | "cached" | "archive"; data: Conditions };
@@ -79,7 +82,7 @@ async function savedSample(
       temperature: val("temperature_2m"),
       humidity: val("relative_humidity_2m"),
       speed: val("wind_speed_10m"),
-      chance: null,
+      chance: val("precipitation_probability"),
       amount: val("precipitation"),
       interval_seconds: 3600,
       direction: val("wind_direction_10m"),
@@ -304,12 +307,18 @@ export function NeighbourhoodWeather({
                     {s[k] == null
                       ? "Unavailable"
                       : k === "amount"
-                        ? amountLabel(s, current)
-                        : k === "chance"
-                          ? "Probability"
-                          : k === "speed" && s.direction != null
-                            ? "From " + s.direction + "°"
-                            : ""}
+                        ? s.rain_end
+                          ? "Hour ending " + bengaluruTime(s.rain_end)
+                          : amountLabel(s, current)
+                        : k === "humidity" && s.humidity_at
+                          ? bengaluruTime(s.humidity_at)
+                          : k === "chance"
+                            ? s.chance_end
+                              ? "Hour ending " + bengaluruTime(s.chance_end)
+                              : "Probability"
+                            : k === "speed" && s.direction != null
+                              ? "From " + s.direction + "°"
+                              : ""}
                   </small>
                 </div>
               ))}

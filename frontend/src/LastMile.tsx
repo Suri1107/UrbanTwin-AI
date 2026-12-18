@@ -8,6 +8,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { workspaceRequest } from "./workspaceRequest";
+import { useGps } from "./Gps";
 import type { Station, Venue } from "./stationPlaces";
 type Point = Station["point"];
 type Mode = "walking" | "vehicle";
@@ -36,13 +37,35 @@ export function LastMile({
     [retry, reload] = useState(0);
   const route = routes?.[mode];
   const current = route?.steps[step];
+  const [fix, setFix] = useState<Point | null>(null);
+  const [spoken, read] = useState(false);
+  const gps = useGps(
+    map,
+    route,
+    (p) => {
+      if (!p && !fix) return;
+      set(undefined);
+      setFix(p);
+      go(-1);
+    },
+    go,
+  );
+  useEffect(() => {
+    if (!spoken || !current || !window.speechSynthesis) return;
+    const speech = new SpeechSynthesisUtterance(
+      current.instruction + " for " + Math.round(current.metres) + " metres",
+    );
+    speech.lang = "en-IN";
+    speechSynthesis.speak(speech);
+    return () => speechSynthesis.cancel();
+  }, [spoken, current]);
   const colour = mode === "walking" ? "#ffdc65" : "#59e2ff";
   useEffect(() => {
     const ctrl = new AbortController();
     workspaceRequest("users/station-route", {
       method: "POST",
       signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(30000)]),
-      body: JSON.stringify({ start: station.point, end: place.point }),
+      body: JSON.stringify({ start: fix ?? station.point, end: place.point }),
     })
       .then((r) => {
         if (!r.ok) throw Error();
@@ -51,18 +74,20 @@ export function LastMile({
       .then((data: Routes) => {
         if (!ctrl.signal.aborted) {
           set(data);
-          change(data.walking ? "walking" : "vehicle");
+          if (!fix)
+            change((m) => (data[m] ? m : data.walking ? "walking" : "vehicle"));
+          if (fix) go(0);
         }
       })
       .catch(() => {
         if (!ctrl.signal.aborted) set(null);
       });
     return () => ctrl.abort();
-  }, [station, place, retry]);
+  }, [station, place, retry, fix]);
   useEffect(() => {
     if (!map || !route) return;
     const id = "station-trip";
-    const bounds = new LngLatBounds(station.point, station.point);
+    const bounds = new LngLatBounds(fix ?? station.point, fix ?? station.point);
     bounds.extend(place.point);
     for (const pt of route.points) bounds.extend(pt);
     map.addSource(id, {
@@ -95,7 +120,7 @@ export function LastMile({
         if (map.getLayer(key)) map.removeLayer(key);
       if (map.getSource(id)) map.removeSource(id);
     };
-  }, [map, route, station, place, mode, colour]);
+  }, [map, route, station, place, mode, colour, fix]);
   useEffect(() => {
     if (!map || !current) return;
     const marker = new Marker({ color: "#e03853" })
@@ -116,6 +141,19 @@ export function LastMile({
     "&travelmode=";
   return (
     <div className="last-mile">
+      <small>
+        GPS sends your starting position to UrbanTwin for routing. Check
+        crossings and entrances independently.
+      </small>
+      <button aria-pressed={gps.enabled} onClick={gps.toggle}>
+        {gps.enabled ? "Stop GPS" : "Navigate with GPS"}
+      </button>
+      <div role="status">{gps.message}</div>
+      {"speechSynthesis" in window && (
+        <button aria-pressed={spoken} onClick={() => read(!spoken)}>
+          {spoken ? "Mute directions" : "Speak directions"}
+        </button>
+      )}
       {routes === undefined ? (
         <p role="status">Finding walking and vehicle routes…</p>
       ) : (
@@ -165,8 +203,8 @@ export function LastMile({
               </small>
               {route.gaps.some((g) => g > 0) && (
                 <small>
-                  Outside route · {route.gaps[0]} m from station,{" "}
-                  {route.gaps[1]} m to destination. Time excludes these gaps.
+                  Outside route · {route.gaps[0]} m from start, {route.gaps[1]}{" "}
+                  m to destination. Time excludes these gaps.
                 </small>
               )}
               {!current ? (
