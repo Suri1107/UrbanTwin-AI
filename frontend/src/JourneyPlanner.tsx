@@ -212,6 +212,7 @@ function Planner({ net }: { net: Network }) {
             <label key={n}>
               {n}
               <select
+                data-voice-station={i ? "to" : "from"}
                 value={i ? end : start}
                 onChange={(e) => (i ? to : from)(e.target.value)}
               >

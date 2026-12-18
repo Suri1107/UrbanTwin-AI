@@ -1,5 +1,7 @@
 # Development setup
 
+Press Alt+Shift+V once per command. Try “Change the language to Kannada”, “Change the language to Hindi” or “Change the language to English”. English tab names still work after switching. In Namma Metro or AI trip planner, say “From station Jnanabharathi” and then “To station Challaghatta”. “From station choose station” focuses the selector. The offline vocabulary in `scripts/LocalVoice.cs` must be updated and rebuilt when the network adds stations.
+
 For optional offline voice commands on Windows, run `powershell.exe -NoProfile -File .\scripts\Install-LocalVoice.ps1` from the repository root with the US English speech recognizer installed. Reload the local dashboard, select Windows offline, press Voice assistant and say “Open weather” when listening starts. This mode sends up to seven seconds of audio to the local backend for fixed English commands. Use the text box for free-form requests.
 
 Use Git, Python 3.12 and Node.js 24 LTS with npm. The Python constraints and npm lockfile capture the tested dependencies. Run the following commands from a clean checkout. Native development needs two terminals.

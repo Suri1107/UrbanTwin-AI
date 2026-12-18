@@ -52,6 +52,52 @@ test("voice error recovery separates service failures from mic permissions", asy
   await expect(page).toHaveURL(/view=environment/);
 });
 
+test("English commands after a language change select real metro stops", async ({
+  page,
+}) => {
+  await page.goto("/workspace?view=settings");
+  await page.getByText("Try a demo").click();
+  const command = async (phrase: string) => {
+    const input = page.getByLabel("Voice command", { exact: true });
+    await input.fill(phrase);
+    await input.press("Enter");
+  };
+  await command("Open language selection");
+  await expect(
+    page.getByRole("heading", { name: "Choose your language" }),
+  ).toBeVisible();
+  for (const [name, code] of [
+    ["Kannada", "kn"],
+    ["Hindi", "hi"],
+  ]) {
+    await command("Change the language to " + name);
+    await expect(page.locator("html")).toHaveAttribute("lang", code);
+  }
+  for (const tab of ["Namma Metro", "AI trip planner"]) {
+    await command("Open " + tab);
+    await expect(page).toHaveURL(
+      tab === "Namma Metro" ? /view=metro$/ : /view=planner$/,
+    );
+    const from = page.locator('[data-voice-station="from"]');
+    const to = page.locator('[data-voice-station="to"]');
+    await expect(from).toBeVisible();
+    await expect(page.locator("html")).toHaveAttribute("lang", "hi");
+    await command("From station, choose station.");
+    await expect(from).toBeFocused();
+    await command(
+      tab === "Namma Metro"
+        ? "From station Gyana Bharathi"
+        : "From station Jnanabharathi",
+    );
+    await expect(from.locator("option:checked")).toHaveText("Jnanabharathi");
+    await command(
+      tab === "Namma Metro"
+        ? "To station Challa Gatta"
+        : "To station Challaghatta",
+    );
+    await expect(to.locator("option:checked")).toHaveText("Challaghatta");
+  }
+});
 test("voice opens planner and matches journey request", async ({ page }) => {
   await page.addInitScript(() => {
     class Recognition {

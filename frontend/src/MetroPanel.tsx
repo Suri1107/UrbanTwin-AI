@@ -183,6 +183,7 @@ function MetroRoutes({ network, map }: View & { network: Network }) {
           <label key={label}>
             {label} station
             <select
+              data-voice-station={i ? "to" : "from"}
               value={i ? b : a}
               onChange={(e) =>
                 i ? route(a, e.target.value) : route(e.target.value, b)

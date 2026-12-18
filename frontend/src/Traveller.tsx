@@ -61,7 +61,7 @@ export function useTraveller(enabled: boolean) {
     };
   }, [lang]);
   async function update(change: Partial<Prefs>) {
-    if (!prefs || busy) return;
+    if (!prefs || busy) return false;
     wait(true);
     fail("");
     try {
@@ -71,8 +71,10 @@ export function useTraveller(enabled: boolean) {
       });
       if (!r.ok) throw Error();
       set(await r.json());
+      return true;
     } catch {
       fail("Unable to save. Check your connection or remove an entry.");
+      return false;
     } finally {
       wait(false);
     }

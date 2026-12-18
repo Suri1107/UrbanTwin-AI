@@ -65,7 +65,36 @@ const aliases: Record<string, string> = {
   मौसम: "environment",
   ಹವಾಮಾನ: "environment",
 };
-export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
+function stationKey(name: string) {
+  const key = name.toLowerCase().replace(/[^a-z0-9]/g, "");
+  switch (key) {
+    case "gyanabharathi":
+    case "gnanabharathi":
+    case "janabharathi":
+    case "jnanabharati":
+      return "jnanabharathi";
+    case "chalaghatta":
+    case "challagatta":
+      return "challaghatta";
+    case "whitefield":
+      return "whitefieldkadugodi";
+    case "nayandahalli":
+      return "pantharapalyanayandahalli";
+    case "bommasandra":
+      return "deltaelectronicsbommasandra";
+    case "sgpalya":
+      return "sgpalyatavarekere";
+    default:
+      return key;
+  }
+}
+export function Voice({
+  tabs,
+  changeLanguage,
+}: {
+  tabs: { id: string; name: string; english: string }[];
+  changeLanguage: (language: "en" | "kn" | "hi") => Promise<boolean>;
+}) {
   const [status, note] = useState(""),
     [listening, listen] = useState(false);
   const active = useRef<Recognition | null>(null);
@@ -113,15 +142,66 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
   function command(raw: string) {
     const text = raw
       .toLowerCase()
+      .replace(/[,.!?।]/g, " ")
+      .trim()
+      .replace(/\s+/g, " ")
+      .replace(/^open a i /, "open ai ")
+      .replace(/co[- ]pilot$/, "copilot")
       .replace(/[.?!।]+$/, "")
       .replace(/^(open|show|go to) /, "")
       .trim();
     const id =
       (Object.hasOwn(aliases, text) ? aliases[text] : undefined) ??
-      tabs.find((t) => t.name.toLowerCase() === text)?.id;
+      tabs.find(
+        (t) =>
+          t.name.toLowerCase() === text || t.english.toLowerCase() === text,
+      )?.id;
     if (id) {
       location.assign("/workspace?view=" + id);
       return;
+    }
+    const language =
+      /^(?:change (?:the )?language to|switch to) (kannada|hindi|english)$/.exec(
+        text,
+      )?.[1];
+    if (language) {
+      const code =
+        language === "kannada" ? "kn" : language === "hindi" ? "hi" : "en";
+      void changeLanguage(code).then((ok) =>
+        speak(
+          ok
+            ? "Language changed to " + language
+            : "Could not save the language. Please try again.",
+        ),
+      );
+      return;
+    }
+    const station = /^(from|to) station(?: (.+))?$/.exec(text);
+    if (station) {
+      const [, side, requested] = station;
+      const field = document.querySelector<HTMLSelectElement>(
+        '[data-voice-station="' + side + '"]',
+      );
+      if (!field)
+        return speak(
+          "Open Namma Metro or AI trip planner and wait for stations to load.",
+        );
+      field.focus();
+      if (!requested || /^choose (a )?station$/.test(requested))
+        return speak("Say " + side + " station followed by its name.");
+      const option = Array.from(field.options).find(
+        (o) => o.value && stationKey(o.text) === stationKey(requested),
+      );
+      if (!option)
+        return speak("Station not found. Please repeat the station name.");
+      const other = document.querySelector<HTMLSelectElement>(
+        '[data-voice-station]:not([data-voice-station="' + side + '"])',
+      );
+      if (option.disabled || option.value === other?.value)
+        return speak("Choose two different stations.");
+      field.value = option.value;
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+      return speak(side + " station set to " + option.text);
     }
     if (/\bto\b/.test(text) && document.querySelector(".plan-grid")) {
       window.dispatchEvent(new CustomEvent("travel-plan", { detail: text }));
@@ -140,7 +220,7 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
       speak(
         "Say open followed by a tab name. " +
           tabs.map((t) => t.name).join(", ") +
-          ". Say read page, next, back, or start directions.",
+          ". Say change the language to Kannada, Hindi or English. In Namma Metro or AI trip planner, say From station Jnanabharathi, then To station Challaghatta. Say read page, next, back, or start directions.",
       );
       return;
     }
@@ -378,7 +458,12 @@ export function Voice({ tabs }: { tabs: { id: string; name: string }[] }) {
         Stop reading
       </button>
       <small id="voice-help">
-        Alt + Shift + V · Say “Help”, “Open weather” or a tab name.{" "}
+        Alt + Shift + V · One command per press. Say “Help”, “Open weather” or
+        “Change the language to Kannada”.{" "}
+        {["metro", "planner"].includes(
+          new URLSearchParams(location.search).get("view") ?? "",
+        ) &&
+          "Try “From station Jnanabharathi” then “To station Challaghatta”. "}
         {useWindows
           ? "Up to seven seconds of audio are processed on this laptop. For free-form trips, use dictation or browser speech."
           : "Your browser may send speech to its recognition service."}

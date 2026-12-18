@@ -985,8 +985,10 @@ function PrivateView({
     <div className="command-layout">
       {!adminPage && (
         <Voice
+          changeLanguage={(language) => travel.update({ language })}
           tabs={menu.map((item) => ({
             id: item.id,
+            english: item.label,
             name: travel.label(item.id, item.label),
           }))}
         />

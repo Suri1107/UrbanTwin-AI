@@ -8,6 +8,8 @@ The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website
 
 ## Voice input recovery
 
+The Windows grammar covers the 88 stations in the local metro feed. English commands open tabs even when their labels are translated. Edge tests cover saved Kannada and Hindi preferences, the station prompt and selecting Jnanabharathi to Challaghatta in Namma Metro and AI trip planner. Recognition uses phrases without enrolling speakers.
+
 The Windows development site defaults to offline English dashboard commands when the local recognizer is installed. Edge passed an end-to-end test with generated “Open weather” audio through the capture worklet, local API and Windows recognizer. Physical microphone input remains unverified.
 
 The voice toolbar distinguishes browser permission, capture, service, language and connectivity failures. Check microphone requests an audio stream on demand and stops every track immediately. A supported browser with an installed speech pack can offer on-device retry. Dictate or type focuses the command box for Windows voice typing or keyboard use. The Edge regression uses simulated speech events and input streams. Physical microphone capture remains unverified.
