@@ -8,6 +8,21 @@ test("travel tools use the signed-in profile", async ({ page }) => {
     .getByRole("combobox", { name: "Metro station" })
     .selectOption("majestic");
   await expect(page.locator(".journey-row").first()).toBeVisible();
+  await page.locator(".journey-row").first().click();
+  await expect(page.locator(".trip-options b")).toHaveCount(2, {
+    timeout: 30000,
+  });
+  await page.locator(".begin-trip").click();
+  await expect(page.locator(".trip-step")).toContainText("Step 1");
+  await page
+    .locator(".trip-options")
+    .first()
+    .getByRole("button", { name: /Vehicle/ })
+    .click();
+  await expect(page.locator(".begin-trip")).toBeVisible();
+  await page.locator(".begin-trip").click();
+  await page.getByRole("button", { name: "Next", exact: true }).click();
+  await expect(page.locator(".trip-step")).toContainText("Step 2");
   await page.goto("/workspace?view=saved");
   await page
     .getByRole("combobox", { name: "Metro station" })

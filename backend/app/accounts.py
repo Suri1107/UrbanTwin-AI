@@ -18,7 +18,7 @@ from app import reports
 from app.route_conditions import enrich, point_vulnerability
 from app.current_weather import Location, current_weather
 from app.observed_traffic import observe
-from app.routing import Trip, plan
+from app.routing import Trip, plan, station_routes
 
 COOKIE = "urbantwin_session"
 cookie = APIKeyCookie(name=COOKIE, auto_error=False)
@@ -390,6 +390,11 @@ def routes(engine, environment: str, query):
     @router.post("/environment/vulnerability", dependencies=writes, tags=["environment"])
     def vulnerability(point: Location, user: Profile = Depends(profile)):
         return point_vulnerability((point.longitude, point.latitude))
+
+    @router.post("/users/station-route", dependencies=writes)
+    def station_route(trip: Trip, key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        budget("guide:" + key, 100)
+        return station_routes(trip)
 
     @router.post("/traffic/route", dependencies=writes, tags=["traffic"])
     def route(trip: Trip, user: Profile = Depends(profile), key: str = Depends(token_hash)):

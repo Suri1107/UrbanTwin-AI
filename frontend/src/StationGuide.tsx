@@ -34,6 +34,7 @@ import {
   type Network,
 } from "./metro";
 import { MetroFeed } from "./MetroFeed";
+import { LastMile } from "./LastMile";
 import BengaluruMap from "./BengaluruMap";
 import {
   distance,
@@ -74,7 +75,7 @@ const categories = {
   police: { label: "Police stations", icon: PoliceStation },
   hotel: { label: "Hotels", icon: BedDouble },
   restaurant: { label: "Restaurants", icon: Utensils },
-  sights: { label: "Sights", icon: Landmark },
+  sights: { label: "Parks & sights", icon: Landmark },
 };
 const kinds = Object.keys(categories) as Kind[];
 // Personal artwork is optional. A clean checkout uses the bundled symbols.
@@ -154,7 +155,12 @@ function StationGuide({
   );
   const [stationId, choose] = useState(
     () =>
-      stations.find((s) => s.id === "majestic")?.id ?? stations[0]?.id ?? "",
+      stations.find(
+        (s) => s.id === new URLSearchParams(location.hash.slice(1)).get("stop"),
+      )?.id ??
+      stations.find((s) => s.id === "majestic")?.id ??
+      stations[0]?.id ??
+      "",
   );
   const [corridor, changeLine] = useState("");
   const [data, setData] = useState<Directory | null>();
@@ -209,7 +215,17 @@ function StationGuide({
         if (!response.ok) throw Error();
         const guide: Directory = await response.json();
         if (!guide.entries?.length || !guide.revision) throw Error();
-        if (!ctrl.signal.aborted) setData(guide);
+        if (!ctrl.signal.aborted) {
+          setData(guide);
+          const params = new URLSearchParams(location.hash.slice(1));
+          const place = guide.entries.find(
+            (v) =>
+              v.point.join(",") === params.get("point") &&
+              v.kind === params.get("kind"),
+          );
+          if (place && params.get("stop") === stationId)
+            pick({ station: stationId, place });
+        }
       } catch {
         if (!ctrl.signal.aborted) setData(null);
       }
@@ -562,6 +578,12 @@ function StationGuide({
                 Closest stop · {stationName(closest)} (
                 {metres(distance(closest.point, selected.point))})
               </span>
+              <LastMile
+                key={station.id + selected.name + selected.point}
+                station={station}
+                place={selected}
+                map={map}
+              />
               {closest.id !== station.id && (
                 <button onClick={() => explore(closest.id, selected)}>
                   View {stationName(closest)}

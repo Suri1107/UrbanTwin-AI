@@ -96,6 +96,14 @@ def test_routes(monkeypatch, tmp_path):
         ]
 
     trip = routing.Trip(start=s.points[0], end=s.points[3])
+    assert routing.station_routes(trip)["walking"] is None
+    (tmp_path / "test.walk").write_bytes(street_data())
+    directions = routing.station_routes(trip)
+    assert directions["walking"]["minutes"] == 3
+    assert directions["vehicle"]["metres"] == 220
+    assert sum(step["metres"] for step in directions["walking"]["steps"]) == 220
+    assert directions["vehicle"]["points"] == [s.points[i] for i in (0,1,3)]
+    routing.graph.cache_clear()
     result = routing.plan(trip, study)
     assert not result["live"] and result["snap"] == [0, 0]
     first, second = result["routes"]

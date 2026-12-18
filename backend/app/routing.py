@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from functools import lru_cache
 from heapq import heappop, heappush
 from http.client import HTTPException as TransportError
-from math import hypot, inf
+from math import hypot, inf, ceil, degrees, atan2
 from threading import Lock
 from typing import Annotated
 from urllib.parse import urlencode
@@ -257,10 +257,56 @@ def summary(name, metres, seconds, free, parts):
 _load_lock = Lock()
 
 
-@lru_cache(maxsize=1)
+@lru_cache(maxsize=2)
 def graph(path, modified_ns=None):
     with path.open("rb") as file:
         return Streets(file)
+
+
+def manoeuvres(points, edges):
+    steps = []
+    previous = None
+    for (a, b, length, _) , (x,y), (lon,lat) in zip(edges, points, points[1:]):
+        bearing = degrees(atan2((lon-x)*108450,(lat-y)*110640)) % 360
+        delta = 0 if previous is None else (bearing-previous+180)%360-180
+        if previous is None or abs(delta) >= 35:
+            direction = ["north","northeast","east","southeast","south","southwest","west","northwest"][int((bearing+22.5)/45)%8]
+            turn = "Head" if previous is None else (
+                "Make a U-turn toward" if abs(delta)>150 else
+                "Turn right toward" if delta>0 else "Turn left toward"
+            )
+            steps.append({"instruction":turn+" "+direction,"point":[x,y],"metres":0})
+        steps[-1]["metres"] += length/10
+        previous = bearing
+    return steps
+
+
+def station_routes(trip):
+    revision = source().get("revision","")
+    result = {}
+    for mode, suffix in (("walking",".walk"), ("vehicle",".roads")):
+        file = archive_dir() / (revision + suffix)
+        result[mode] = None
+        if not file.is_file():
+            continue
+        with _load_lock:
+            streets = graph(file, file.stat().st_mtime_ns)
+        try:
+            a, start_gap = streets.snap(trip.start)
+            b, end_gap = streets.snap(trip.end)
+            if a == b:
+                continue
+            edges = streets.shortest(a,b)
+        except HTTPException:
+            continue
+        points = [streets.points[a]] + [streets.points[e[1]] for e in edges]
+        metres = sum(e[2] for e in edges)/10
+        seconds = metres/1.25 if mode == "walking" else sum(
+            length*0.36/min(speed,25) + streets.waits[v] for _,v,length,speed in edges
+        )
+        result[mode] = dict(points=points,metres=round(metres),minutes=ceil(seconds/60),
+                            steps=manoeuvres(points,edges),gaps=[start_gap,end_gap])
+    return result
 
 
 def traffic_sections(points, sections, metres):

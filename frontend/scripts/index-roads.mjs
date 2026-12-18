@@ -6,6 +6,9 @@ import { readFileSync, writeFileSync, renameSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { VectorTile } from "@mapbox/vector-tile";
 import Pbf from "pbf";
+import { argv } from "node:process";
+const walking = argv.includes("--walking");
+const suffix = walking ? ".walk" : ".roads";
 const root = new URL("../../data/city-map/", import.meta.url);
 const {
   revision,
@@ -71,7 +74,26 @@ function loadRoads(collect) {
     for (let i = 0; i < layer.length; i++) {
       const f = layer.feature(i),
         p = f.properties,
-        speed = speeds[p.class];
+        speed = walking
+          ? [
+              "minor",
+              "residential",
+              "service",
+              "primary",
+              "secondary",
+              "tertiary",
+              "pedestrian",
+              "path",
+              "footway",
+              "steps",
+              "living_street",
+            ].includes(p.class) &&
+            !p.ramp &&
+            !["no", "private"].includes(p.foot) &&
+            !["cycleway", "bridleway"].includes(p.subclass)
+            ? 5
+            : 0
+          : speeds[p.class];
       if (
         f.type !== 2 ||
         !speed ||
@@ -86,8 +108,8 @@ function loadRoads(collect) {
         let prev = -1;
         let lastX, lastY;
         function connect(v) {
-          if (Number(p.oneway) !== -1) add(prev, v, speed);
-          if (Number(p.oneway) !== 1) add(v, prev, speed);
+          if (walking || Number(p.oneway) !== -1) add(prev, v, speed);
+          if (walking || Number(p.oneway) !== 1) add(v, prev, speed);
           prev = v;
         }
         for (const pt of collect ? [line[0], line[line.length - 1]] : line) {
@@ -175,11 +197,11 @@ function pack(graph) {
 }
 const [offsets, edges] = pack(out),
   [reverse, revEdges] = pack(incoming);
-const temp = new URL(revision + ".roads.tmp", root);
+const temp = new URL(revision + suffix + ".tmp", root);
 writeFileSync(temp, new Uint32Array([valid.length, edges.length / 3]));
 for (const block of [coords, offsets, edges, reverse, revEdges])
   writeFileSync(temp, block, { flag: "a" });
-renameSync(temp, new URL(revision + ".roads", root));
+renameSync(temp, new URL(revision + suffix, root));
 console.log({
   vertices: points.length,
   connected: valid.length,

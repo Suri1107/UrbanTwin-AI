@@ -38,7 +38,12 @@ Pop-Location
 npm --prefix frontend ci
 node frontend/scripts/index-localities.mjs
 node frontend/scripts/index-roads.mjs
+node frontend/scripts/index-roads.mjs --walking
 ```
+
+Metro Guide uses separate distance-based Dijkstra searches on the directed road index and bidirectional walking index. Walking includes mapped paths, excludes motorways, trunk roads and ramps, and assumes 4.5 km/h. Vehicle estimates use indexed speeds capped at 25 km/h plus estimated junction waits. Neither estimate includes the distance between a pin and its nearest connected vertex, pickup delays or live traffic. Shared access vertices and missing coverage can leave a mode unavailable.
+
+Directions are inferred from bearing changes of at least 35 degrees. Start and Next move through the route manually. Simplified map tiles can miss pedestrian restrictions, entrances, crossings and turn rules. Verify local conditions.
 
 The API and Compose read the active edition in `data/city-map`. The generated files stay local. Restart the API after rebuilding the street index. The router uses OpenFreeMap vector tiles derived from [OpenStreetMap](https://www.openstreetmap.org/copyright) via OpenMapTiles. Its coverage extends from 77.34° to 77.90° E and 12.73° to 13.24° N. The graph includes streets reachable in both directions through central Bengaluru. The index restores junctions where a ground-level road endpoint matches a through road on the rounded tile grid. This extra step excludes bridges, tunnels, ramps, motorways and elevated or underground layers. The index respects encoded one-way directions and excludes private or prohibited access where tagged. Display tiles simplify intersections, can omit streets or turn restrictions and may join separate levels. Use the map for exploration. Confirm directions with a navigation service before travelling.
 

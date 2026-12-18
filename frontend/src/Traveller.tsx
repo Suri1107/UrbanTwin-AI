@@ -241,17 +241,20 @@ function Stops({
                       className="journey-row"
                       key={i}
                       href={
-                        "https://www.google.com/maps/search/?api=1&query=" +
-                        place.point[1] +
-                        "," +
-                        place.point[0]
+                        "/workspace?view=metro-guide#" +
+                        new URLSearchParams({
+                          stop: stop.id,
+                          point: place.point.join(","),
+                          kind: place.kind,
+                        })
                       }
-                      target="_blank"
-                      rel="noreferrer"
                     >
                       <MapPin size={16} />
                       {place.name}
-                      <b>{Math.round(metres)} m ↗</b>
+                      <b>
+                        {Math.round(metres)} m ·{" "}
+                        {t("Directions", "ದಿಕ್ಕುಗಳು", "दिशाएँ")} ↗
+                      </b>
                     </a>
                   ))}
                 </div>

@@ -6,6 +6,10 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
 
+## Station to destination
+
+Metro Guide previews separate walking and vehicle routes for selected venues. Emergency listings open the same guide. Start opens manual step guidance. Rebuild both indexes in [Traffic](docs/TRAFFIC.md) after a tile update. One backend routing test and five browser checks passed. Local samples covered five categories around Majestic. A restaurant sharing a vehicle access vertex had no distinct driving route.
+
 ## Travel tools and owner operations
 
 Migration `0013_travel` stores language and explicitly saved metro stations and station pairs per account. Emergency assistance uses station proximity within 8 km and links to government helplines. Facility availability and emergency capacity are unverified. English, Kannada and Hindi cover navigation and the new tools. Legacy panel content remains English.
