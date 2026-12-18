@@ -134,6 +134,38 @@ This Windows checkout also has a private native cluster under `.local/pgdata` an
 
 ## Backup and restore
 
+### Windows local installation
+
+From the repository root with PostgreSQL running, run `pwsh -NoProfile -File scripts/Backup-LocalDatabase.ps1`.
+Each run writes to a new Windows user-restricted folder under `.local/backups`.
+Treat the archive as private. It includes account records and password hashes.
+Sessions and temporary login counters are excluded. A successful restore check
+produces `verified.sha256` after comparing persistent table contents with the
+same exported snapshot used by pg_dump and checking private table permissions.
+
+Run `pwsh -NoProfile -File scripts/Watch-Backups.ps1` once per Windows
+session to check hourly and back up when the last verification is a day old.
+The worker needs the local database running. There is no automatic pruning
+or off-device copy. Monitor free disk space. Map archives, environment files
+and cluster roles must be preserved separately.
+
+For recovery, match the archive's SHA256 using `Get-FileHash` against
+`verified.sha256`, then restore into a new database. Use a fresh name
+for every attempt. Keep the production database intact.
+
+```powershell
+. ./scripts/Use-LocalDatabase.ps1 -Role admin
+$archive = Read-Host 'Path of verified urbantwin.pgdump'
+$target = 'recovery_' + [Guid]::NewGuid().ToString('N')
+& ./.local/pgsql/bin/createdb.exe -T template0 $target
+if ($LASTEXITCODE -ne 0) { throw 'Creation failed' }
+& ./.local/pgsql/bin/pg_restore.exe --single-transaction --exit-on-error -d $target $archive
+if ($LASTEXITCODE -ne 0) { throw 'Restore failed' }
+& ./.local/pgsql/bin/psql.exe -X -d $target -c "SELECT version_num FROM public.alembic_version"
+```
+
+### Container installation
+
 The following commands run inside the database container and work from PowerShell or Bash. Use a new filename and a fresh destination database for each backup and restore. The custom-format backup includes spatial data, constraints, indexes, grants and the Alembic revision. Store the copied backup outside the container before removing the container.
 
 ```sh

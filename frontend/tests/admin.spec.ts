@@ -1,11 +1,30 @@
 import { expect, test } from "@playwright/test";
 
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.route("**/api/v1/users/travel", (r) =>
+    r.fulfill({ json: { language: "en", saved: [] } }),
+  );
+});
+
 const profile = {
   display_name: "Test owner",
   settings: { days: 7, metric: "temperature" },
   admin: true,
   demo: false,
 };
+test("owner operations show measured values", async ({ page }) => {
+  await page.route("**/api/v1/users/me", (r) => r.fulfill({ json: profile }));
+  await page.route("**/api/v1/admin/operations", (r) =>
+    r.fulfill({
+      json: { active: 4, requests: 20, errors: 1, client_errors: 2, p95: 71 },
+    }),
+  );
+  await page.goto("/admin?view=live");
+  await expect(page.getByText("4 active accounts")).toBeVisible();
+  await page.getByRole("link", { name: "API performance" }).click();
+  await expect(page.getByText("71 ms")).toBeVisible();
+});
 const now = "2026-12-18T10:30:00Z";
 const email = "visitor@example.invalid";
 const summary = {

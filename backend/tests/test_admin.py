@@ -48,6 +48,14 @@ def test_owner_dashboard(monkeypatch):
                 assert denied.status_code == 403 and COOKIE not in entrant.cookies
                 assert entrant.get(ADMIN).status_code == 401
             assert owner.post("/api/v1/auth/signin?admin=true", json=creds).json()["admin"]
+            ops = "/api/v1/admin/operations"
+            url = "/api/v1/users/travel"
+            prefs = {"language":"kn","saved":[{"start":"majestic","end":"kengeri"}]}
+            assert user.put(url,json=prefs).json() == prefs
+            assert user.get(url).json() == prefs and not owner.get(url).json()["saved"]
+            assert user.get(ops).status_code == 403
+            assert demo.post("/api/v1/admin/revoke/1").status_code == 403
+            assert owner.get(ops).json()["requests"] > 0
             assert owner.get(ADMIN + "?days=8").status_code == 422
             for bad in [{"action": "signin"}, {"action": "map", "user_id": 1},
                         {"action": "map", "password": "secret"}, {"action": "unknown"}]:
@@ -78,6 +86,9 @@ def test_owner_dashboard(monkeypatch):
             full = owner.get(ADMIN + "?days=90&demos=true").json()
             assert full["visits"] == 4 and len(full["daily"]) == 90
             assert full["registered"] == 2 and "@demo.invalid" not in str(full)
+            assert user.post("/api/v1/auth/signin",json=visitor).status_code == 200
+            assert owner.post("/api/v1/admin/revoke/"+str(member["id"])).json()["ended"] == 1
+            assert user.get(url).status_code == 401
             with db.begin() as c:
                 c.execute(text("UPDATE accounts.sessions SET expires_at=now()-interval '1 hour'"))
             assert owner.get(ADMIN).status_code == 401

@@ -6,6 +6,14 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
 
+## Travel tools and owner operations
+
+Migration `0013_travel` stores language and explicitly saved metro stations and station pairs per account. Emergency assistance uses station proximity within 8 km and links to government helplines. Facility availability and emergency capacity are unverified. English, Kannada and Hindi cover navigation and the new tools. Legacy panel content remains English.
+
+Owner tools cover session revocation, registered accounts active within five minutes, estimated table sizes and row counts, up to 500 recent API responses per process, backup checks and deployment status. Existing Data engineering provides pipeline monitoring and weather refresh. The local Windows backup worker verifies daily snapshots while running. Restart it after reboot as described in [database operations](docs/DATABASE.md). The post-migration restore matched all 42 persistent tables. Recovery into production remains manual.
+
+Public hosting remains pending. Nginx compression and hashed asset cache configuration require a container check before public launch.
+
 ## Shared sign-in · 18 December 2026
 
 The [home page](http://127.0.0.1:5173/) offers user and admin sign-in with the same email and password fields, plus registration and demo access. Successful sign-in opens the selected dashboard. A failed owner check issues no cookie. New registrations have user access. Explicit sign-out returns to the home page. Public city information is available at [City overview](http://127.0.0.1:5173/city).

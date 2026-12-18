@@ -89,8 +89,18 @@ class Interaction(Input):
     action: Literal[
         "overview", "map", "metro", "metro-guide", "traffic", "environment",
         "sensors", "simulations", "copilot", "predictions", "pipeline",
-        "reports", "settings", "metro_trip", "guide_place",
+        "reports", "settings", "metro_trip", "guide_place", "emergency", "saved", "language",
     ]
+
+
+class Favourite(Input):
+    start: str = Field(min_length=1, max_length=120)
+    end: str = Field(default="", max_length=120)
+
+
+class Travel(Input):
+    language: Literal["en","kn","hi"] = "en"
+    saved: list[Favourite] = Field(default_factory=list, max_length=100)
 
 
 class Day(BaseModel):
@@ -184,6 +194,46 @@ def routes(engine, environment: str, query):
             accepted = record(key, "view", body.action)
         if not accepted:
             raise HTTPException(401, "Your session has ended.")
+
+    @router.get("/users/travel")
+    def travel(key: str = Depends(token_hash)) -> Travel:
+        data = execute("SELECT accounts.travel_data(:key,NULL) AS prefs",key=key)["prefs"]
+        if data is None:
+            raise HTTPException(401, "Session expired")
+        return Travel.model_validate(data)
+
+    @router.put("/users/travel",dependencies=writes)
+    def save_travel(body: Travel,key: str = Depends(token_hash)) -> Travel:
+        data = execute("SELECT accounts.travel_data(:key,CAST(:prefs AS jsonb)) AS prefs",
+                       key=key,prefs=body.model_dump_json())["prefs"]
+        if data is None:
+            raise HTTPException(401, "Session expired")
+        return body
+
+    @router.get("/admin/operations")
+    def operations(request: Request,key: str = Depends(token_hash)):
+        from pathlib import Path
+        data = execute("SELECT accounts.operations(:key) AS data",key=key)["data"]
+        if data is None:
+            raise HTTPException(403, "Owner required")
+        root = Path(__file__).resolve().parents[2] / ".local" / "backups"
+        backups = sorted(p for p in root.glob("*/verified.sha256") if (p.parent / "urbantwin.pgdump").is_file())
+        worker = root.parent / "backup-worker.txt"
+        samples = request.app.state.samples.copy()
+        times = sorted(t for _,t in samples)
+        return {**data,"environment":environment,"version":request.app.version,
+                "heartbeat":worker.stat().st_mtime if worker.is_file() else None,
+                "backup":backups[-1].stat().st_mtime if backups else None,
+                "requests":len(times),"errors":sum(s>=500 for s,_ in samples),
+                "client_errors":sum(400<=s<500 for s,_ in samples),
+                "p95":times[(95*len(times)-1)//100] if times else None}
+
+    @router.post("/admin/revoke/{member}",dependencies=writes)
+    def revoke(member:int,key: str = Depends(token_hash)):
+        row=execute("SELECT accounts.end_sessions(:key,:member) AS ended",key=key,member=member)
+        if row["ended"] is None:
+            raise HTTPException(403, "Owner required")
+        return row
 
     @router.get("/admin/overview")
     def overview(

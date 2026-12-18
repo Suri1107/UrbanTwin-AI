@@ -1,0 +1,75 @@
+.journey {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.journey section {
+  background: linear-gradient(135deg, #551e35, #411324);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: clamp(16px, 3vw, 32px);
+  overflow-wrap: anywhere;
+}
+.journey h2 {
+  font-size: 25px;
+  margin: 16px 0;
+}
+.journey button,
+.journey select,
+.journey input {
+  margin: 6px 6px 10px 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+.journey button[aria-pressed="true"],
+.journey button:hover {
+  background: #923554;
+  border-color: #fad7a7;
+}
+.journey label {
+  margin: 16px 0;
+}
+.journey a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.calls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(175px, 100%), 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.calls a {
+  display: grid;
+  gap: 7px;
+  background: #351124;
+  border: 1px solid #95566b;
+  padding: 18px;
+  border-radius: 14px;
+  text-decoration: none;
+}
+.calls a:first-child {
+  background: #922f48;
+}
+.calls strong {
+  font-size: 32px;
+}
+.journey-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 15px 0;
+  border-top: 1px solid var(--line);
+}
+.journey-row:hover,
+.calls a:hover {
+  background: #79304c;
+}
+@media (min-width: 761px) {
+  .command-rail {
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+  }
+}

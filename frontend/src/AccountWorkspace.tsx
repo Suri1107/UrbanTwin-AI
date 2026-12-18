@@ -34,6 +34,9 @@ import {
   Settings2,
 } from "lucide-react";
 import { PipelinePanel } from "./PipelinePanel";
+import { Traveller, useTraveller } from "./Traveller";
+import { Languages, Star, PhoneCall, HardDrive, Server } from "lucide-react";
+const ControlRoom = lazy(() => import("./ControlRoom"));
 import { PipelineMonitor, Reports } from "./Operations";
 import {
   recordActivity,
@@ -328,6 +331,9 @@ const sections = [
   { id: "pipeline", label: "Data engineering", icon: Database },
   { id: "reports", label: "Reports", icon: FileText },
   { id: "settings", label: "Preferences", icon: Settings2 },
+  { id: "emergency", label: "Emergency assistance", icon: PhoneCall },
+  { id: "language", label: "Language selection", icon: Languages },
+  { id: "saved", label: "Saved places", icon: Star },
 ] as const;
 const studyIds = new Set([
   "sensors",
@@ -340,6 +346,12 @@ const adminSections = [
   { id: "insights", label: "Admin dashboard", icon: ChartNoAxesCombined },
   { id: "accounts", label: "User accounts", icon: Users },
   { id: "activity", label: "Activity history", icon: Activity },
+  { id: "security", label: "Session security", icon: ShieldCheck },
+  { id: "live", label: "Live users", icon: Users },
+  { id: "warehouse", label: "Warehouse", icon: Database },
+  { id: "health", label: "API performance", icon: Activity },
+  { id: "backup", label: "Backup & recovery", icon: HardDrive },
+  { id: "release", label: "Deployment", icon: Server },
   ...sections.filter((item) => studyIds.has(item.id)),
 ] as const;
 const tabLabels = Object.fromEntries(
@@ -892,6 +904,7 @@ function PrivateView({
     [revision, refresh] = useState(0);
   const tabs = useRef<HTMLElement>(null);
   const adminPage = location.pathname.replace(/\/$/, "") === "/admin";
+  const travel = useTraveller(!adminPage);
   const requested = new URLSearchParams(location.search).get("view");
   const menu = adminPage
     ? adminSections
@@ -996,7 +1009,7 @@ function PrivateView({
               aria-current={id === section.id ? "page" : undefined}
             >
               <Icon size={17} />
-              {label}
+              {travel.label(id, label)}
             </a>
           ))}
         </nav>
@@ -1013,7 +1026,10 @@ function PrivateView({
         <div className="workspace-title" key={section.id}>
           <div>
             <h1>
-              {section.id === "overview" ? "Command centre" : section.label}
+              {travel.label(
+                section.id,
+                section.id === "overview" ? "Command centre" : section.label,
+              )}
             </h1>
             <p>
               {user.display_name}
@@ -1039,7 +1055,7 @@ function PrivateView({
             </p>
           </div>
           <button disabled={busy} onClick={signout}>
-            <LogOut size={15} /> Sign out
+            <LogOut size={15} /> {travel.t("Sign out", "ನಿರ್ಗಮಿಸಿ", "साइन आउट")}
           </button>
         </div>
         {error && <p role="alert">{error}</p>}
@@ -1051,6 +1067,22 @@ function PrivateView({
               fallback={<LoadingPanel label="Opening admin dashboard…" />}
             >
               <AdminDashboard view={section.id} labels={tabLabels} />
+            </Suspense>
+          )}
+        {["emergency", "language", "saved"].includes(section.id) && (
+          <Traveller state={travel} view={section.id} />
+        )}
+        {adminPage &&
+          [
+            "security",
+            "live",
+            "warehouse",
+            "health",
+            "backup",
+            "release",
+          ].includes(section.id) && (
+            <Suspense fallback={<LoadingPanel label="Loading…" />}>
+              <ControlRoom view={section.id} />
             </Suspense>
           )}
         {section.id === "overview" && <Overview user={user} onExit={onExit} />}

@@ -51,7 +51,12 @@ function MetroPanel({ map }: View) {
 
 function MetroRoutes({ network, map }: View & { network: Network }) {
   const [selected, filter] = useState("");
-  const [a, start] = useState(""),
+  const [a, start] = useState(
+      () =>
+        network.stations.find(
+          (s) => s.id === new URLSearchParams(location.search).get("from"),
+        )?.id ?? "",
+    ),
     [b, end] = useState(() => {
       const id = new URLSearchParams(location.search).get("to");
       return network.stations.find((s) => s.id === id)?.id ?? "";

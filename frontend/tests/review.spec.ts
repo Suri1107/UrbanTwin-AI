@@ -27,7 +27,7 @@ test("mobile navigation keeps the current section in view and reaches every tab"
   await page.getByRole("button", { name: "Try a demo" }).click();
   const nav = page.getByRole("navigation", { name: "Workspace sections" });
   const links = nav.getByRole("link");
-  await expect(links).toHaveCount(13);
+  await expect(links).toHaveCount(16);
   const labels = await links.allTextContents();
   await page.getByRole("button", { name: "Next sections" }).click();
   await expect

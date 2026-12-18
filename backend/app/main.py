@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+from collections import deque
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from enum import StrEnum
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
     app = FastAPI(title="UrbanTwin AI", version=VERSION, lifespan=lifespan, docs_url="/api/docs",
                   redoc_url=None, openapi_url="/api/openapi.json")
 
+    app.state.samples = deque(maxlen=500)
     private_prefixes = (
         "/api/v1/admin/", "/api/v1/activity",
         "/api/v1/auth/", "/api/v1/users/", "/api/v1/analytics/", "/api/v1/simulations",
@@ -113,7 +115,12 @@ def create_app() -> FastAPI:
     @app.middleware("http")
     async def log_request(request: Request, call_next):
         start = perf_counter()
-        response = await call_next(request)
+        try:
+            response = await call_next(request)
+        except Exception:
+            app.state.samples.append((500,round((perf_counter()-start)*1000,1)))
+            raise
+        app.state.samples.append((response.status_code,round((perf_counter()-start)*1000,1)))
         response.headers["X-Content-Type-Options"] = "nosniff"
         if request.url.path.startswith(private_prefixes):
             response.headers["Cache-Control"] = "no-store"
