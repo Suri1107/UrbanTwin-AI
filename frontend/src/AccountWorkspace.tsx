@@ -22,6 +22,7 @@ import {
   MessageSquare as ChatIcon,
   LogOut,
   Map as MapIcon,
+  MapPinned,
   TrainFront,
   RefreshCw,
   RadioTower,
@@ -60,6 +61,7 @@ import { SeriesChart } from "./SeriesChart";
 type Metric = "temperature" | "pm25";
 const BengaluruMap = lazy(() => import("./BengaluruMap"));
 const MetroWorkspace = lazy(() => import("./MetroPanel"));
+const MetroGuide = lazy(() => import("./StationGuide"));
 type Settings = { metric: Metric; days: number };
 type Profile = { display_name: string; settings: Settings; demo: boolean };
 type Reading = { day: string; mean_value: number; hours: number };
@@ -252,6 +254,7 @@ const sections = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "map", label: "City map", icon: MapIcon },
   { id: "metro", label: "Namma Metro", icon: TrainFront },
+  { id: "metro-guide", label: "Metro Guide", icon: MapPinned },
   { id: "traffic", label: "Traffic intelligence", icon: ChartNoAxesCombined },
   { id: "environment", label: "Environment", icon: CloudRain },
   { id: "sensors", label: "Sensor network", icon: RadioTower },
@@ -913,6 +916,11 @@ function PrivateView({
         {section.id === "metro" && (
           <Suspense fallback={<LoadingPanel label="Opening Namma Metro…" />}>
             <MetroWorkspace />
+          </Suspense>
+        )}
+        {section.id === "metro-guide" && (
+          <Suspense fallback={<LoadingPanel label="Opening Metro Guide…" />}>
+            <MetroGuide />
           </Suspense>
         )}
         {section.id === "traffic" && (

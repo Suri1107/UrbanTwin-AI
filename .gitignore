@@ -28,6 +28,7 @@ playwright-report/
 .DS_Store
 Thumbs.db
 # Rebuild data and models from source
+/frontend/src/guide-art/
 /data/bronze/
 /data/silver/
 /data/gold/

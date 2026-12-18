@@ -27,7 +27,9 @@ function overview(map: VectorMap) {
 export default function BengaluruMap({
   openStudy,
   transit: Transit,
+  mapOnly = false,
 }: {
+  mapOnly?: boolean;
   openStudy?: () => void;
   transit?: ComponentType<{ map: VectorMap | null }>;
 }) {
@@ -400,33 +402,35 @@ export default function BengaluruMap({
       className="geo-twin citywide"
       aria-label={Transit ? "Bengaluru Metro map" : "Citywide Bengaluru map"}
     >
-      <div className="geo-title">
-        <div>
-          <h2>{Transit ? "Bengaluru rail network" : "Bengaluru"}</h2>
-          <p className="geo-counts">{edition || "City map"}</p>
-        </div>
-        <div role="group" aria-label="City perspective">
-          {Transit && (
-            <button disabled={!ready} onClick={() => navigate("")}>
-              Fit entire city
+      {!mapOnly && (
+        <div className="geo-title">
+          <div>
+            <h2>{Transit ? "Bengaluru rail network" : "Bengaluru"}</h2>
+            <p className="geo-counts">{edition || "City map"}</p>
+          </div>
+          <div role="group" aria-label="City perspective">
+            {Transit && (
+              <button disabled={!ready} onClick={() => navigate("")}>
+                Fit entire city
+              </button>
+            )}
+            <button
+              aria-pressed={!pitched}
+              disabled={!ready}
+              onClick={() => map.current?.jumpTo({ pitch: 0, bearing: 0 })}
+            >
+              2D
             </button>
-          )}
-          <button
-            aria-pressed={!pitched}
-            disabled={!ready}
-            onClick={() => map.current?.jumpTo({ pitch: 0, bearing: 0 })}
-          >
-            2D
-          </button>
-          <button
-            aria-pressed={pitched}
-            disabled={!ready}
-            onClick={showBuildings}
-          >
-            3D
-          </button>
+            <button
+              aria-pressed={pitched}
+              disabled={!ready}
+              onClick={showBuildings}
+            >
+              3D
+            </button>
+          </div>
         </div>
-      </div>
+      )}
       {Transit ? (
         <Transit map={ready ? map.current : null} />
       ) : (

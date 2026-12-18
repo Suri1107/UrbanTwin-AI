@@ -7,7 +7,6 @@ import {
   pinOffsets,
   findPlaces,
   nearestStop,
-  tripStops,
   type Venue,
   type Station,
 } from "../src/stationPlaces";
@@ -23,7 +22,7 @@ test("five co-located pins stay separate from each other and the station", () =>
   for (const pin of pins) {
     expect(
       occupied.every(
-        (p) => Math.abs(p.dx - pin.dx) >= 50 || Math.abs(p.dy - pin.dy) >= 36,
+        (p) => Math.abs(p.dx - pin.dx) >= 50 || Math.abs(p.dy - pin.dy) >= 41,
       ),
     ).toBeTruthy();
     occupied.push(pin);
@@ -55,14 +54,50 @@ test("local archive covers the full network and the map pins follow the chosen s
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   await page.setViewportSize({ width: 1440, height: 930 });
-  await page.goto("/workspace?view=metro");
+  await page.goto("/workspace?view=metro-guide");
   await page.getByRole("button", { name: "Try a demo" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Metro Guide", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByLabel("From station")).toHaveCount(0);
+  await expect(
+    page.locator(
+      ".metro-playback,.metro-fields,.metro-fare,.metro-directions,.metro-trip",
+    ),
+  ).toHaveCount(0);
   const station = page.getByLabel("Explore a station");
+  await expect(station).toHaveValue("majestic", { timeout: 15000 });
+  await expect(station.locator("option")).toHaveCount(
+    network.stations.length + 1,
+  );
+  await expect(page.locator(".guide-lines button")).toHaveCount(2);
+  await page.getByRole("button", { name: "Green Line", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "Green Line", exact: true }),
+  ).toHaveAttribute("aria-pressed", "true");
+  await page.locator(".guide-rail button").last().click();
+  await expect(station).not.toHaveValue("majestic");
+  await page.getByRole("button", { name: "Full network" }).click();
+  await expect(station).toHaveValue("");
+  await expect(page.locator(".guide-list")).toHaveCount(0);
+  await expect(page.locator(".station-pin")).toHaveCount(0);
   await station.selectOption({ label: "Kengeri" }, { timeout: 20000 });
   await expect(page.locator(".guide-results button")).toHaveCount(5);
   await expect(page.locator(".station-pin button")).toHaveCount(5, {
     timeout: 15000,
   });
+  await expect(page.locator(".guide-results .guide-badge")).toHaveCount(5);
+  const logos = page.locator(".guide-filters img");
+  if (await logos.count()) {
+    await expect(logos).toHaveCount(4);
+    await expect
+      .poll(() =>
+        logos.evaluateAll((els) =>
+          els.every((el) => (el as HTMLImageElement).naturalWidth > 0),
+        ),
+      )
+      .toBe(true);
+  }
   await expect(page.locator(".guide-list")).toContainText(
     "Kengeri Police Station",
   );
@@ -77,10 +112,15 @@ test("local archive covers the full network and the map pins follow the chosen s
     "Lalbagh Botanical",
   );
   await expect(
-    page.locator('.station-pin button[aria-pressed="true"] span'),
+    page.locator('.station-pin button[aria-pressed="true"] .pin-caption'),
   ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".guide-choice")).toBeVisible();
+  await expect(page.locator(".station-guide")).toBeVisible();
+  await expect(page.locator(".guide-picker")).toBeVisible();
+  expect(
+    await page.locator(".guide-picker").evaluate((el) => el.clientHeight),
+  ).toBeLessThan(50);
   expect(
     await page.evaluate(() => document.documentElement.scrollWidth),
   ).toBeLessThanOrEqual(390);
@@ -106,20 +146,6 @@ test("rank by metres, retain nearest per category and match a place to another s
   );
   expect(nearestStop(stations, places[2]).id).toBe("b");
   expect(findPlaces(places, "B POLICE")[0]).toBe(places[2]);
-  const line = {
-    id: "purple",
-    name: "Purple",
-    color: "purple",
-    points: [],
-    indices: [],
-    stops: ["a", "b", "c"],
-  };
-  expect(
-    tripStops([
-      { line, from: 2, to: 1 },
-      { line, from: 1, to: 0 },
-    ]),
-  ).toEqual(["c", "b", "a"]);
 });
 
 test("search across the network, choose a destination and recover from missing places without the basemap", async ({
@@ -162,10 +188,10 @@ test("search across the network, choose a destination and recover from missing p
       json: { revision: "20261122_124456_pt", entries: places },
     });
   });
-  await page.goto("/workspace?view=metro");
+  await page.goto("/workspace?view=metro-guide");
   await page.getByRole("button", { name: "Try a demo" }).click();
   await page.getByRole("button", { name: "Retry places" }).click();
-  await page.getByRole("combobox", { name: "From station" }).selectOption("a");
+
   await expect(page.getByLabel("Explore a station")).toHaveValue("a");
   await page.getByRole("button", { name: "Hospitals", exact: true }).click();
   await expect(
@@ -180,13 +206,22 @@ test("search across the network, choose a destination and recover from missing p
     "href",
     /origin=13,77.55&destination=13,77.551/,
   );
-  await page.getByRole("button", { name: "Set as destination" }).click();
+  await page.getByRole("link", { name: "Plan trip in Namma Metro" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Namma Metro", level: 1 }),
+  ).toBeVisible();
   await expect(page.getByRole("combobox", { name: "To station" })).toHaveValue(
     "b",
   );
   await expect(
+    page.locator(".station-guide,.guide-list,.station-pin"),
+  ).toHaveCount(0);
+  await page.getByRole("combobox", { name: "From station" }).selectOption("a");
+  await expect(
     page.getByText("1 stop · Direct", { exact: false }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Clear trip" }).click();
-  await expect(page.locator(".guide-list")).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: "To station" })).toHaveValue(
+    "",
+  );
 });

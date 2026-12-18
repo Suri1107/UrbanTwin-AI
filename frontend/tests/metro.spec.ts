@@ -181,6 +181,16 @@ test("Metro filters and trip planning work with cached stations and no map tiles
     panel.getByRole("button", { name, exact: true });
   // The first response intentionally queues a background refresh and a second poll.
   await expect(panel).toContainText("Saved map", { timeout: 15000 });
+  await expect(
+    page.locator(".station-guide,.guide-list,.station-pin"),
+  ).toHaveCount(0);
+  expect(
+    await page.evaluate(() =>
+      performance
+        .getEntriesByType("resource")
+        .some((r) => r.name.endsWith("/city/tiles/venues")),
+    ),
+  ).toBeFalsy();
   await button("Purple").click();
   await expect(panel).toContainText("West ↔ East · 3 stations");
   const from = panel.getByRole("combobox", { name: "From station" });

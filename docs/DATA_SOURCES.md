@@ -10,6 +10,12 @@ The importer selects the longest scheduled trip per BMRCL line within calendar d
 
 ### Station guide
 
+Open **Metro Guide** at `/workspace?view=metro-guide` to explore the area around a stop. The guide starts at Majestic when available. Select a station, use the adjacent stops on the route strip or choose **Full network** to pick a stop from the map. At an interchange, choose a line to change the neighbours on the strip. The station list, search and walking links remain usable if the basemap does not load.
+
+**Plan trip in Namma Metro** passes the station ID as `to` to the separate planner. The planner checks that ID against the current network. Only Namma Metro loads playback controls and displays fares, travel times and transfers. The planner does not fetch the places index.
+
+Local builds can use optional artwork in `frontend/src/guide-art/` named `hospital.png`, `police.png`, `hotel.png` and `restaurant.png`. That folder stays outside Git. Builds without those images use bundled symbols. The badges identify categories and do not indicate official approval or verified service status.
+
 Run `node frontend/scripts/index-localities.mjs` after importing a city map. It builds both locality labels and `data/city-map/<revision>.venues.json` from the local OpenFreeMap archive. The guide uses zoom 14 OpenMapTiles points of interest from [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) under ODbL. The date in the guide identifies the map edition. Rebuilding the Metro schedule alone does not refresh places.
 
 The index keeps named hospitals, police stations, hotels, restaurants and sights including parks, museums, attractions, monuments and malls. Hospital and police entries must also match a name filter to reduce unrelated listings. The guide excludes recognisable animal hospitals, traffic and cyber police units. The filters can miss local names. Matching names in the same category within about 60 m are merged to reduce duplicate markers. Community labels may be incomplete, outdated or incorrectly classified. No opening hours, medical capability or emergency availability is verified.

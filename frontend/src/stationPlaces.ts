@@ -1,4 +1,4 @@
-import type { Network, Leg } from "./metro";
+import type { Network } from "./metro";
 
 export type Station = Network["stations"][number];
 export type Kind = "hospital" | "police" | "hotel" | "restaurant" | "sights";
@@ -6,7 +6,7 @@ export type Venue = { name: string; point: Station["point"]; kind: Kind };
 export type Directory = { revision: string; entries: Venue[] };
 
 type Pixel = { x: number; y: number };
-// Keep each 46 x 30 badge clear of the train and earlier badges. The
+// Keep each 44 x 40 badge clear of the train and earlier badges. The
 // connector stays anchored at the actual mapped point, even at low zoom.
 export function pinOffsets(
   stop: Pixel,
@@ -24,12 +24,18 @@ export function pinOffsets(
     [0, 43],
     [-55, 0],
     [55, 0],
-    [-50, -40],
-    [50, -40],
-    [-50, 40],
-    [50, 40],
-    [0, -82],
-    [0, 82],
+    [-54, -44],
+    [54, -44],
+    [-54, 44],
+    [54, 44],
+    [0, -88],
+    [0, 88],
+    [-108, 0],
+    [108, 0],
+    [-54, -88],
+    [54, -88],
+    [-54, 88],
+    [54, 88],
   ];
   return points.map(({ x, y }) => {
     const [dx, dy] =
@@ -38,12 +44,12 @@ export function pinOffsets(
           cy = y + b;
         return (
           cx >= 25 &&
-          cy >= 18 &&
+          cy >= 24 &&
           cx <= width - 25 &&
-          cy <= height - 18 &&
+          cy <= height - 24 &&
           !(cx > width - 70 && cy < 125) &&
           used.every(
-            (p) => Math.abs(p.x - cx) >= 50 || Math.abs(p.y - cy) >= 36,
+            (p) => Math.abs(p.x - cx) >= 50 || Math.abs(p.y - cy) >= 41,
           )
         );
       }) ?? candidates[0];
@@ -86,16 +92,6 @@ export function nearby(entries: Venue[], station: Station, kind: Kind | "all") {
     seen.add(place.kind);
     return true;
   });
-}
-
-export function tripStops(legs: Leg[]) {
-  const stops = new Set<string>();
-  for (const { line, from, to } of legs) {
-    const step = from < to ? 1 : -1;
-    for (let i = from; i !== to; i += step) stops.add(line.stops[i]);
-    stops.add(line.stops[to]);
-  }
-  return [...stops];
 }
 
 const normalize = (text: string) =>

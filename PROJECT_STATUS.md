@@ -6,6 +6,12 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 The local MVP is complete at `v1.0.0`. The [Phase 2](ROADMAP.md#phase-2--website-completion) website review is complete. The website remains local. Milestone 20 is the remaining public deployment step, pending the owner's hosting choice and approval.
 
+## Metro Guide · 18 December 2026
+
+Metro Guide is a separate workspace tab at `/workspace?view=metro-guide`. It opens around Majestic and offers a full rail map, adjacent stops by line, nearby places and citywide name search. The selected stop can be passed to Namma Metro for planning. Namma Metro keeps its original journey, fare, transfer and playback controls and no longer requests the venue index. The local guide uses four supplied pictures for filters, listings and numbered pins. Git and Docker builds use the bundled symbols by default.
+
+All 12 Metro, guide and workspace review tests passed in Edge, including the 13-tab navigation check, mobile layout, the full station archive, marker spacing and the transition from a place to the planner. TypeScript, ESLint, formatting and production build passed. The existing large map bundle warning remains.
+
 ## Station guide · 18 December 2026
 
 The [Namma Metro station guide](docs/DATA_SOURCES.md#station-guide) pairs the local 22 November OpenFreeMap archive with the rail network. The local index contains 5,623 named places including 91 police stations, 826 hospitals, 580 hotels, 3,319 restaurants and 807 sights. All 88 stops had at least one mapped result per category within 8 km. Distances are straight-line estimates. Coverage and services have not been verified on site.

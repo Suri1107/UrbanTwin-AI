@@ -1,28 +1,45 @@
+/// <reference types="vite/client" />
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { LngLatBounds, Marker, type Map as CityMap } from "maplibre-gl";
+import {
+  LngLatBounds,
+  Marker,
+  type Map as CityMap,
+  type GeoJSONSource,
+  type MapMouseEvent,
+} from "maplibre-gl";
 import {
   BedDouble,
   Hospital,
-  ShieldCheck,
   Utensils,
   Landmark,
   TrainFront,
   Search,
   Footprints,
-  MapPin,
+  ChevronLeft,
+  ChevronRight,
+  Waypoints,
+  Compass,
   ArrowUpRight,
   Scan,
   X,
 } from "lucide-react";
-import { stationName, type Leg } from "./metro";
+import {
+  stationName,
+  features,
+  installMetro,
+  metroHit,
+  lineColor,
+  type Network,
+} from "./metro";
+import { MetroFeed } from "./MetroFeed";
+import BengaluruMap from "./BengaluruMap";
 import {
   distance,
   findPlaces,
   nearby,
   pinOffsets,
   nearestStop,
-  tripStops,
   type Directory,
   type Station,
   type Kind,
@@ -30,14 +47,62 @@ import {
 } from "./stationPlaces";
 import "./stationGuide.css";
 
+function PoliceStation({ size }: { size: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 32 32"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinejoin="round"
+    >
+      <path d="M2 29V12h5v17m18 0V12h5v17M7 13V9h3m12 0h3v4M1 29h30M12 29v-6h8v6M10 16h12v3H10z" />
+      <path d="M16 2c1.5 1.2 3 1.6 5 1.5v4c0 3-2.5 5-5 6-2.5-1-5-3-5-6v-4C13 3.6 14.5 3.2 16 2z" />
+      <path
+        fill="currentColor"
+        stroke="none"
+        d="m16 4.8 1 2 2.2.3-1.6 1.5.4 2.2-2-1-2 1 .4-2.2-1.6-1.5 2.2-.3z"
+      />
+    </svg>
+  );
+}
 const categories = {
   hospital: { label: "Hospitals", icon: Hospital },
-  police: { label: "Police stations", icon: ShieldCheck },
+  police: { label: "Police stations", icon: PoliceStation },
   hotel: { label: "Hotels", icon: BedDouble },
   restaurant: { label: "Restaurants", icon: Utensils },
   sights: { label: "Sights", icon: Landmark },
 };
 const kinds = Object.keys(categories) as Kind[];
+// Personal artwork is optional. A clean checkout uses the bundled symbols.
+const artwork = import.meta.glob<string>("./guide-art/*.png", {
+  eager: true,
+  import: "default",
+});
+function Badge({ kind }: { kind: Kind }) {
+  const image = artwork["./guide-art/" + kind + ".png"];
+  const Icon = categories[kind].icon;
+  return (
+    <span className="guide-badge" data-kind={kind} aria-hidden>
+      {image ? <img src={image} alt="" /> : <Icon size={20} />}
+    </span>
+  );
+}
+
+export default function MetroGuide() {
+  return <BengaluruMap transit={GuideFeed} mapOnly />;
+}
+
+function GuideFeed({ map }: { map: CityMap | null }) {
+  return (
+    <MetroFeed>
+      {(network) => <StationGuide network={network} map={map} />}
+    </MetroFeed>
+  );
+}
+
 function metres(d: number) {
   return d < 1000 ? Math.round(d) + " m" : (d / 1000).toFixed(1) + " km";
 }
@@ -72,27 +137,25 @@ function Pin({
   return createPortal(children, element);
 }
 
-type Props = {
-  map: CityMap | null;
-  stations: Station[];
-  legs: Leg[];
-  stationId: string;
-  zoomIn: boolean;
-  choose: (id: string) => void;
-  destination: string;
-  endHere: (id: string) => void;
-};
-
-export function StationGuide({
+function StationGuide({
   map,
-  stations,
-  legs,
-  stationId,
-  zoomIn,
-  choose,
-  destination,
-  endHere,
-}: Props) {
+  network,
+}: {
+  map: CityMap | null;
+  network: Network;
+}) {
+  const stations = useMemo(
+    () =>
+      [...network.stations].sort((a, b) =>
+        stationName(a).localeCompare(stationName(b)),
+      ),
+    [network],
+  );
+  const [stationId, choose] = useState(
+    () =>
+      stations.find((s) => s.id === "majestic")?.id ?? stations[0]?.id ?? "",
+  );
+  const [corridor, changeLine] = useState("");
   const [data, setData] = useState<Directory | null>();
   const [retry, again] = useState(0);
   const [query, search] = useState("");
@@ -100,7 +163,41 @@ export function StationGuide({
   const [picked, pick] = useState<{ station: string; place: Venue }>();
   const [frame, reframe] = useState(0);
   const station = stations.find((s) => s.id === stationId);
-  const onTrip = tripStops(legs);
+  const serving = network.lines.filter((l) => l.stops.includes(stationId));
+  const line = serving.find((l) => l.id === corridor) ?? serving[0];
+  const index = line?.stops.indexOf(stationId) ?? -1;
+  const neighbor = (step: number) =>
+    stations.find((s) => s.id === line?.stops[index + step]);
+  const prev = neighbor(-1),
+    next = neighbor(1);
+  useEffect(() => {
+    if (map) return installMetro(map);
+  }, [map]);
+  useEffect(() => {
+    map
+      ?.getSource<GeoJSONSource>("metro")
+      ?.setData(features(network, "", [], "", ""));
+  }, [map, network]);
+  useEffect(() => {
+    if (!map) return;
+    const click = (e: MapMouseEvent) => {
+      const hit = metroHit(map, e.point);
+      if (hit?.station) explore(hit.station);
+    };
+    map.on("click", click);
+    return () => {
+      map.off("click", click);
+    };
+  });
+  useEffect(() => {
+    if (!map || station) return;
+    const bounds = new LngLatBounds();
+    network.stations.forEach((s) => bounds.extend(s.point));
+    if (!bounds.isEmpty()) {
+      map.resize();
+      map.fitBounds(bounds, { padding: 44, pitch: 0, bearing: 0, duration: 0 });
+    }
+  }, [map, station, network, frame]);
   useEffect(() => {
     const ctrl = new AbortController();
     async function load() {
@@ -136,7 +233,7 @@ export function StationGuide({
     return list;
   }, [data, station, filter, selected]);
   const closest = selected && nearestStop(stations, selected);
-  const visible = zoomIn && station && data;
+  const visible = station && data;
   const [offsets, setOffsets] = useState<ReturnType<typeof pinOffsets>>([]);
   useEffect(() => {
     if (!map || !station || !visible) return;
@@ -223,32 +320,23 @@ export function StationGuide({
     <>
       <section className="station-guide" aria-label="Station guide">
         <div className="guide-tools">
-          <h3>
-            <MapPin size={20} /> Station guide
-          </h3>
-          <select
-            aria-label="Explore a station"
-            value={stationId}
-            onChange={(e) => explore(e.target.value)}
-          >
-            <option value="" disabled={!!legs.length}>
-              {legs.length ? "Choose a stop" : "Choose a station"}
-            </option>
-            {!!onTrip.length && (
-              <optgroup label="On this trip">
-                {onTrip.map((id) => option(stations.find((s) => s.id === id)!))}
-              </optgroup>
-            )}
-            <optgroup label={onTrip.length ? "Other stations" : "All stations"}>
-              {stations.filter((s) => !onTrip.includes(s.id)).map(option)}
-            </optgroup>
-          </select>
+          <label className="guide-picker">
+            <TrainFront size={19} aria-hidden />
+            <select
+              aria-label="Explore a station"
+              value={station?.id ?? ""}
+              onChange={(e) => explore(e.target.value)}
+            >
+              <option value="">All {stations.length} stations</option>
+              {stations.map(option)}
+            </select>
+          </label>
           <label className="guide-search">
             <Search size={17} />
             <input
               type="search"
               aria-label="Find a place across Bengaluru"
-              placeholder="Find a place across Bengaluru"
+              placeholder="Search for a hotel, hospital or landmark"
               value={query}
               onChange={(e) => search(e.target.value)}
               onKeyDown={(e) => {
@@ -256,6 +344,13 @@ export function StationGuide({
               }}
             />
           </label>
+          <button
+            className="guide-network"
+            aria-pressed={!station}
+            onClick={() => explore("")}
+          >
+            <Waypoints size={17} /> Full network
+          </button>
         </div>
         {query.trim() && (
           <div
@@ -272,7 +367,6 @@ export function StationGuide({
             )}
             {matches.map((place) => {
               const stop = nearestStop(stations, place);
-              const Icon = categories[place.kind].icon;
               return (
                 <button
                   key={place.name + place.point}
@@ -281,7 +375,7 @@ export function StationGuide({
                     explore(stop.id, place);
                   }}
                 >
-                  <Icon size={17} />
+                  <Badge kind={place.kind} />
                   <span>{place.name}</span>
                   <small>
                     Closest stop · {stationName(stop)} ·{" "}
@@ -304,10 +398,13 @@ export function StationGuide({
               explore(stationId);
             }}
           >
+            <span className="guide-badge">
+              <Compass size={21} />
+            </span>
             All
           </button>
           {kinds.map((k) => {
-            const { icon: Icon, label } = categories[k];
+            const { label } = categories[k];
             return (
               <button
                 key={k}
@@ -318,12 +415,75 @@ export function StationGuide({
                   explore(stationId);
                 }}
               >
-                <Icon size={16} />
+                <Badge kind={k} />
                 {label}
               </button>
             );
           })}
         </div>
+        {station && line && (
+          <div
+            className="guide-strip"
+            aria-label="Neighbouring stops"
+            role="group"
+          >
+            <div className="guide-lines">
+              {serving.map((l) => (
+                <button
+                  key={l.id}
+                  aria-pressed={l === line}
+                  onClick={() => changeLine(l.id)}
+                >
+                  <i style={{ background: lineColor(l) }} />
+                  {l.name}
+                </button>
+              ))}
+            </div>
+            <div className="guide-rail">
+              <button
+                disabled={!prev}
+                onClick={() => {
+                  if (prev) {
+                    changeLine(line.id);
+                    explore(prev.id);
+                  }
+                }}
+              >
+                <ChevronLeft size={16} />
+                {prev ? stationName(prev) : "Terminus"}
+              </button>
+              <span
+                className="guide-current"
+                style={{ borderColor: lineColor(line) }}
+              >
+                <i style={{ background: lineColor(line) }} />
+                {stationName(station)}
+              </span>
+              <button
+                disabled={!next}
+                onClick={() => {
+                  if (next) {
+                    changeLine(line.id);
+                    explore(next.id);
+                  }
+                }}
+              >
+                {next ? stationName(next) : "Terminus"}
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+        {!station && (
+          <div className="guide-overview">
+            {network.lines.map((l) => (
+              <span key={l.id}>
+                <i style={{ background: lineColor(l) }} />
+                {l.name} · {l.stops.length}
+              </span>
+            ))}
+          </div>
+        )}
         {!station && (
           <small>
             Tap a Metro stop to see nearby{" "}
@@ -356,14 +516,14 @@ export function StationGuide({
                   map.getContainer().scrollIntoView({ block: "nearest" });
                 }}
               >
-                <Scan size={18} /> {zoomIn ? "Fit places" : "Map nearby"}
+                <Scan size={18} /> Fit places
               </button>
             )}
           </div>
           <div className="guide-results" aria-live="polite">
             {!results.length && <p>No matching places mapped within 8 km.</p>}
             {results.map(({ place, metres: d }, i) => {
-              const { icon: Icon, label } = categories[place.kind];
+              const { label } = categories[place.kind];
               return (
                 <button
                   key={place.name + place.point}
@@ -371,9 +531,7 @@ export function StationGuide({
                   aria-pressed={selected === place}
                   onClick={() => selectPlace(place)}
                 >
-                  <span className="venue-symbol">
-                    <Icon size={17} />
-                  </span>
+                  <Badge kind={place.kind} />
                   <span>
                     <small>
                       {i + 1} · {label}
@@ -417,12 +575,13 @@ export function StationGuide({
               </a>
             </div>
           )}
-          {station.id !== destination && (
-            <button className="guide-end" onClick={() => endHere(station.id)}>
-              <TrainFront size={16} />
-              Set as destination
-            </button>
-          )}
+          <a
+            className="guide-end"
+            href={"/workspace?view=metro&to=" + encodeURIComponent(station.id)}
+          >
+            <TrainFront size={16} /> Plan trip in Namma Metro{" "}
+            <ArrowUpRight size={16} />
+          </a>
           <small className="guide-note">
             Straight-line distances from the station. Nearby lists cover 8 km.
             Search covers the whole map. Check access and opening hours before
@@ -439,7 +598,6 @@ export function StationGuide({
             </span>
           </Pin>
           {results.map(({ place, metres: d }, i) => {
-            const Icon = categories[place.kind].icon;
             if (selected && selected !== place) return null;
             const { dx, dy } = offsets[selected ? 0 : i] ?? { dx: 0, dy: -26 };
             return (
@@ -465,9 +623,9 @@ export function StationGuide({
                   aria-pressed={selected === place}
                   onClick={() => selectPlace(place)}
                 >
-                  <Icon size={16} />
-                  {i + 1}
-                  <span>
+                  <Badge kind={place.kind} />
+                  <b>{i + 1}</b>
+                  <span className="pin-caption">
                     {place.name} · {metres(d)}
                   </span>
                 </button>
