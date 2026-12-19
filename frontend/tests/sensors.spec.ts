@@ -1,6 +1,38 @@
 import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 
+test("sensor photographs match each instrument on mobile and desktop", async ({
+  page,
+}) => {
+  test.skip(
+    process.env.URBANTWIN_SPATIAL_TESTS !== "1",
+    "Requires seeded sensors",
+  );
+  await page.goto("/workspace?view=sensors");
+  await startTestSession(page);
+  const cards = page.locator(".sensor-bank button");
+  await expect(cards).toHaveCount(7);
+  for (const width of [375, 1366]) {
+    await page.setViewportSize({ width, height: 850 });
+    for (const card of await cards.all()) {
+      const photo = card.locator("img");
+      await expect(photo).toHaveJSProperty("complete", true);
+      expect(
+        await photo.evaluate((img) => (img as HTMLImageElement).naturalWidth),
+      ).toBeGreaterThan(0);
+      await card.click();
+      await expect(page.locator(".sensor-reference img")).toHaveAttribute(
+        "src",
+        (await photo.getAttribute("src"))!,
+      );
+    }
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth),
+    ).toBeLessThanOrEqual(width);
+  }
+  await page.getByRole("button", { name: "Sign out" }).click();
+});
+
 test("inspect persisted sensor faults and resume the event stream on mobile", async ({
   page,
 }) => {

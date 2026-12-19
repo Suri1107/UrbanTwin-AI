@@ -1,16 +1,7 @@
 import { useEffect, useState } from "react";
 import "./sensors.css";
-import {
-  RadioTower,
-  Activity,
-  Thermometer,
-  Droplets,
-  Wind,
-  Waves,
-  CloudRain,
-  Gauge,
-  CarFront,
-} from "lucide-react";
+import { RadioTower, Activity } from "lucide-react";
+import photos from "./instrumentPhotos.json";
 
 type Health = "Healthy" | "Offline" | "Fault" | "Anomaly";
 type Device = {
@@ -51,15 +42,46 @@ const colours: Record<Health, string> = {
   Fault: "#ff9294",
   Anomaly: "#ffcd7d",
 };
-const icons: Record<string, typeof Activity> = {
-  Temperature: Thermometer,
-  Humidity: Droplets,
-  "Rainfall rate": CloudRain,
-  "Water level": Waves,
-  "Traffic volume": CarFront,
-  "Vehicle speed": Gauge,
-  "PM2.5": Wind,
-};
+function InstrumentPhoto({
+  kind,
+  detailed = false,
+}: {
+  kind: string;
+  detailed?: boolean;
+}) {
+  const photo = photos.find((p) => p.kind === kind);
+  if (!photo) return <Activity size={18} aria-hidden="true" />;
+  const src = "/sensors/" + photo.file + ".jpg";
+  if (!detailed)
+    return (
+      <img className="sensor-thumb" src={src} alt="" width={76} height={80} />
+    );
+  const license = photo.license;
+  return (
+    <figure className="sensor-reference">
+      <a href={src} target="_blank" rel="noreferrer">
+        <img src={src} alt={"Enlarge photo of " + photo.description} />
+      </a>
+      <figcaption>
+        <a href={photo.url} target="_blank" rel="noreferrer">
+          {photo.description}
+        </a>
+        {" · " + photo.author + " · "}
+        {license.startsWith("by") ? (
+          <a
+            href={"https://creativecommons.org/licenses/" + license + "/"}
+            target="_blank"
+            rel="noreferrer"
+          >
+            CC {license.replace("/", " ").toUpperCase()}
+          </a>
+        ) : (
+          license
+        )}
+      </figcaption>
+    </figure>
+  );
+}
 const clock = new Intl.DateTimeFormat("en-IN", {
   timeZone: "Asia/Kolkata",
   hour: "2-digit",
@@ -246,9 +268,12 @@ export function SensorPanel({ initial }: { initial: SensorFrame }) {
       </section>
       <section className="traffic-card">
         <h2>Virtual instruments</h2>
+        <small>
+          Photos show examples of real instruments. All readings here are
+          simulated.
+        </small>
         <div className="sensor-bank">
           {frame.devices.map((d) => {
-            const Icon = icons[d.kind] ?? Activity;
             return (
               <button
                 key={d.id}
@@ -258,7 +283,7 @@ export function SensorPanel({ initial }: { initial: SensorFrame }) {
                   freeze(null);
                 }}
               >
-                <Icon size={18} />
+                <InstrumentPhoto kind={d.kind} />
                 <span>
                   {d.kind}
                   <small>{d.label}</small>
@@ -270,6 +295,7 @@ export function SensorPanel({ initial }: { initial: SensorFrame }) {
         </div>
       </section>
       <section className="traffic-card">
+        <InstrumentPhoto kind={device.kind} detailed />
         <div className="eyebrow">
           {device.kind} · {device.zone === "demo-east" ? "East" : "West"} study
           cell

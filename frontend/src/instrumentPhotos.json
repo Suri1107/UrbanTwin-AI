@@ -1,0 +1,58 @@
+[
+  {
+    "kind": "Traffic volume",
+    "file": "volume",
+    "description": "Inductive loop traffic counter",
+    "author": "Louis van Senden",
+    "url": "https://commons.wikimedia.org/wiki/File:Inductive_Loop_Traffic_Counter.jpg",
+    "license": "by-sa/4.0"
+  },
+  {
+    "kind": "Vehicle speed",
+    "file": "speed",
+    "description": "Radar speed gun",
+    "author": "Dennis van Zuijlekom",
+    "url": "https://commons.wikimedia.org/wiki/File:Radar_Gun.jpg",
+    "license": "by-sa/2.0"
+  },
+  {
+    "kind": "PM2.5",
+    "file": "pm25",
+    "description": "Personal air sampler",
+    "author": "Bye~commonswiki (presumed)",
+    "url": "https://commons.wikimedia.org/wiki/File:Luchtstaalnemer.JPG",
+    "license": "Public domain"
+  },
+  {
+    "kind": "Temperature",
+    "file": "temp",
+    "description": "Outdoor thermometer",
+    "author": "M.Minderhoud, Dutch Wikipedia",
+    "url": "https://commons.wikimedia.org/wiki/File:Thermometer.jpg",
+    "license": "by-sa/3.0"
+  },
+  {
+    "kind": "Humidity",
+    "file": "humidity",
+    "description": "Hygrometer",
+    "author": "EPO",
+    "url": "https://commons.wikimedia.org/wiki/File:Hygrometer.jpg",
+    "license": "Attribution"
+  },
+  {
+    "kind": "Rainfall rate",
+    "file": "rain",
+    "description": "Rain gauge",
+    "author": "Lawrence756",
+    "url": "https://commons.wikimedia.org/wiki/File:Modern_rain_gauge.jpg",
+    "license": "by-sa/4.0"
+  },
+  {
+    "kind": "Water level",
+    "file": "level",
+    "description": "Canal staff gauge",
+    "author": "François Molle / IRD via Water Alternatives Photos",
+    "url": "https://commons.wikimedia.org/wiki/File:Staff_gauge_in_natural_canal%2C_Ayutthaya%2C_Thailand_%2840221904713%29.jpg",
+    "license": "by/4.0"
+  }
+]
