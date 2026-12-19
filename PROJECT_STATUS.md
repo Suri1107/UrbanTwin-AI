@@ -2,6 +2,10 @@
 
 UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable data pipeline, virtual sensors, traffic and weather studies, one-hour forecasts, simulations, a city copilot, pipeline monitoring and saved reports. The [roadmap](ROADMAP.md) lists the acceptance checks.
 
+## Route alerts, offline guide and owner operations
+
+Applied 0017_hub locally. See [features and limits](docs/HUB.md). The isolated admin and weather checks passed (13 tests), along with eight browser tests and the installed offline guide test covering 88 stations and four lines. The frontend build and lint passed. The API reader cannot select the contact table directly. SMS, background push and a live metro incident feed are not connected. Device notification delivery depends on the browser and has not been tested on a physical phone.
+
 ## Weather verification · 19 December 2026
 
 WeatherAPI.com now supplies current conditions when configured, with Open-Meteo as fallback. A ten-location comparison at 10:45 IST against Google demo readings at 10:54 IST found smaller mean absolute differences for WeatherAPI in temperature, humidity and wind. All readings were dry. This single snapshot does not establish accuracy in rain or at other times.

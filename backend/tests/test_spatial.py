@@ -33,7 +33,7 @@ def test_schema_and_revision(db):
         WHERE table_schema='urban' AND table_type='BASE TABLE'
     """))
     assert tables == 24
-    assert db.scalar(text("SELECT version_num FROM public.alembic_version")) == "0016_calendar"
+    assert db.scalar(text("SELECT version_num FROM public.alembic_version")) == "0017_hub"
     assert db.scalar(text("SELECT postgis_lib_version()")).startswith("3.")
 
 

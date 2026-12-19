@@ -94,6 +94,23 @@ def test_owner_dashboard(monkeypatch):
             assert user.get(ADMIN + "?engagement=true").status_code == 401
             assert demo.get(ADMIN + "?engagement=true").status_code == 403
             assert "engagement" not in overview
+            assert demo.get("/api/v1/admin/hub").status_code == 403
+            assert demo.get("/api/v1/users/contact").status_code == 403
+            contact = {"phone": "+919000000001", "consent": False}
+            assert owner.put("/api/v1/users/contact", json=contact).status_code == 422
+            contact["consent"] = True
+            assert owner.put("/api/v1/users/contact", json=contact).json() == {"suffix":"0001"}
+            assert owner.put("/api/v1/users/contact", json={"phone":"","consent":False}).json() == {"suffix":""}
+            notice = {"line":"green", "message":"Test delay"}
+            assert demo.put("/api/v1/admin/notices", json=notice).status_code == 403
+            assert owner.put("/api/v1/admin/notices", json=notice).status_code == 200
+            assert demo.get("/api/v1/users/notices").json()[0]["message"] == "Test delay"
+            with db.begin() as c:
+                c.execute(text("SELECT accounts.roll_report()"))
+                c.execute(text("SELECT accounts.meter('WeatherAPI')"))
+            hub = owner.get("/api/v1/admin/hub").json()
+            assert hub["reports"][0]["visits"] == 3 and hub["usage"][0]["calls"] == 1
+            assert "phone" not in str(hub) and len(hub["stages"]) == 3
             metrics = owner.get(ADMIN + "?engagement=true").json()["engagement"]
             assert sum(c["visits"] for c in metrics["cells"]) == 3
             assert sum(c["visits"] for c in metrics["calendar"]["days"]) == 3

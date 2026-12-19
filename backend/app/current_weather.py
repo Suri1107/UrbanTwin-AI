@@ -49,6 +49,8 @@ def read(url, params, key=None):
     }
     if key:
         headers["X-Goog-Api-Key"] = key
+    from app.hub import meter
+    meter({WEATHERAPI: "WeatherAPI", GOOGLE: "Google Weather", METEO: "Open-Meteo"}[url])
     req = Request(url + "?" + urlencode(params), headers=headers)
     with urlopen(req, timeout=5) as res:
         return json.loads(res.read(100000))

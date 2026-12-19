@@ -1,3 +1,6 @@
+import { TravelTools } from "./TravelTools";
+import DataHub from "./DataHub";
+import "./hub.css";
 import {
   type Profile,
   type Metric,
@@ -18,6 +21,9 @@ import {
   type FormEvent,
 } from "react";
 import {
+  Bell,
+  BookOpen,
+  Workflow,
   ArrowUpRight,
   ChevronLeft,
   ChevronRight,
@@ -149,6 +155,8 @@ const sections = [
   { id: "settings", label: "Preferences", icon: Settings2 },
   { id: "emergency", label: "Emergency assistance", icon: PhoneCall },
   { id: "language", label: "Language selection", icon: Languages },
+  { id: "alerts", label: "Smart notifications", icon: Bell },
+  { id: "offline", label: "Offline Bengaluru guide", icon: BookOpen },
   { id: "saved", label: "Saved places", icon: Star },
   { id: "planner", label: "AI trip planner", icon: MapPinned },
 ] as const;
@@ -165,6 +173,7 @@ const adminSections = [
   { id: "activity", label: "Activity history", icon: Activity },
   { id: "security", label: "Session security", icon: ShieldCheck },
   { id: "live", label: "Live users", icon: Users },
+  { id: "hub", label: "Data operations", icon: Workflow },
   { id: "warehouse", label: "Warehouse", icon: Database },
   { id: "health", label: "API performance", icon: Activity },
   { id: "backup", label: "Backup & recovery", icon: HardDrive },
@@ -872,6 +881,14 @@ export default function PrivateView({
               <AdminDashboard view={section.id} labels={tabLabels} />
             </Suspense>
           )}
+        {adminPage && section.id === "hub" && <DataHub labels={tabLabels} />}
+        {(section.id === "alerts" || section.id === "offline") && (
+          <TravelTools
+            offline={section.id === "offline"}
+            saved={travel.prefs?.saved ?? []}
+            demo={user.demo}
+          />
+        )}
         {["emergency", "language", "saved"].includes(section.id) && (
           <Traveller state={travel} view={section.id} />
         )}

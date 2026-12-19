@@ -85,10 +85,13 @@ def create_app() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
+        from app.hub import start_reports
+        stop_reports = start_reports(engine)
         stop_sync = city_sync.start()
         try:
             yield
         finally:
+            stop_reports.set()
             stop_sync.set()
             if engine is not None:
                 engine.dispose()

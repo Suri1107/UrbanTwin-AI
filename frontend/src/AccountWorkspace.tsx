@@ -47,6 +47,14 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
       return;
     }
     if (!mode || busy) return;
+    const phone = String(values.mobile || "");
+    const consent = values.sms === "on";
+    delete values.mobile;
+    delete values.sms;
+    if (phone && !consent) {
+      setError("Opt in to save your phone number or leave it blank.");
+      return;
+    }
     const action = signup ? "signup" : "signin";
     setError("");
     setBusy(true);
@@ -56,6 +64,20 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
         "POST",
         values,
       );
+      if (phone && consent) {
+        try {
+          await api("users/contact", "PUT", {
+            phone: "+91" + phone.replace(/^\+91/, ""),
+            consent: true,
+          });
+        } catch {
+          window.history.replaceState(
+            null,
+            "",
+            "/workspace?view=alerts&contactFailed=1",
+          );
+        }
+      }
       const destination = admin ? "/admin" : "/workspace";
       // Keep a bookmarked tab only when it belongs to the selected dashboard.
       if (location.pathname.replace(/\/$/, "") !== destination) {
@@ -131,6 +153,33 @@ function AuthForm({ onLogin }: { onLogin: (user: Profile) => void }) {
               </label>
               {signup && (
                 <small>Use at least 12 characters, up to 72 UTF-8 bytes.</small>
+              )}
+              {!admin && (
+                <details className="phone-opt">
+                  <summary>Mobile alerts (optional)</summary>
+                  <label>
+                    Indian mobile number
+                    <input
+                      name="mobile"
+                      type="tel"
+                      autoComplete="tel"
+                      pattern="([+]91)?[6-9][0-9]{9}"
+                      placeholder="10 digits"
+                    />
+                  </label>
+                  <label>
+                    <input
+                      style={{ width: "auto" }}
+                      type="checkbox"
+                      name="sms"
+                    />{" "}
+                    Save my number for route alerts by SMS.
+                  </label>
+                  <small>
+                    SMS is not connected. Remove your number in Smart
+                    notifications.
+                  </small>
+                </details>
               )}
               <button className="primary" type="submit" disabled={busy}>
                 {busy

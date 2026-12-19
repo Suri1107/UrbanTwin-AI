@@ -302,6 +302,20 @@ function Stops({
                 {name(s.start)}
                 {s.end && " → " + name(s.end)} ↗
               </a>
+              {s.end && (
+                <a
+                  href={
+                    "/workspace?" +
+                    new URLSearchParams({
+                      view: "alerts",
+                      from: s.start,
+                      to: s.end,
+                    })
+                  }
+                >
+                  Watch route
+                </a>
+              )}
               <button
                 disabled={busy}
                 onClick={() =>

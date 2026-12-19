@@ -91,8 +91,18 @@ class Interaction(Input):
     action: Literal[
         "overview", "map", "metro", "metro-guide", "traffic", "environment",
         "sensors", "simulations", "copilot", "predictions", "pipeline",
-        "reports", "settings", "metro_trip", "guide_place", "emergency", "saved", "language", "planner",
+        "reports", "settings", "alerts", "offline", "metro_trip", "guide_place", "emergency", "saved", "language", "planner",
     ]
+
+
+class Contact(Input):
+    phone: SecretStr
+    consent: bool
+
+
+class Notice(Input):
+    line: str = Field(min_length=1, max_length=80)
+    message: str = Field(max_length=200)
 
 
 class Favourite(Input):
@@ -230,6 +240,41 @@ def routes(engine, environment: str, query):
         if data is None:
             raise HTTPException(401, "Session expired")
         return body
+
+    def contact_data(key, phone=None):
+        suffix = execute("SELECT accounts.contact(:key,:phone) AS suffix", key=key, phone=phone)["suffix"]
+        if suffix is None:
+            raise HTTPException(403, "Registered account required.")
+        return {"suffix": suffix}
+
+    @router.get("/users/contact")
+    def contact(key: str = Depends(token_hash)):
+        return contact_data(key)
+
+    @router.put("/users/contact", dependencies=writes)
+    def change_contact(body: Contact, key: str = Depends(token_hash)):
+        phone = body.phone.get_secret_value()
+        if phone and (not body.consent or not re.fullmatch(r"[+]91[6-9][0-9]{9}", phone)):
+            raise HTTPException(422, "Enter an Indian mobile number and opt in.")
+        return contact_data(key, phone)
+
+    @router.get("/users/notices")
+    def notices(key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        return execute("SELECT accounts.notices(:key,NULL,NULL) AS data", key=key)["data"]
+
+    @router.put("/admin/notices", dependencies=writes)
+    def publish(body: Notice, key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        if not user.admin:
+            raise HTTPException(403, "Owner required")
+        return execute("SELECT accounts.notices(:key,:target,:msg) AS data", key=key,
+                       target=body.line, msg=body.message.strip())["data"]
+
+    @router.get("/admin/hub")
+    def hub(key: str = Depends(token_hash)):
+        data = execute("SELECT accounts.hub(:key) AS data", key=key)["data"]
+        if data is None:
+            raise HTTPException(403, "Owner required")
+        return data
 
     @router.get("/admin/operations")
     def operations(request: Request,key: str = Depends(token_hash), health: bool = False,
@@ -425,7 +470,12 @@ def routes(engine, environment: str, query):
     def current(point: Location, request: Request, user: Profile = Depends(profile)):
         from app.monitoring import weather_summary
         try:
-            result = current_weather(point)
+            from app.hub import meter_engine
+            token = meter_engine.set(engine)
+            try:
+                result = current_weather(point)
+            finally:
+                meter_engine.reset(token)
         except HTTPException:
             request.app.state.weather_check = weather_summary(None)
             raise
