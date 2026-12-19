@@ -29,13 +29,11 @@ test("WeatherAPI labels hourly rain separately from the current sample", async (
   await expect(card.locator('[data-metric="chance"]')).toContainText(
     "Hour starting",
   );
-  await expect(card.locator('[data-metric="amount"] strong')).toHaveText(
-    "0 mm",
-  );
+  await expect(card.locator('[data-metric="amount"]')).toHaveCount(0);
   await page.getByRole("button", { name: "Sign out" }).click();
 });
 
-test("current locality cards separate probability and accumulation and never keep the last place on failure", async ({
+test("current locality cards show probability without accumulation and never keep the last place on failure", async ({
   page,
 }) => {
   test.skip(process.env.URBANTWIN_SPATIAL_TESTS !== "1", "Requires demo login");
@@ -120,11 +118,10 @@ test("current locality cards separate probability and accumulation and never kee
     humidity: "47 %",
     speed: "8.1 km/h",
     chance: "20 %",
-    amount: "0 mm",
   })) {
     await expect(value(k)).toHaveText(text);
   }
-  await expect(card.getByText("Last 15 min")).toBeVisible();
+  await expect(card.locator('[data-metric="amount"]')).toHaveCount(0);
   await expect(card).toContainText("wind 7.4 km/h");
   await expect(card).toContainText("Google may use a different source");
   await expect(layer).toContainText("Test crossing");
@@ -136,7 +133,7 @@ test("current locality cards separate probability and accumulation and never kee
   offline = true;
   await page.getByRole("button", { name: "Refresh weather" }).click();
   await expect(card.getByText(/Last successful lookup/)).toBeVisible();
-  await expect(card.getByText("Preceding 15 min at sample time")).toBeVisible();
+  await expect(card.locator('[data-metric="amount"]')).toHaveCount(0);
   await expect(layer).toContainText("Test crossing");
   await find.fill("13.0111, 77.6123");
   await find.press("Enter");
@@ -209,7 +206,7 @@ test("a linked route point refreshes at expiry and distinguishes an older model 
   await expect(card).toContainText("Archived hourly model");
   await expect(card).toContainText("14 Dec 2026, 04:30 IST");
   await expect(card).toContainText("18 °C");
-  await expect(card.locator('[data-metric="amount"] strong')).toHaveText("—");
+  await expect(card.locator('[data-metric="amount"]')).toHaveCount(0);
   await expect(
     card.getByRole("link", { name: "Original download" }),
   ).toHaveAttribute("href", "/api/v1/environment/downloads/123");

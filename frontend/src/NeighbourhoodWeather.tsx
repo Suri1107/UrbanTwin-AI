@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import {
-  CloudRain,
   CloudDrizzle,
   Droplets,
   Thermometer,
@@ -24,14 +23,11 @@ type Conditions = {
   humidity: number | null;
   chance: number | null;
   speed: number | null;
-  amount: number | null;
   direction: number | null;
   grid?: [number, number];
   grid_km?: number;
-  interval_seconds?: number;
   google_unavailable?: boolean;
   chance_end?: string;
-  rain_end?: string;
   humidity_at?: string;
   archive_id?: number;
 };
@@ -41,7 +37,6 @@ const fields = [
   ["humidity", "Humidity", "%", Droplets],
   ["speed", "Wind speed", "km/h", Wind],
   ["chance", "Precipitation chance", "%", CloudDrizzle],
-  ["amount", "Precipitation", "mm", CloudRain],
 ] as const;
 
 async function savedSample(
@@ -86,8 +81,6 @@ async function savedSample(
       humidity: val("relative_humidity_2m"),
       speed: val("wind_speed_10m"),
       chance: val("precipitation_probability"),
-      amount: val("precipitation"),
-      interval_seconds: 3600,
       direction: val("wind_direction_10m"),
       grid: [cell.grid[1], cell.grid[0]],
       grid_km:
@@ -99,15 +92,6 @@ async function savedSample(
         ) / 10,
     },
   };
-}
-function amountLabel(s: Conditions, current: boolean) {
-  if (s.provider === "WeatherAPI.com") return "At sample time";
-  if (s.provider === "Google Weather") return "Past hour · forecast amount";
-  if (!current && s.interval_seconds)
-    return "Preceding " + s.interval_seconds / 60 + " min at sample time";
-  return s.interval_seconds
-    ? "Last " + s.interval_seconds / 60 + " min"
-    : "Forecast amount";
 }
 export function NeighbourhoodWeather({
   area,
@@ -332,23 +316,19 @@ export function NeighbourhoodWeather({
                   <small>
                     {s[k] == null
                       ? "Unavailable"
-                      : k === "amount"
-                        ? s.rain_end
-                          ? "Hour ending " + bengaluruTime(s.rain_end)
-                          : amountLabel(s, current)
-                        : k === "humidity" && s.humidity_at
-                          ? bengaluruTime(s.humidity_at)
-                          : k === "chance"
-                            ? s.chance_start
-                              ? "Hour starting " + bengaluruTime(s.chance_start)
-                              : s.chance_end
-                                ? "Hour ending " + bengaluruTime(s.chance_end)
-                                : current
-                                  ? "At sample time"
-                                  : "At saved time"
-                            : k === "speed" && s.direction != null
-                              ? "From " + s.direction + "°"
-                              : ""}
+                      : k === "humidity" && s.humidity_at
+                        ? bengaluruTime(s.humidity_at)
+                        : k === "chance"
+                          ? s.chance_start
+                            ? "Hour starting " + bengaluruTime(s.chance_start)
+                            : s.chance_end
+                              ? "Hour ending " + bengaluruTime(s.chance_end)
+                              : current
+                                ? "At sample time"
+                                : "At saved time"
+                          : k === "speed" && s.direction != null
+                            ? "From " + s.direction + "°"
+                            : ""}
                   </small>
                 </div>
               ))}
