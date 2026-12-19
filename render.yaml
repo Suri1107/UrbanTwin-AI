@@ -14,7 +14,9 @@ services:
       - key: URBANTWIN_ENV
         value: production
       - key: PGSSLMODE
-        value: require
+        value: verify-full
+      - key: PGSSLROOTCERT
+        value: /srv/supabase-root.crt
       - key: PGDATABASE
         value: postgres
       - key: PGPORT

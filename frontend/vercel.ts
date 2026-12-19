@@ -2,7 +2,9 @@ import type { VercelConfig } from "@vercel/config/v1";
 
 const origin = process.env.URBANTWIN_API_ORIGIN;
 if (!origin || !/^https:\/\/[a-z0-9-]+\.onrender\.com$/.test(origin)) {
-  throw new Error("Set URBANTWIN_API_ORIGIN to the HTTPS Render service origin");
+  throw new Error(
+    "Set URBANTWIN_API_ORIGIN to the HTTPS Render service origin",
+  );
 }
 
 export const config: VercelConfig = {

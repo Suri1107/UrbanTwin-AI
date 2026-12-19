@@ -3,6 +3,7 @@
 !app/**
 !requirements.in
 !constraints.txt
+!supabase-root.crt
 !alembic.ini
 !migrations/
 !migrations/**

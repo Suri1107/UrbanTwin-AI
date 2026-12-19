@@ -4,6 +4,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 COPY requirements.in constraints.txt ./
 RUN pip install --no-cache-dir -c constraints.txt -r requirements.in
 COPY app/ app/
+COPY supabase-root.crt ./
 COPY alembic.ini ./
 COPY migrations/ migrations/
 RUN mkdir -p /srv/metro && chown 65534:65534 /srv/metro
