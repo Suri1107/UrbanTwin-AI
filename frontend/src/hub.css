@@ -189,3 +189,22 @@
   align-items: center;
   gap: 18px;
 }
+.recovery-audit,
+.recovery-job {
+  margin: 18px 0;
+  padding: 16px;
+  border-radius: 14px;
+  border: 1px solid #925773;
+  background: #30101f70;
+}
+.recovery-audit li,
+.recovery-job strong {
+  color: #ffca94;
+}
+.recovery-ok {
+  color: #92ead5;
+}
+.hub .owner-row label {
+  min-width: 0;
+  max-width: 100%;
+}

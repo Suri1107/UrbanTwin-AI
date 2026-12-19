@@ -1,5 +1,7 @@
 """Transactional Bronze → Silver ingestion. Gold is a view over committed Silver rows."""
 
+import json
+from .contract import inspect_schema
 from collections import Counter
 from collections.abc import Callable
 from datetime import date
@@ -97,7 +99,8 @@ def process(db: Connection, feed: Feed, download: Download, run: int) -> dict:
     }
 
 
-def ingest(engine: Engine, feed: Feed, mode: str, acquire: Callable[[], Download]) -> int:
+def ingest(engine: Engine, feed: Feed, mode: str, acquire: Callable[[], Download], *,
+           requested_day: date | None = None, retry_of: int | None = None) -> int:
     source = {"source": feed.source_id}
     with engine.connect() as db:
         # Session lock spans the separate durable Bronze and atomic Silver transactions.
@@ -115,19 +118,23 @@ def ingest(engine: Engine, feed: Feed, mode: str, acquire: Callable[[], Download
                 )
                 run = db.scalar(
                     text("""
-                    INSERT INTO urban.pipeline_runs(source_id,status,mode) VALUES (:source,'running',:mode)
+                    INSERT INTO urban.pipeline_runs(source_id,status,mode,requested_day,retry_of) VALUES (:source,'running',:mode,:day,:parent)
                     RETURNING id
                 """),
-                    {**source, "mode": mode},
+                    {**source, "mode": mode, "day": requested_day, "parent": retry_of},
                 )
             try:
                 download = acquire()
                 with db.begin():
                     raw_id = archive(db, feed, download)
                     db.execute(
-                        text("UPDATE urban.pipeline_runs SET download_id=:raw WHERE id=:run"),
-                        {"raw": raw_id, "run": run},
+                        text("UPDATE urban.pipeline_runs SET download_id=:raw,requested_day=:day WHERE id=:run"),
+                        {"raw": raw_id, "run": run, "day": download.day},
                     )
+                drift = inspect_schema(feed, download)
+                with db.begin():
+                    db.execute(text("UPDATE urban.pipeline_runs SET drift=CAST(:drift AS jsonb) WHERE id=:run"),
+                               {"drift": json.dumps(drift), "run": run})
                 with db.begin():
                     stats = process(db, feed, download, run)
                     accepted = stats["written"] + stats["duplicates"]

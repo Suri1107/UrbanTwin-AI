@@ -21,7 +21,7 @@ if ($LASTEXITCODE -ne 0) {
     if ($LASTEXITCODE) { throw 'PostgreSQL startup failed. Check .local/postgres.log.' }
 }
 $workers = Get-CimInstance Win32_Process -Filter "Name='python.exe'" | Select-Object -ExpandProperty CommandLine
-foreach ($worker in 'environment_ingest','sensor_engine') {
+foreach ($worker in 'environment_ingest','sensor_engine','pipeline.recovery') {
     if (!($workers -match "-m app\.$worker --watch")) {
         Start-UrbanTwinProcess $worker $python "-m app.$worker --watch" backend
     }

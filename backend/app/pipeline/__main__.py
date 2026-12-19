@@ -63,7 +63,7 @@ def main():
                         if args.command == "demo"
                         else partial(fetch, feed, day)
                     )
-                    run = ingest(engine, feed, args.command, acquire)
+                    run = ingest(engine, feed, args.command, acquire, requested_day=day if args.command != 'demo' else None)
                     print(f"{feed.source_id}: completed run {run}", flush=True)
                 except (ValueError, TypeError, OSError, HTTPException, SQLAlchemyError) as exc:
                     failures.append(feed.source_id)

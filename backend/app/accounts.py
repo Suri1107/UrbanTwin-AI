@@ -269,6 +269,47 @@ def routes(engine, environment: str, query):
         return execute("SELECT accounts.notices(:key,:target,:msg) AS data", key=key,
                        target=body.line, msg=body.message.strip())["data"]
 
+    @router.get("/admin/recovery")
+    def recovery(user: Profile = Depends(profile)):
+        if not user.admin:
+            raise HTTPException(403, "Owner required")
+        return query("""
+            SELECT q.*,r.source_id,r.requested_day,r.download_id,r.rejected,r.error_message,
+              last.error_message AS last_error,
+              (SELECT jsonb_agg(x) FROM (SELECT reason,count(*) AS total FROM bronze.quarantine
+                WHERE run_id=q.run_id GROUP BY reason) x) AS reasons
+            FROM bronze.dead_letters q JOIN urban.pipeline_runs r ON r.id=q.run_id
+            LEFT JOIN urban.pipeline_runs last ON last.id=q.last_run
+            ORDER BY (q.state='resolved'),q.changed DESC,q.run_id DESC
+        """)
+
+    @router.get("/admin/reconcile")
+    def run_index(user: Profile = Depends(profile)):
+        if not user.admin:
+            raise HTTPException(403, "Owner required")
+        return query("""SELECT id,source_id,requested_day,status,
+                     jsonb_array_length(drift) AS changes FROM urban.pipeline_runs
+                     WHERE source_id IN ('open-meteo-weather','cams-air')
+                     ORDER BY id DESC""")
+
+    @router.get("/admin/reconcile/{run}")
+    def reconcile_run(run: int, user: Profile = Depends(profile)):
+        if not user.admin:
+            raise HTTPException(403, "Owner required")
+        from app.pipeline.reconcile import reconcile
+        return reconcile(query, run)
+
+    @router.post("/admin/recovery/{run}/{method}", dependencies=writes, status_code=202)
+    def retry_load(run: int, method: Literal["replay", "fetch"],
+                   key: str = Depends(token_hash), user: Profile = Depends(profile)):
+        if not user.admin:
+            raise HTTPException(403, "Owner required")
+        budget("retry:" + key, 20)
+        if not execute("SELECT accounts.request_retry(:key,:run,:method) AS ok",
+                       key=key, run=run, method=method)["ok"]:
+            raise HTTPException(409, "This retry is unavailable or already queued.")
+        return {"queued": run}
+
     @router.get("/admin/hub")
     def hub(key: str = Depends(token_hash)):
         data = execute("SELECT accounts.hub(:key) AS data", key=key)["data"]

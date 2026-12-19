@@ -169,3 +169,65 @@ test("owner data tools show connected aggregates", async ({ page }) => {
     ).toBeLessThanOrEqual(390);
   }
 });
+test("owner inspects drift and queues a single replay", async ({ page }) => {
+  let calls = 0;
+  await page.route("**/api/v1/admin/**", (r) => {
+    const path = new URL(r.request().url()).pathname.split("/admin/")[1];
+    if (path === "recovery/12/replay") {
+      calls++;
+      expect(r.request().method()).toBe("POST");
+      return r.fulfill({ json: { queued: 12 }, status: 202 });
+    }
+    const run = {
+      id: 12,
+      source_id: "cams-air",
+      requested_day: "2026-12-12",
+      status: "failed",
+      changes: 1,
+    };
+    if (path === "reconcile") return r.fulfill({ json: [run] });
+    if (path === "recovery")
+      return r.fulfill({
+        json: [
+          {
+            ...run,
+            run_id: 12,
+            state: calls ? "queued" : "open",
+            attempts: 0,
+            download_id: 9,
+            changed: new Date().toISOString(),
+          },
+        ],
+      });
+    return r.fulfill({
+      json: {
+        run: 12,
+        day: run.requested_day,
+        bronze: 24,
+        read: 24,
+        written: 23,
+        duplicates: 0,
+        rejected: 1,
+        stored: 23,
+        hours: 23,
+        missing: [7],
+        mismatches: [],
+        gold: { hours: 23, mean: 14 },
+        mean: 14,
+        drift: ["Added hourly.dust"],
+        issues: ["Incomplete UTC day"],
+      },
+    });
+  });
+  await page.goto("/admin?view=hub#recovery");
+  const panel = page.locator(".hub");
+  await expect(panel).toContainText("Added hourly.dust");
+  await expect(panel).toContainText("07:00");
+  await panel.getByRole("button", { name: "Replay original" }).click();
+  await expect(panel.locator(".recovery-job strong")).toHaveText("queued");
+  await expect(panel.getByText("Replay original")).toHaveCount(0);
+  expect(calls).toBe(1);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth),
+  ).toBeLessThanOrEqual(390);
+});

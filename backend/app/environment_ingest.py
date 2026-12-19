@@ -281,6 +281,8 @@ if __name__ == "__main__":
                     "GRANT USAGE ON ALL SEQUENCES IN SCHEMA environment TO urbantwin_environment"
                 )
             )
+            from app.pipeline.recovery import WORKER_GRANTS
+            db.execute(text(WORKER_GRANTS))
         raise SystemExit(0)
     while True:
         print(refresh(engine, args.force), flush=True)

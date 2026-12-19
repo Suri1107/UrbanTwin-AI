@@ -21,3 +21,14 @@ Data operations includes pipeline stage counts and the most recent 20 runs, a ro
 Request budgets use locally counted outbound current-weather attempts from installation, UTC days and months, and illustrative free plan limits. They exclude other clients, background ingest, browser cache hits and unmetered requests. They do not enforce billing limits. Journeys count registered-user tab transitions within 30 minutes during the last 30 days. No email, phone number or destination is returned.
 
 The API worker updates report snapshots on start and hourly while running. Daily snapshots cover registered page visits, pipeline runs, rows read and rejected. Storage snapshots start at installation. Up to 63 recent days are rebuilt from available records and reports older than 365 days are removed at refresh. Weekly and monthly views roll up these rows. Print to PDF or download CSV from Automated reports. No external delivery is scheduled.
+
+## Pipeline recovery
+
+Use [Admin → Data operations → Pipeline recovery](http://127.0.0.1:5173/admin?view=hub#recovery). Migration 0018_recovery covers the registered daily Open-Meteo weather and CAMS air feeds. The independent current-conditions endpoint, traffic feeds and simulated instruments are outside this check.
+
+- Select a run to compare the archived checksum, validated source rows, inserts, duplicates and quarantine with Silver and the UTC Gold summary. A run may contribute only some of the 24 hours. The daily rollup covers all contributing runs. An old failed run remains in history after recovery.
+- Schema checks flag added or missing fields, unsupported structures, item types and changed units. Compatible changes such as a supported alternative unit can be flagged while still loading. New runs store their findings. Earlier downloads are checked on inspection.
+- Failed loads and loads with rejected rows enter the queue once per original run. **Replay original** uses its stored Bronze bytes and checksum. **Fetch and retry** requests that UTC day from the fixed registered endpoint. Choose fetch after a provider corrects missing records. Pre-migration failures without a download or recorded date require a dated CLI import. No retry overwrites conflicting observations.
+- Only the owner can request retries. A worker claims a queued job, serializes ingestion by source and records the result as a new run. A failed attempt reopens the original item. An abandoned running job can be reclaimed after ten minutes. Resolution requires no rejections and a complete 24-hour Silver day. Original quarantine rows remain for auditing.
+
+Start-Local.ps1 and Compose launch the recovery worker. For manual operation use the environment worker login and run `python -m app.pipeline.recovery --watch` from backend. The worker polls every five seconds. Check the local pipeline.recovery error log if requests stay queued. The API reader cannot update Bronze downloads.

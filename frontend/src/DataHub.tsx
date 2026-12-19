@@ -1,3 +1,4 @@
+import Recovery from "./Recovery";
 import { Model } from "./SensorModel";
 import { useState, useEffect } from "react";
 import { api } from "./workspaceApi";
@@ -64,6 +65,7 @@ const sections = [
   "User journeys",
   "Automated reports",
   "Metro notices",
+  "Pipeline recovery",
 ];
 function useFeed<T>(path: string, delay = 30000) {
   const [data, set] = useState<{ path: string; value: T | null }>();
@@ -432,7 +434,7 @@ export default function DataHub({
 }: {
   labels: Record<string, string>;
 }) {
-  const [tab, set] = useState(0);
+  const [tab, set] = useState(location.hash === "#recovery" ? 8 : 0);
   const hub = useFeed<Hub>([0, 2, 3, 5, 6].includes(tab) ? "admin/hub" : "");
   const runs = useFeed<Run[]>(tab === 0 ? "pipelines/runs?limit=20" : "");
   const read = runs?.reduce((v, r) => v + r.records_read, 0) ?? 0;
@@ -451,7 +453,9 @@ export default function DataHub({
       </div>
       <section className="owner-panel">
         <h2>{sections[tab]}</h2>
-        {tab === 1 ? (
+        {tab === 8 ? (
+          <Recovery />
+        ) : tab === 1 ? (
           <Lineage />
         ) : tab === 4 ? (
           <Twin />
@@ -480,7 +484,10 @@ export default function DataHub({
                 </article>
               ))}
             </div>
-            <button onClick={() => set(1)}>Trace a daily mean →</button>
+            <div className="hub-tools">
+              <button onClick={() => set(1)}>Trace a daily mean</button>
+              <button onClick={() => set(8)}>Reconcile and retry</button>
+            </div>
             <h3>
               Data quality ·{" "}
               {read

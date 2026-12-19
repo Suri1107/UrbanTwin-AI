@@ -2,6 +2,10 @@
 
 UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable data pipeline, virtual sensors, traffic and weather studies, one-hour forecasts, simulations, a city copilot, pipeline monitoring and saved reports. The [roadmap](ROADMAP.md) lists the acceptance checks.
 
+## Pipeline recovery
+
+Applied 0018_recovery locally and started the queue worker. [Owner recovery tools](docs/HUB.md#pipeline-recovery) cover reconciliation, contract drift and operator retries. Seven existing runs reconciled without drift. The live queue was empty. Disposable PostGIS tests exercised rejection, replay, a corrected provider fixture and duplicate protection. The pipeline, spatial and admin suite passed 21 tests. All four hub browser tests, frontend lint and build passed. External refetch used a fixture in tests. Public deployment was not performed.
+
 ## Route alerts, offline guide and owner operations
 
 Applied 0017_hub locally. See [features and limits](docs/HUB.md). The isolated admin and weather checks passed (13 tests), along with eight browser tests and the installed offline guide test covering 88 stations and four lines. The frontend build and lint passed. The API reader cannot select the contact table directly. SMS, background push and a live metro incident feed are not connected. Device notification delivery depends on the browser and has not been tested on a physical phone.

@@ -149,3 +149,78 @@ def test_pipeline_replay_lineage_quarantine_and_failure(monkeypatch):
             assert not db.scalar(
                 text("SELECT has_table_privilege('urbantwin_reader','bronze.downloads','UPDATE')")
             )
+
+
+def test_contract_drift():
+    from app.pipeline.contract import inspect_schema
+
+    feed = FEEDS["weather"]
+    data = sample("weather")
+    assert inspect_schema(feed, data) == []
+    assert inspect_schema(FEEDS["air"], sample("air")) == []
+    for change, expected in (
+        (lambda d: d["hourly"].pop(feed.key), "Missing hourly.temperature_2m"),
+        (lambda d: d["hourly"].update(extra=[]), "Added hourly.extra"),
+        (lambda d: d["hourly_units"].update(temperature_2m="K"), "Changed unit"),
+        (lambda d: d["hourly"][feed.key].__setitem__(2, "cold"), "Unexpected item type"),
+    ):
+        assert any(expected in s for s in inspect_schema(feed, edited(data, change)))
+
+
+@pytest.mark.skipif(os.getenv("URBANTWIN_SPATIAL_TESTS") != "1", reason="Needs PostGIS")
+def test_owner_recovery(monkeypatch):
+    from app.pipeline.recovery import work_once
+    from sqlalchemy import create_engine
+    from secrets import token_urlsafe
+
+    feed = FEEDS["weather"]
+    original = sample("weather")
+    partial = edited(original, lambda d: d["hourly"][feed.key].__setitem__(4, None))
+    url = "/api/v1/admin/recovery"
+    headers = {"X-UrbanTwin-Request": "workspace"}
+    creds = {"email": "recovery@example.invalid", "password": token_urlsafe(18)}
+    with isolated_database(monkeypatch) as db, TestClient(create_app(), headers=headers) as owner:
+        run = ingest(db, feed, "test", lambda: partial)
+        detail = "/api/v1/admin/reconcile/" + str(run)
+        retry = f"{url}/{run}/"
+        assert owner.get(url).status_code == 401
+        assert owner.post("/api/v1/auth/signup", json={**creds,"display_name":"Analyst"}).status_code == 201
+        assert owner.get(detail).status_code == 403
+        assert owner.post(retry + "replay").status_code == 403
+        with db.begin() as c:
+            c.execute(text("INSERT INTO accounts.owner(user_id) SELECT id FROM urban.users WHERE email=:email"), creds)
+            worker_role = c.scalar(text("SELECT EXISTS(SELECT FROM pg_roles WHERE rolname='urbantwin_environment')"))
+        assert owner.post("/api/v1/auth/signin?admin=true", json=creds).json()["admin"]
+        worker = create_engine(db.url,connect_args={"options":"-c role=urbantwin_environment"}) if worker_role else db
+        try:
+            assert owner.get(detail).json()["missing"] == [4]
+            assert owner.post(retry + "replay").status_code == 202
+            assert owner.post(retry + "replay").status_code == 409
+            assert work_once(worker)
+            job = owner.get(url).json()[0]
+            assert job["state"] == "open" and job["attempts"] == 1, job
+            assert job["reasons"] == [{"reason":"missing_value","total":1}]
+            assert owner.post(retry+"fetch").status_code == 202
+            assert work_once(worker, lambda f,d:original)
+            assert not work_once(worker)
+            job = owner.get(url).json()[0]
+            assert job["state"] == "resolved" and job["attempts"] == 2, job
+            fixed = "/api/v1/admin/reconcile/" + str(job["last_run"])
+            report = owner.get(fixed).json()
+            assert report["issues"] == [] and report["duplicates"] == 23, report
+            with db.begin() as c:
+                assert c.scalar(text("SELECT count(*) FROM silver.hourly_values")) == 24
+                assert c.scalar(text("SELECT count(*) FROM bronze.downloads")) == 2
+                c.execute(text("UPDATE urban.weather_observations SET temperature_c=temperature_c+2 WHERE raw_index=4"))
+            assert owner.get(fixed).json()["mismatches"] == [4]
+            with pytest.raises(TimeoutError):
+                ingest(db, feed, "fetch", lambda: (_ for _ in ()).throw(TimeoutError()), requested_day=original.day)
+            failed = owner.get(url).json()[0]
+            assert failed["download_id"] is None
+            assert owner.post(f"{url}/{failed['run_id']}/replay").status_code == 409
+            assert owner.post(f"{url}/{failed['run_id']}/fetch").status_code == 202
+            assert work_once(worker, lambda f,d:original)
+            assert len(owner.get(url).json()) == 2
+        finally:
+            if worker is not db:
+                worker.dispose()
