@@ -51,34 +51,17 @@ function InstrumentPhoto({
 }) {
   const photo = photos.find((p) => p.kind === kind);
   if (!photo) return <Activity size={18} aria-hidden="true" />;
-  const src = "/sensors/" + photo.file + ".jpg";
+  const src = "/sensors/" + photo.file + ".webp";
   if (!detailed)
     return (
       <img className="sensor-thumb" src={src} alt="" width={76} height={80} />
     );
-  const license = photo.license;
   return (
     <figure className="sensor-reference">
       <a href={src} target="_blank" rel="noreferrer">
-        <img src={src} alt={"Enlarge photo of " + photo.description} />
+        <img src={src} alt={"Enlarge image of " + photo.model} />
       </a>
-      <figcaption>
-        <a href={photo.url} target="_blank" rel="noreferrer">
-          {photo.description}
-        </a>
-        {" · " + photo.author + " · "}
-        {license.startsWith("by") ? (
-          <a
-            href={"https://creativecommons.org/licenses/" + license + "/"}
-            target="_blank"
-            rel="noreferrer"
-          >
-            CC {license.replace("/", " ").toUpperCase()}
-          </a>
-        ) : (
-          license
-        )}
-      </figcaption>
+      <figcaption>{photo.model}</figcaption>
     </figure>
   );
 }
@@ -269,11 +252,11 @@ export function SensorPanel({ initial }: { initial: SensorFrame }) {
       <section className="traffic-card">
         <h2>Virtual instruments</h2>
         <small>
-          Photos show examples of real instruments. All readings here are
-          simulated.
+          Images illustrate the hardware models. All readings are simulated.
         </small>
         <div className="sensor-bank">
           {frame.devices.map((d) => {
+            const instrument = photos.find((p) => p.kind === d.kind);
             return (
               <button
                 key={d.id}
@@ -286,9 +269,17 @@ export function SensorPanel({ initial }: { initial: SensorFrame }) {
                 <InstrumentPhoto kind={d.kind} />
                 <span>
                   {d.kind}
+                  {instrument && (
+                    <small className="sensor-model">{instrument.model}</small>
+                  )}
                   <small>{d.label}</small>
                 </span>
                 <b style={{ color: colours[d.status] }}>{d.status}</b>
+                {instrument && (
+                  <small className="sensor-description">
+                    {instrument.description}
+                  </small>
+                )}
               </button>
             );
           })}

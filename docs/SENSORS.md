@@ -1,6 +1,6 @@
 # Virtual sensor network
 
-The [admin sensor network](http://127.0.0.1:5173/admin?view=sensors) pairs each simulated device with a real reference photograph. Select a device to see the photo, source and licence. Local files in `frontend/public/sensors` use the Wikimedia Commons credits in `frontend/src/instrumentPhotos.json`. The images illustrate instrument types and do not document installations at the simulated coordinates.
+The [admin sensor network](http://127.0.0.1:5173/admin?view=sensors) shows a user-supplied illustration, model name and measurement description for each simulated device. Select a device to enlarge the image. The models are examples and the locations are simulated.
 
 Open the [sensor dashboard](http://127.0.0.1:5173/workspace?view=sensors) and sign in. Select an instrument for its last received value, sampling interval, coordinates and history. **Locate on city map** opens its position. Each marker links back to the matching instrument. The seven positions belong to the two central Bengaluru study cells.
 

@@ -1,7 +1,7 @@
 import { startTestSession } from "./testSession";
 import { expect, test } from "@playwright/test";
 
-test("sensor photographs match each instrument on mobile and desktop", async ({
+test("sensor images match each instrument on mobile and desktop", async ({
   page,
 }) => {
   test.skip(
@@ -20,7 +20,12 @@ test("sensor photographs match each instrument on mobile and desktop", async ({
       expect(
         await photo.evaluate((img) => (img as HTMLImageElement).naturalWidth),
       ).toBeGreaterThan(0);
+      await expect(photo).toHaveAttribute("src", /[.]webp$/);
+      await expect(card.locator(".sensor-description")).toHaveText(/.+/);
       await card.click();
+      await expect(page.locator(".sensor-reference figcaption")).toHaveText(
+        await card.locator(".sensor-model").innerText(),
+      );
       await expect(page.locator(".sensor-reference img")).toHaveAttribute(
         "src",
         (await photo.getAttribute("src"))!,

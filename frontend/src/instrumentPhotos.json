@@ -1,58 +1,44 @@
 [
   {
-    "kind": "Traffic volume",
     "file": "volume",
-    "description": "Inductive loop traffic counter",
-    "author": "Louis van Senden",
-    "url": "https://commons.wikimedia.org/wiki/File:Inductive_Loop_Traffic_Counter.jpg",
-    "license": "by-sa/4.0"
+    "kind": "Traffic volume",
+    "model": "EMX ULT-DIN",
+    "description": "Detects vehicles as they pass over a wire loop in the road."
   },
   {
-    "kind": "Vehicle speed",
     "file": "speed",
-    "description": "Radar speed gun",
-    "author": "Dennis van Zuijlekom",
-    "url": "https://commons.wikimedia.org/wiki/File:Radar_Gun.jpg",
-    "license": "by-sa/2.0"
+    "kind": "Vehicle speed",
+    "model": "HB100",
+    "description": "Uses radar echoes to estimate vehicle speed."
   },
   {
-    "kind": "PM2.5",
     "file": "pm25",
-    "description": "Personal air sampler",
-    "author": "Bye~commonswiki (presumed)",
-    "url": "https://commons.wikimedia.org/wiki/File:Luchtstaalnemer.JPG",
-    "license": "Public domain"
+    "kind": "PM2.5",
+    "model": "Plantower PMS5003",
+    "description": "Uses laser light to measure fine particles in the air."
   },
   {
-    "kind": "Temperature",
     "file": "temp",
-    "description": "Outdoor thermometer",
-    "author": "M.Minderhoud, Dutch Wikipedia",
-    "url": "https://commons.wikimedia.org/wiki/File:Thermometer.jpg",
-    "license": "by-sa/3.0"
+    "kind": "Temperature",
+    "model": "DS18B20",
+    "description": "Tracks temperature changes with a digital probe."
   },
   {
-    "kind": "Humidity",
     "file": "humidity",
-    "description": "Hygrometer",
-    "author": "EPO",
-    "url": "https://commons.wikimedia.org/wiki/File:Hygrometer.jpg",
-    "license": "Attribution"
+    "kind": "Humidity",
+    "model": "DHT22 (AM2302)",
+    "description": "Measures relative humidity in the surrounding air."
   },
   {
-    "kind": "Rainfall rate",
     "file": "rain",
-    "description": "Rain gauge",
-    "author": "Lawrence756",
-    "url": "https://commons.wikimedia.org/wiki/File:Modern_rain_gauge.jpg",
-    "license": "by-sa/4.0"
+    "kind": "Rainfall rate",
+    "model": "Davis 6466",
+    "description": "Counts bucket tips to measure how fast rain is falling."
   },
   {
-    "kind": "Water level",
     "file": "level",
-    "description": "Canal staff gauge",
-    "author": "François Molle / IRD via Water Alternatives Photos",
-    "url": "https://commons.wikimedia.org/wiki/File:Staff_gauge_in_natural_canal%2C_Ayutthaya%2C_Thailand_%2840221904713%29.jpg",
-    "license": "by/4.0"
+    "kind": "Water level",
+    "model": "JSN-SR04T",
+    "description": "Times sound echoes to track the water level."
   }
 ]
