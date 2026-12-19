@@ -1,0 +1,12 @@
+{
+  "framework": "vite",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://urbantwin-api.onrender.com/api/:path*"
+    },
+    { "source": "/:path*", "destination": "/index.html" }
+  ]
+}
