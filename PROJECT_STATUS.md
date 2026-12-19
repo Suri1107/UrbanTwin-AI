@@ -2,6 +2,10 @@
 
 UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable data pipeline, virtual sensors, traffic and weather studies, one-hour forecasts, simulations, a city copilot, pipeline monitoring and saved reports. The [roadmap](ROADMAP.md) lists the acceptance checks.
 
+## Weather verification · 19 December 2026
+
+Corrected precipitation selection, partial Google responses and refresh timing. Added airport wind comparisons. All five current fields and timestamps matched Open-Meteo across ten presets at 09:30 IST. All 1,974 indexed coordinates passed validation. Google Search and Open-Meteo differed for Kengeri at 09:00 IST. No Google Weather key was configured. See [weather sources](docs/ENVIRONMENT.md).
+
 ## Next work · 18 December 2026
 
 ### Welcome page

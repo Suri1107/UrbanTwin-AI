@@ -83,7 +83,7 @@ def test_reject_invalid_or_stale_samples(monkeypatch, damage):
 def test_weather_hourly_fallback_preserves_zero(monkeypatch):
     doc = document(NOW)
     stamp = int(NOW.timestamp()) // 3600 * 3600
-    doc["current"].update(relative_humidity_2m=None, precipitation=None)
+    doc["current"].update(relative_humidity_2m=None, precipitation=None, precipitation_probability=None)
     doc["hourly_units"] = wx.FIELDS
     doc["hourly"] = dict(time=[stamp, stamp+3600], relative_humidity_2m=[52,63],
                          precipitation_probability=[22,0], precipitation=[0.3,2])
@@ -91,6 +91,10 @@ def test_weather_hourly_fallback_preserves_zero(monkeypatch):
     sample = wx.meteo(POINT,NOW)
     assert (sample["humidity"],sample["chance"],sample["amount"]) == (52,0,0.3)
     assert sample["interval_seconds"] == 3600
+    assert datetime.fromisoformat(sample["chance_end"]).timestamp() == stamp + 3600
+    doc["current"]["precipitation_probability"] = 42
+    current = wx.meteo(POINT, NOW)
+    assert current["chance"] == 42 and current["chance_end"] is None
 
 
 def test_optional_google_and_no_mixing(monkeypatch):
@@ -124,6 +128,17 @@ def test_optional_google_and_no_mixing(monkeypatch):
         18,
         0,
     )
+
+    def partial(url, params, secret):
+        doc = google(url, params, secret)
+        doc["precipitation"]["qpf"] = None
+        return doc
+
+    monkeypatch.setattr(wx, "read", partial)
+    partial_sample = wx.current_weather(POINT)
+    assert partial_sample["provider"] == "Google Weather"
+    assert partial_sample["amount"] is None and partial_sample["chance"] == 18
+    assert partial_sample["temperature"] == 26.4 and partial_sample["speed"] == 11
 
     def fallback(url, *args):
         if url == wx.GOOGLE:

@@ -91,21 +91,22 @@ def google(point, key, now):
     temp = doc["temperature"]
     wind = doc["wind"]
     speed = wind["speed"]
-    rain = doc.get("precipitation", {})
-    qpf = rain.get("qpf", {})
+    rain = doc.get("precipitation") or {}
+    qpf = rain.get("qpf") or {}
     if temp["unit"] != "CELSIUS" or speed["unit"] != "KILOMETERS_PER_HOUR":
         raise ValueError("Wrong units")
-    return sample(
+    result = sample(
         "Google Weather",
         datetime.fromisoformat(doc["currentTime"]),
         temp["degrees"],
         doc["relativeHumidity"],
         speed["value"],
-        rain.get("probability", {}).get("percent"),
+        (rain.get("probability") or {}).get("percent"),
         qpf.get("quantity") if qpf.get("unit") == "MILLIMETERS" else None,
-        wind.get("direction", {}).get("degrees"),
+        (wind.get("direction") or {}).get("degrees"),
         now,
     )
+    return {**result, "interval_seconds": 3600}
 
 
 def meteo(point, now):
@@ -141,7 +142,8 @@ def meteo(point, now):
         raise ValueError("Grid is outside the locality")
     hourly = doc.get("hourly", {})
     hours = hourly.get("time", [])
-    previous = int(now.timestamp()) // 3600 * 3600
+    # Hourly fallbacks must describe the provider sample, even across an hour boundary.
+    previous = current["time"] // 3600 * 3600
 
     def at(field, end):
         if (end not in hours or doc.get("hourly_units", {}).get(field) != FIELDS[field]):
@@ -152,7 +154,8 @@ def meteo(point, now):
 
     humidity = current.get("relative_humidity_2m")
     amount = current.get("precipitation")
-    chance = at("precipitation_probability", previous + 3600)
+    chance = current.get("precipitation_probability")
+    chance_hour = previous + 3600
     def stamp(seconds):
         return datetime.fromtimestamp(seconds, tz=UTC).isoformat()
 
@@ -162,7 +165,7 @@ def meteo(point, now):
         current["temperature_2m"],
         humidity if humidity is not None else at("relative_humidity_2m", previous),
         current["wind_speed_10m"],
-        chance if chance is not None else current.get("precipitation_probability"),
+        chance if chance is not None else at("precipitation_probability", chance_hour),
         amount if amount is not None else at("precipitation", previous),
         current.get("wind_direction_10m"),
         now,
@@ -172,7 +175,7 @@ def meteo(point, now):
         "grid": grid,
         "grid_km": round(gap, 1),
         "interval_seconds": number(current["interval"], 1, 3600) if amount is not None else 3600,
-        "chance_end": stamp(previous+3600) if chance is not None else None,
+        "chance_end": stamp(chance_hour) if chance is None else None,
         "humidity_at": stamp(previous) if humidity is None else None,
         "rain_end": stamp(previous) if amount is None else None,
     }
@@ -182,13 +185,8 @@ def current_weather(point):
     key = os.getenv("GOOGLE_WEATHER_API_KEY", "").strip()
     if key:
         try:
-            primary = google(point, key, datetime.now(UTC))
-            if primary["chance"] is not None and primary["amount"] is not None:
-                return primary
-            try:
-                return {**meteo(point, datetime.now(UTC)), "google_unavailable": True}
-            except ERRORS:
-                return primary
+            # A missing rain field must not silently change the temperature or wind provider.
+            return google(point, key, datetime.now(UTC))
         except ERRORS:
             pass
     try:

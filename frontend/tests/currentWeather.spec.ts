@@ -8,7 +8,17 @@ test("current locality cards separate probability and accumulation and never kee
   await page.setViewportSize({ width: 375, height: 812 });
   await page.clock.setFixedTime(new Date("2026-12-13T11:54:00+05:30"));
   await page.route("**/environment/station?**", (r) =>
-    r.fulfill({ json: { observation: null } }),
+    r.fulfill({
+      json: {
+        observation: {
+          station: "VOBG",
+          distance_km: 20,
+          temperature_c: 25,
+          wind_kmh: 7.4,
+          observed_at: "2026-12-13T06:00:00Z",
+        },
+      },
+    }),
   );
   await page.route("**/city/tiles/places", (r) =>
     r.fulfill({ json: [{ name: "Kengeri", point: [77.4843, 12.923] }] }),
@@ -81,6 +91,8 @@ test("current locality cards separate probability and accumulation and never kee
     await expect(value(k)).toHaveText(text);
   }
   await expect(card.getByText("Last 15 min")).toBeVisible();
+  await expect(card).toContainText("wind 7.4 km/h");
+  await expect(card).toContainText("Google may use a different source");
   await expect(layer).toContainText("Test crossing");
   await expect(layer).toContainText("42 m from centre");
   await expect(layer).toContainText("Current flooding is unverified");

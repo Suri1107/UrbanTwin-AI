@@ -98,6 +98,7 @@ async function savedSample(
   };
 }
 function amountLabel(s: Conditions, current: boolean) {
+  if (s.provider === "Google Weather") return "Past hour · forecast amount";
   if (!current && s.interval_seconds)
     return "Preceding " + s.interval_seconds / 60 + " min at sample time";
   return s.interval_seconds
@@ -126,7 +127,11 @@ export function NeighbourhoodWeather({
       result?.mode === "current"
         ? Date.parse(result.data.checked_at) - Date.parse(result.data.time)
         : 0;
-    const delay = Math.max(1000, Math.min(15 * 60000, 30 * 60000 - age));
+    // Align with the model clock instead of waiting 15 minutes from page load.
+    const model =
+      result?.mode === "current" && result.data.provider === "Open-Meteo";
+    const next = model ? Math.max(60000, 15 * 60000 + 30000 - age) : 15 * 60000;
+    const delay = Math.max(1000, Math.min(next, 30 * 60000 - age));
     const refresh = () => {
       if (document.visibilityState === "visible") setRequest((n) => n + 1);
     };
@@ -220,7 +225,11 @@ export function NeighbourhoodWeather({
               s.distance_km +
               " km away · " +
               s.temperature_c +
-              " °C observed " +
+              " °C" +
+              (Number.isFinite(s.wind_kmh)
+                ? " · wind " + s.wind_kmh + " km/h"
+                : "") +
+              " observed " +
               bengaluruTime(s.observed_at),
           );
       })
@@ -297,6 +306,12 @@ export function NeighbourhoodWeather({
             {s.google_unavailable && current && (
               <p>Google Weather unavailable. Showing Open-Meteo estimates.</p>
             )}
+            {current && s.provider === "Open-Meteo" && (
+              <small>
+                Local model estimate. Nearby areas can share a grid point.
+                Google may use a different source or update time.
+              </small>
+            )}
             <div className="env-stats weather-metrics">
               {fields.map(([k, label, unit, Icon]) => (
                 <div key={k} data-metric={k}>
@@ -315,7 +330,9 @@ export function NeighbourhoodWeather({
                           : k === "chance"
                             ? s.chance_end
                               ? "Hour ending " + bengaluruTime(s.chance_end)
-                              : "Probability"
+                              : current
+                                ? "At sample time"
+                                : "At saved time"
                             : k === "speed" && s.direction != null
                               ? "From " + s.direction + "°"
                               : ""}

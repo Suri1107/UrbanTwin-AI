@@ -60,11 +60,14 @@ def closest(rows, latitude, longitude, now):
     if not candidates:
         return None
     km, _, row = min(candidates, key=lambda x: x[:2])
+    knots = row.get("wspd")
+    wind = round(knots * 1.852, 1) if type(knots) in (int, float) and 0 <= knots <= 250 else None
     return {
         "station": row["icaoId"],
         "distance_km": round(km, 1),
         "observed_at": datetime.fromtimestamp(row["obsTime"], UTC).isoformat(),
         "temperature_c": row["temp"],
+        "wind_kmh": wind,
     }
 
 
