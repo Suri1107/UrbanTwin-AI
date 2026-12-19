@@ -96,6 +96,7 @@ def test_owner_dashboard(monkeypatch):
             assert "engagement" not in overview
             metrics = owner.get(ADMIN + "?engagement=true").json()["engagement"]
             assert sum(c["visits"] for c in metrics["cells"]) == 3
+            assert sum(c["visits"] for c in metrics["calendar"]["days"]) == 3
             assert all(a["people"] == 1 and a["returning_count"] == 0 for a in metrics["audience"])
             with db.begin() as c:
                 assert c.scalar(text("SELECT accounts.engagement(:k,7,true)"),
@@ -105,6 +106,9 @@ def test_owner_dashboard(monkeypatch):
                     WHERE id=(SELECT min(id) FROM accounts.activity WHERE tab='metro')"""))
             metrics = owner.get(ADMIN + "?engagement=true&demos=true").json()["engagement"]
             assert sum(c["visits"] for c in metrics["cells"]) == 4
+            days = metrics["calendar"]["days"]
+            assert sum(c["visits"] for c in days) == 4
+            assert len({c["day"] for c in days}) == 2
             assert any(c["hour"] == 23 and c["tab"] == "metro" for c in metrics["cells"])
             assert {a["scope"]: a["returning_count"] for a in metrics["audience"]} == {
                 "all": 1, "metro": 1, "map": 0,
@@ -119,6 +123,16 @@ def test_owner_dashboard(monkeypatch):
             full = owner.get(ADMIN + "?days=90&demos=true").json()
             assert full["visits"] == 4 and len(full["daily"]) == 90
             assert full["registered"] == 2 and "@demo.invalid" not in str(full)
+            with db.begin() as c:
+                assert c.scalar(text("SELECT accounts.visit_calendar(:k,true)"),
+                                {"k": digest(demo.cookies[COOKIE])}) is None
+                c.execute(text("""INSERT INTO accounts.activity (kind,tab,created_at)
+                    SELECT 'view','metro',now()-interval '120 days'
+                    FROM generate_series(1,2)"""))
+                c.execute(text("DELETE FROM accounts.activity WHERE created_at<now()-interval '90 days'"))
+            for demos, expected in [("true", 6), ("false", 3)]:
+                archive = owner.get(ADMIN + "?engagement=true&demos=" + demos).json()["engagement"]
+                assert sum(c["visits"] for c in archive["calendar"]["days"]) == expected
             assert user.post("/api/v1/auth/signin",json=visitor).status_code == 200
             assert owner.post("/api/v1/admin/revoke/"+str(member["id"])).json()["ended"] == 1
             assert user.get(url).status_code == 401

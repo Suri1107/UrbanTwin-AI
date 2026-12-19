@@ -22,9 +22,11 @@ The current metro validity window is checked on every request. Stale and updatin
 
 ### Visit patterns
 
-The [admin insights page](http://127.0.0.1:5173/admin?view=insights) requires database revision `0015_engagement`. Upgrade the database before rolling out the updated API. The owner overview requests `engagement=true` to calculate the charts in the same SQL statement as the totals. The database checks the owner session again inside the aggregate function.
+The [admin insights page](http://127.0.0.1:5173/admin?view=insights) requires database revision `0016_calendar`. Upgrade the database before rolling out the updated API. The owner overview requests `engagement=true` to calculate the charts in the same SQL statement as the totals. The database checks the owner session again inside the aggregate function.
 
-Select 7, 30 or 90 Bengaluru calendar days including today. Use the tab selector to filter the heatmap and repeat-visitor chart. Each cell sums recorded tab views for one weekday and hour across the chosen window. Reloads count. Today is partial, and the busiest slot shows the first maximum if tied. Select a cell or use the arrow keys to inspect it. Hourly CSV exports all 168 counts with dates, tab and demo settings, without account details.
+The calendar shows the last 365 Bengaluru dates independently of the dashboard period. Each column is a week starting Monday. Hover, focus or tap a date to inspect its count, or choose a month to see its total within that window. Dates before the earliest available record show no data. The tab and demo filters apply to the calendar. Click **Show hourly** for the original chart.
+
+For hourly analysis and repeat visitors, select 7, 30 or 90 Bengaluru calendar days including today. Use the tab selector to filter the heatmap and repeat-visitor chart. Each cell sums recorded tab views for one weekday and hour across the chosen window. Reloads count. Today is partial, and the busiest slot shows the first maximum if tied. Select a cell or use the arrow keys to inspect it. Hourly CSV exports all 168 counts with dates, tab and demo settings, without account details.
 
 Repeat visitors are registered accounts with tab views on at least two distinct local dates divided by registered accounts with at least one view in the selection. An account visiting multiple tabs on one day still counts once in the all-tabs audience. Anonymous demos can add views to the heatmap only. This chart measures activity within the window, not long-term retention.
 

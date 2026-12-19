@@ -212,3 +212,7 @@ erDiagram
 ```
 
 The full schema, including foreign keys, checks and unique constraints, is recorded in the [initial revision](../backend/migrations/versions/0001_spatial_foundation.sql).
+
+### Visit calendar
+
+Revision 0016_calendar retains only date, tab, demo flag and visit count for expiring views in accounts.visit_days. The owner-only calendar combines these aggregates with retained events for the most recent 365 Bengaluru dates. Cleanup removes older totals on activity deletion. This does not recover events deleted before installation.

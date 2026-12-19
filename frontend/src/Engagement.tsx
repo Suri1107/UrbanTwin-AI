@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Download } from "lucide-react";
 import "./engagement.css";
+import VisitCalendar, { type CalendarData } from "./VisitCalendar";
 
 export type EngagementData = {
+  calendar?: CalendarData;
   audience: { scope: string; people: number; returning_count: number }[];
   cells: { tab: string; weekday: number; hour: number; visits: number }[];
 };
@@ -43,6 +45,7 @@ export default function Engagement({
   demos: boolean;
 }) {
   const tabs = Object.keys(labels).map((tab) => ({ tab }));
+  const [hourly, setHourly] = useState(false);
   const [selection, select] = useState<number>();
   const scope = tabs.some((t) => t.tab === filter) ? filter : "all";
   const grid = Array<number>(168).fill(0);
@@ -97,22 +100,42 @@ export default function Engagement({
               </option>
             ))}
           </select>
+          {stats.calendar && (
+            <button aria-expanded={hourly} onClick={() => setHourly(!hourly)}>
+              {hourly ? "Hide hourly" : "Show hourly"}
+            </button>
+          )}
           <button onClick={download} disabled={!total}>
             <Download size={15} aria-hidden />
             Hourly CSV
           </button>
         </div>
       </div>
+      {stats.calendar && (
+        <VisitCalendar
+          calendar={stats.calendar}
+          scope={scope}
+          end={end}
+          shades={shades}
+          demos={demos}
+        />
+      )}
       {!total ? (
-        <p>No tab visits recorded for this period.</p>
+        <p>No tab visits recorded for the selected dashboard period.</p>
       ) : (
         <>
           <p>
             {quantity(total)} · {start} to {end} · Bengaluru time ·{" "}
             {demos ? "Includes demo visits" : "Registered visitors only"}
           </p>
-          <div className="engage-layout">
-            <div className="engage-time">
+          <div
+            className={
+              hourly || !stats.calendar
+                ? "engage-layout"
+                : "engage-layout repeat-only"
+            }
+          >
+            <div className="engage-time" hidden={!hourly && !!stats.calendar}>
               <h3>
                 Busiest slot · {slot(peak)} · {quantity(max)}
               </h3>

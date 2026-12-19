@@ -111,6 +111,16 @@ test("owner sees sign-in limits and a damaged backup cannot appear current", asy
 const email = "visitor@example.invalid";
 const summary = {
   engagement: {
+    calendar: {
+      since: "2026-11-01",
+      days: [
+        { day: "2026-11-30", tab: "metro", visits: 8 },
+        { day: "2026-12-14", tab: "metro", visits: 20 },
+        { day: "2026-12-14", tab: "traffic", visits: 12 },
+        { day: "2026-12-15", tab: "environment", visits: 6 },
+        { day: "2026-12-16", tab: "metro-guide", visits: 2 },
+      ],
+    },
     audience: [
       { scope: "all", people: 6, returning_count: 3 },
       { scope: "metro", people: 4, returning_count: 1 },
@@ -275,8 +285,24 @@ test("owner can compare tabs, change periods and open account activity", async (
   );
   await expect(page.locator(".owner-rank").first()).toContainText("50%");
   await expect(page.locator(".engage-ring")).toHaveText("50%");
+  const calendar = page.locator(".visit-calendar");
+  await expect(calendar.locator("button")).toHaveCount(365);
+  await expect(calendar.locator("h3")).toContainText("48 visits");
+  await calendar.getByRole("button", { name: /14 December 2026/ }).hover();
+  await expect(calendar.locator("strong")).toContainText(
+    "14 December 2026 · 32 visits",
+  );
+  await page.getByLabel("Visit calendar month").selectOption("2026-12");
+  await expect(calendar.locator("button")).toHaveCount(18);
+  await calendar.getByRole("button", { name: /14 December 2026/ }).click();
+  await page.keyboard.press("ArrowDown");
+  await expect(calendar.locator("strong")).toContainText(
+    "15 December 2026 · 6 visits",
+  );
+  await page.getByRole("button", { name: "Show hourly" }).click();
   await expect(page.locator(".engage-time h3")).toContainText("27 visits");
   await page.getByLabel("Filter visit patterns by tab").selectOption("metro");
+  await expect(calendar.locator("h3")).toContainText("20 visits");
   await expect(page.locator(".engage-ring")).toHaveText("25%");
   await expect(page.locator(".engage-time h3")).toContainText("15 visits");
   await page

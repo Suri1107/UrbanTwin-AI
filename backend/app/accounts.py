@@ -282,7 +282,7 @@ def routes(engine, environment: str, query):
             raise HTTPException(422, "Choose 7, 30 or 90 days.")
         statement = "SELECT accounts.owner_overview(:key,:days,:demos,:member,:a,:e)"
         if engagement:
-            statement += " || jsonb_build_object('engagement', accounts.engagement(:key,:days,:demos))"
+            statement += " || jsonb_build_object('engagement', accounts.engagement(:key,:days,:demos) || jsonb_build_object('calendar',accounts.visit_calendar(:key,:demos)))"
         result = execute(
             statement + " AS data",
             key=key, days=days, demos=demos, member=member, a=accounts_offset, e=events_offset,
