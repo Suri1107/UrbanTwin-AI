@@ -16,7 +16,7 @@ services:
       timeout: 3s
       retries: 30
   migrate:
-    build: ./backend
+    build: {context: ./backend, target: local}
     depends_on:
       db:
         condition: service_healthy
@@ -28,7 +28,7 @@ services:
       DB_ENV_WRITER_PASSWORD: ${DB_ENV_WRITER_PASSWORD:?Run python scripts/configure_database.py}
     command: ["sh", "-ec", "python -m alembic upgrade head && python -m app.seed && python -m app.pipeline demo && python -m app.train_forecast && python -m app.environment_ingest --prepare-worker"]
   api:
-    build: ./backend
+    build: {context: ./backend, target: local}
     volumes:
       - ./data/city-map:/srv/city-map:ro
       - metrodata:/srv/metro
@@ -54,7 +54,7 @@ services:
       timeout: 4s
       retries: 10
   environment-refresh:
-    build: ./backend
+    build: {context: ./backend, target: local}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -66,7 +66,7 @@ services:
     command: ["python", "-u", "-m", "app.environment_ingest", "--watch"]
     restart: unless-stopped
   pipeline-recovery:
-    build: ./backend
+    build: {context: ./backend, target: local}
     depends_on:
       migrate:
         condition: service_completed_successfully
@@ -78,7 +78,7 @@ services:
     command: ["python", "-u", "-m", "app.pipeline.recovery", "--watch"]
     restart: unless-stopped
   virtual-sensors:
-    build: ./backend
+    build: {context: ./backend, target: local}
     depends_on:
       migrate:
         condition: service_completed_successfully

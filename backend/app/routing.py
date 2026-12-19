@@ -82,6 +82,19 @@ def profile(factors, speeds):
     return result
 
 
+class Coordinates:
+    """Keep millionths of a degree packed until a route needs the points."""
+
+    def __init__(self, values):
+        self.values = values
+
+    def __len__(self):
+        return len(self.values) // 2
+
+    def __getitem__(self, i):
+        return self.values[2*i] / 1e6, self.values[2*i+1] / 1e6
+
+
 class Streets:
     def __init__(self, file):
         def block(n):
@@ -91,11 +104,11 @@ class Streets:
 
         self.n, count = block(2)
         coords = block(self.n * 2)
-        self.points = [(x / 1e6, y / 1e6) for x, y in zip(coords[::2], coords[1::2])]
+        self.points = Coordinates(coords)
         self.graphs = [(block(self.n + 1), block(3 * count)) for _ in range(2)]
         self.waits = junction_waits(self.graphs, self.n)
         self.speeds = set(self.graphs[0][1][2::3])
-        self.cells = defaultdict(list)
+        self.cells = defaultdict(lambda: array("I"))
         self.sectors = []
         for i, (x, y) in enumerate(self.points):
             self.cells[int(x * 100), int(y * 100)].append(i)
@@ -156,8 +169,9 @@ class Streets:
 
     def path(self, start, end, factors=None, avoid=frozenset()):
         # Bidirectional Dijkstra. Reverse search prices the original directed arc.
-        costs = [[inf] * self.n for _ in range(2)]
-        parents = [{}, {}]
+        costs = [array("d", [inf]) * self.n for _ in range(2)]
+        # Parent vertex and edge index instead of a Python tuple per visited node.
+        parents = [array("I", [0]) * (2 * self.n) for _ in range(2)]
         queues = [[(0, start)], [(0, end)]]
         costs[0][start] = costs[1][end] = 0
         best, meet = inf, None
@@ -181,7 +195,8 @@ class Streets:
                 if alt >= costs[side][w]:
                     continue
                 costs[side][w] = alt
-                parents[side][w] = (v, length, speed)
+                parents[side][2*w] = v
+                parents[side][2*w+1] = j
                 heappush(queues[side], (alt, w))
                 if alt + costs[1 - side][w] < best:
                     best, meet = alt + costs[1 - side][w], w
@@ -190,13 +205,15 @@ class Streets:
         path = []
         node = meet
         while node != start:
-            prev, length, speed = parents[0][node]
+            prev, j = parents[0][2*node:2*node+2]
+            length, speed = self.graphs[0][1][j+1:j+3]
             path.append((prev, node, length, speed))
             node = prev
         path.reverse()
         node = meet
         while node != end:
-            nxt, length, speed = parents[1][node]
+            nxt, j = parents[1][2*node:2*node+2]
+            length, speed = self.graphs[1][1][j+1:j+3]
             path.append((node, nxt, length, speed))
             node = nxt
         return tuple(path)

@@ -1,11 +1,12 @@
 # Deploy UrbanTwin
 
-## Free hosted setup (pending cloud verification)
+## Free hosted setup
 
 1. Use a new empty Mumbai Supabase project with the Data API disabled. Keep the existing city mirror and local accounts separate. Run `python backend/bootstrap_web.py` once in a temporary process with WEB_PROJECT (project ref), WEB_POOLER (session hostname), WEB_ADMIN (new database password) and WEB_READER (new restricted password) supplied privately. Keep secrets out of shell history. This creates the reader, runs migrations and seeds the catalog and sample data in one transaction. It refuses an existing reader or schema. A failed reader check after commit requires checking the role separately. Never reset an existing database to rerun this script.
 2. Import render.yaml as a Render Blueprint. Supply the session pooler PGHOST, PGUSER (urbantwin_reader followed by a dot and the project ref) and the new reader PGPASSWORD in Render. Never use the migration password here. Verify /api/v1/ready returns 200.
 3. In Vercel use frontend as the project root. The first rewrite in frontend/vercel.json points to the public Render API. Update its destination if the service hostname changes. URBANTWIN_API_ORIGIN only affects local Vite. Test sign-up, session persistence, admin denial and logout over the public URL with a fresh test account.
-4. Before sharing, verify city datasets, map tiles, routing and scheduled imports separately. Git excludes local datasets. Render free storage is ephemeral and the API sleeps when idle. The Blueprint runs only the API. No local background worker, backup, secret or owner account transfers automatically.
+4. The default Docker build downloads the [public city bundle](https://github.com/Suri1107/UrbanTwin-AI/releases/tag/bengaluru-data-20261122-v1). The installer checks the archive digest, original sources and expected coverage before the image can ship. Keep the release available. For a new edition update the URL, digest and expected counts in app/install_city.py together. Compose targets the local stage and still uses the local map volume.
+5. Deploy the tested commit manually on Render. Check /api/v1/city/tiles/places, /api/v1/city/tiles/venues and /api/v1/city/metro through the frontend domain. Test walking and driving routes. The snapshot survives cold starts. Metro refreshes can write to its own directory. The Blueprint runs only the API. Background workers, personal records, backups, secrets and owner access do not transfer automatically.
 
 The bundled public [Supabase CA certificate](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt) is for hostname verification. Refresh it before April 2021's root expires in April 2031 or when the provider rotates certificates.
 
