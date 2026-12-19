@@ -3,6 +3,7 @@
 import json
 import os
 from datetime import UTC, datetime, timedelta
+from functools import lru_cache
 from http.client import HTTPException as TransportError
 from math import isfinite
 from urllib.parse import urlencode
@@ -16,6 +17,7 @@ from app.simulation import distance_km
 
 GOOGLE = "https://weather.googleapis.com/v1/currentConditions:lookup"
 METEO = "https://api.open-meteo.com/v1/forecast"
+WEATHERAPI = "https://api.weatherapi.com/v1/forecast.json"
 FIELDS = {
     "temperature_2m": "°C",
     "relative_humidity_2m": "%",
@@ -181,16 +183,58 @@ def meteo(point, now):
     }
 
 
+@lru_cache(maxsize=512)
+def _forecast(latitude, longitude, slot):
+    # Cache one validated result per coordinate per quarter hour, without the key.
+    now = datetime.now(UTC)
+    doc = read(WEATHERAPI, {
+        "key": os.environ["WEATHERAPI_KEY"].strip(),
+        "q": f"{latitude},{longitude}", "days": 1, "aqi": "no", "alerts": "no",
+    })
+    loc = doc["location"]
+    gap = distance_km((longitude, latitude), (
+        number(loc["lon"], -180, 180), number(loc["lat"], -90, 90)
+    ))
+    if gap > 25:
+        raise ValueError("WeatherAPI location too far away")
+    c = doc["current"]
+    hour = next((h for d in (doc.get("forecast") or {}).get("forecastday", [])
+                 for h in d.get("hour", [])
+                 if h["time_epoch"] <= now.timestamp() < h["time_epoch"] + 3600), None)
+    result = sample(
+        "WeatherAPI.com", datetime.fromtimestamp(c["last_updated_epoch"], UTC),
+        c["temp_c"], c["humidity"], c["wind_kph"],
+        hour.get("chance_of_rain") if hour else None, c.get("precip_mm"),
+        c.get("wind_degree"), now,
+    )
+    return {
+        **result, "location_km": round(gap, 1),
+        "chance_start": datetime.fromtimestamp(hour["time_epoch"], UTC).isoformat()
+        if hour else None,
+    }
+
+
 def current_weather(point):
+    use_weatherapi = bool(os.getenv("WEATHERAPI_KEY", "").strip())
+    if use_weatherapi:
+        try:
+            now = datetime.now(UTC)
+            data = _forecast(point.latitude, point.longitude, int(now.timestamp()) // 900)
+            if now - datetime.fromisoformat(data["time"]) < timedelta(minutes=30):
+                return {**data, "checked_at": now.isoformat()}
+        except ERRORS:
+            pass
     key = os.getenv("GOOGLE_WEATHER_API_KEY", "").strip()
-    if key:
+    if key and not use_weatherapi:
         try:
             # A missing rain field must not silently change the temperature or wind provider.
             return google(point, key, datetime.now(UTC))
         except ERRORS:
             pass
     try:
-        return {**meteo(point, datetime.now(UTC)), "google_unavailable": bool(key)}
+        return {**meteo(point, datetime.now(UTC)),
+                "google_unavailable": bool(key) and not use_weatherapi,
+                "weatherapi_unavailable": use_weatherapi}
     except ERRORS:
         raise HTTPException(
             503, "A fresh weather sample is unavailable for this location."

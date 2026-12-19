@@ -12,6 +12,9 @@ $env:DATABASE_URL = $null
 $env:DB_ENV_WRITER_PASSWORD = $null
 $env:URBANTWIN_SYNC_PASSWORD = $null
 if ($Role -eq 'reader') {
+    if ($config.WEATHERAPI_KEY -and !$env:WEATHERAPI_KEY) {
+        $env:WEATHERAPI_KEY = $config.WEATHERAPI_KEY
+    }
     if ($config.GOOGLE_WEATHER_API_KEY -and !$env:GOOGLE_WEATHER_API_KEY) {
         $env:GOOGLE_WEATHER_API_KEY = $config.GOOGLE_WEATHER_API_KEY
     }

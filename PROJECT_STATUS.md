@@ -4,6 +4,8 @@ UrbanTwin AI is a local Bengaluru workspace with a geospatial twin, traceable da
 
 ## Weather verification · 19 December 2026
 
+WeatherAPI.com now supplies current conditions when configured, with Open-Meteo as fallback. A ten-location comparison at 10:45 IST against Google demo readings at 10:54 IST found smaller mean absolute differences for WeatherAPI in temperature, humidity and wind. All readings were dry. This single snapshot does not establish accuracy in rain or at other times.
+
 Corrected precipitation selection, partial Google responses and refresh timing. Added airport wind comparisons. All five current fields and timestamps matched Open-Meteo across ten presets at 09:30 IST. All 1,974 indexed coordinates passed validation. Google Search and Open-Meteo differed for Kengeri at 09:00 IST. No Google Weather key was configured. See [weather sources](docs/ENVIRONMENT.md).
 
 ## Next work · 18 December 2026

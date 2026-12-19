@@ -16,11 +16,17 @@ The separate **Flood vulnerability** panel checks the chosen coordinate against 
 
 The check covers one point. A neighbourhood name selects its reference coordinate. No matching zone means the point is outside the available buffers. If the layer is missing or invalid, the panel reports unknown exposure and offers a retry. The historical map cannot confirm current flooding. The waterlogging scenario in the saved study is a separate simulation.
 
+### WeatherAPI.com for current conditions
+
+Set `WEATHERAPI_KEY` in the private root `.env` or API service secrets and restart the backend. This takes priority over Google. The dashboard requests [WeatherAPI forecasts](https://www.weatherapi.com/docs/forecast-api/) for the selected coordinates. Temperature, humidity, wind and precipitation come from the current block. Rain chance comes from the forecast hour containing the lookup time. The card reports the distance to the provider's returned location. Nearby selections may share readings.
+
+Each API process caches up to 512 recent results by coordinate and UTC quarter hour. Failed or stale lookups fall back to Open-Meteo. Saved studies still use Open-Meteo. Check both providers' usage terms before deployment, especially the non-commercial restriction on free Open-Meteo. Keep Google demo credentials out of public deployments.
+
 ### Optional Google Weather source
 
 With an existing [Google Weather API](https://developers.google.com/maps/documentation/weather/current-conditions) credential, set `GOOGLE_WEATHER_API_KEY` in the private root `.env` file. Leave it unset for the free default. On Windows, restart the API in a fresh PowerShell session after running `. ./scripts/Use-LocalDatabase.ps1 -Role reader` from the repository root. For Compose, recreate the API service. Keep the key out of frontend files and Git.
 
-When configured, the server tries Google Weather first. Missing rain fields stay unavailable so valid temperature and wind readings are preserved. If the request fails validation or the service is unavailable, the card identifies the switch to Open-Meteo. Google readings stay out of browser storage. **Compare on Google** opens a separate search. Location resolution, sampling time, provider models and rounding can all affect agreement with a search result.
+With no WeatherAPI key, the server tries configured Google Weather first. Missing rain fields stay unavailable so valid temperature and wind readings are preserved. If the request fails validation or the service is unavailable, the card identifies the switch to Open-Meteo. Google readings stay out of browser storage. **Compare on Google** opens a separate search. Location resolution, sampling time, provider models and rounding can all affect agreement with a search result.
 
 ## Saved hourly study
 

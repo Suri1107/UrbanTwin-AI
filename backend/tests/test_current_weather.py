@@ -97,6 +97,41 @@ def test_weather_hourly_fallback_preserves_zero(monkeypatch):
     assert current["chance"] == 42 and current["chance_end"] is None
 
 
+def test_weatherapi_local_hour_cache_and_fallback(monkeypatch):
+    wx._forecast.cache_clear()
+    monkeypatch.setenv("WEATHERAPI_KEY", "test-only")
+    monkeypatch.setenv("GOOGLE_WEATHER_API_KEY", "unused")
+    calls = []
+
+    def read(url, params):
+        now = datetime.now(UTC)
+        if url == wx.METEO:
+            return document(now)
+        assert url == wx.WEATHERAPI and params["key"] == "test-only"
+        calls.append(params["q"])
+        if len(calls) > 1:
+            raise OSError()
+        stamp = int(now.timestamp())
+        return {
+            "location": {"lat": 12.9, "lon": 77.49},
+            "current": {"last_updated_epoch": stamp, "temp_c": 25, "humidity": 61,
+                        "wind_kph": 11, "precip_mm": 0},
+            "forecast": {"forecastday": [{"hour": [
+                {"time_epoch": stamp - 3700, "chance_of_rain": 80},
+                {"time_epoch": stamp - 120, "chance_of_rain": 0},
+            ]}]},
+        }
+
+    monkeypatch.setattr(wx, "read", read)
+    first = wx.current_weather(POINT)
+    assert first["provider"] == "WeatherAPI.com" and first["chance"] == 0
+    assert first["amount"] == 0 and "test-only" not in str(first)
+    assert wx.current_weather(POINT)["speed"] == 11 and len(calls) == 1
+    other = wx.current_weather(wx.Location(latitude=12.94, longitude=77.5))
+    assert other["provider"] == "Open-Meteo" and other["weatherapi_unavailable"]
+    wx._forecast.cache_clear()
+
+
 def test_optional_google_and_no_mixing(monkeypatch):
     key = "test-only"
     monkeypatch.setenv("GOOGLE_WEATHER_API_KEY", key)

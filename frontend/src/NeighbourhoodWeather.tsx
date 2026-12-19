@@ -16,7 +16,10 @@ import "./currentWeather.css";
 type Conditions = {
   time: string;
   checked_at: string;
-  provider: "Open-Meteo" | "Google Weather";
+  provider: "Open-Meteo" | "Google Weather" | "WeatherAPI.com";
+  weatherapi_unavailable?: boolean;
+  location_km?: number;
+  chance_start?: string;
   temperature: number | null;
   humidity: number | null;
   chance: number | null;
@@ -98,6 +101,7 @@ async function savedSample(
   };
 }
 function amountLabel(s: Conditions, current: boolean) {
+  if (s.provider === "WeatherAPI.com") return "At sample time";
   if (s.provider === "Google Weather") return "Past hour · forecast amount";
   if (!current && s.interval_seconds)
     return "Preceding " + s.interval_seconds / 60 + " min at sample time";
@@ -303,6 +307,9 @@ export function NeighbourhoodWeather({
                 {s.provider === "Open-Meteo" ? " · model estimate" : ""}
               </span>
             </div>
+            {s.weatherapi_unavailable && current && (
+              <p>WeatherAPI.com unavailable. Showing Open-Meteo estimates.</p>
+            )}
             {s.google_unavailable && current && (
               <p>Google Weather unavailable. Showing Open-Meteo estimates.</p>
             )}
@@ -316,7 +323,11 @@ export function NeighbourhoodWeather({
               {fields.map(([k, label, unit, Icon]) => (
                 <div key={k} data-metric={k}>
                   <Icon size={20} aria-hidden="true" />
-                  <span>{label}</span>
+                  <span>
+                    {k === "chance" && s.provider === "WeatherAPI.com"
+                      ? "Chance of rain"
+                      : label}
+                  </span>
                   <strong>{s[k] == null ? "—" : s[k] + " " + unit}</strong>
                   <small>
                     {s[k] == null
@@ -328,11 +339,13 @@ export function NeighbourhoodWeather({
                         : k === "humidity" && s.humidity_at
                           ? bengaluruTime(s.humidity_at)
                           : k === "chance"
-                            ? s.chance_end
-                              ? "Hour ending " + bengaluruTime(s.chance_end)
-                              : current
-                                ? "At sample time"
-                                : "At saved time"
+                            ? s.chance_start
+                              ? "Hour starting " + bengaluruTime(s.chance_start)
+                              : s.chance_end
+                                ? "Hour ending " + bengaluruTime(s.chance_end)
+                                : current
+                                  ? "At sample time"
+                                  : "At saved time"
                             : k === "speed" && s.direction != null
                               ? "From " + s.direction + "°"
                               : ""}
@@ -342,11 +355,19 @@ export function NeighbourhoodWeather({
             </div>
             <div className="weather-meta">
               <span>
-                {s.provider === "Google Weather" ? (
+                {s.provider === "WeatherAPI.com" ? (
+                  <a href="https://www.weatherapi.com/">
+                    Powered by WeatherAPI.com
+                  </a>
+                ) : s.provider === "Google Weather" ? (
                   "Google Maps · Source: Includes weather data from Google."
                 ) : (
                   <a href="https://open-meteo.com/">Open-Meteo</a>
                 )}
+                {s.location_km != null &&
+                  " · Provider location " +
+                    s.location_km +
+                    " km from selection"}
                 {s.grid &&
                   " · Model grid " +
                     s.grid[1].toFixed(3) +

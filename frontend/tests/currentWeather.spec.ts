@@ -1,6 +1,40 @@
 import { startTestSession } from "./testSession";
 import { test, expect } from "@playwright/test";
 
+test("WeatherAPI labels hourly rain separately from the current sample", async ({
+  page,
+}) => {
+  test.skip(process.env.URBANTWIN_SPATIAL_TESTS !== "1", "Requires demo login");
+  await page.route("**/environment/current", (r) =>
+    r.fulfill({
+      json: {
+        provider: "WeatherAPI.com",
+        temperature: 24,
+        humidity: 50,
+        speed: 14,
+        amount: 0,
+        chance: 8,
+        location_km: 2.6,
+        chance_start: "2026-12-19T04:30:00Z",
+        time: "2026-12-19T05:15:00Z",
+        checked_at: "2026-12-19T05:24:00Z",
+      },
+    }),
+  );
+  await page.goto("/workspace?view=environment#point=77.4843,12.923");
+  await startTestSession(page);
+  const card = page.locator(".weather-now");
+  await expect(card).toContainText("Powered by WeatherAPI.com");
+  await expect(card).toContainText("2.6 km from selection");
+  await expect(card.locator('[data-metric="chance"]')).toContainText(
+    "Hour starting",
+  );
+  await expect(card.locator('[data-metric="amount"] strong')).toHaveText(
+    "0 mm",
+  );
+  await page.getByRole("button", { name: "Sign out" }).click();
+});
+
 test("current locality cards separate probability and accumulation and never keep the last place on failure", async ({
   page,
 }) => {
