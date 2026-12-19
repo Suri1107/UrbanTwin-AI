@@ -1,4 +1,13 @@
-# Deploy UrbanTwin locally
+# Deploy UrbanTwin
+
+## Free hosted setup (pending cloud verification)
+
+1. Use a new empty Supabase project. Keep the existing city mirror and local accounts separate. Create the restricted `urbantwin_reader` login before migrations. With a temporary migration connection to this new project only, run `python -m alembic upgrade head` and `python -m app.seed` from backend. Confirm PostGIS is available in public and keep application schemas private. Check grants and deny API access to public.alembic_version for anon and authenticated roles.
+2. Import render.yaml as a Render Blueprint. Supply the session pooler PGHOST, PGUSER (urbantwin_reader followed by a dot and the project ref) and the new reader PGPASSWORD in Render. Never use the migration password here. Verify /api/v1/ready returns 200.
+3. In Vercel use frontend as the project root. Set URBANTWIN_API_ORIGIN to the assigned HTTPS Render origin without a trailing slash. Test sign-up, session persistence, admin denial and logout over the public URL with a fresh test account.
+4. Before sharing, verify city datasets, map tiles, routing and scheduled imports separately. Git excludes local datasets. Render free storage is ephemeral and the API sleeps when idle. The Blueprint runs only the API. No local background worker, backup, secret or owner account transfers automatically.
+
+## Local deployment
 
 Version 1.0.0 is a local portfolio release. The six Compose services listen on the local machine or their private Compose network. No public deployment is required.
 

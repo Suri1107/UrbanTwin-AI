@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: urbantwin-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    autoDeployTrigger: "off"
+    healthCheckPath: /api/v1/ready
+    envVars:
+      - key: PORT
+        value: "8000"
+      - key: URBANTWIN_ENV
+        value: production
+      - key: PGSSLMODE
+        value: require
+      - key: PGDATABASE
+        value: postgres
+      - key: PGPORT
+        value: "5432"
+      - key: PGHOST
+        sync: false
+      - key: PGUSER
+        sync: false
+      - key: PGPASSWORD
+        sync: false

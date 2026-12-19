@@ -422,6 +422,8 @@ def routes(engine, environment: str, query):
 
     @router.post("/auth/demo", dependencies=writes, status_code=201)
     def demo(request: Request, response: Response) -> Profile:
+        if environment == "production":
+            raise HTTPException(404, "Demo accounts are disabled.")
         throttle(request)
         return enrol(
             request,
