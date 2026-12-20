@@ -96,6 +96,7 @@ test("current locality cards show probability without accumulation and never kee
       },
     });
   });
+  await page.route("https://api.open-meteo.com/**", (r) => r.abort());
   await page.goto("/workspace?view=environment");
   await startTestSession(page);
   const card = page.locator(".weather-now");

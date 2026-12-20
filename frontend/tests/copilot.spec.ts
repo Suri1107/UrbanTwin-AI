@@ -111,6 +111,7 @@ test("an offline reply follows the selected closure after saving a different sce
   );
   await page.getByRole("button", { name: "Sign out" }).click();
   await startTestSession(page);
+  await page.goto("/workspace?view=copilot");
   await expect(start).toBeVisible();
   await expect(page.locator("article.city-inspector")).toHaveCount(0);
   await expect(page.locator(".reply-context")).toHaveCount(0);
