@@ -22,7 +22,7 @@ export async function request(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const timeout = AbortSignal.timeout(12000);
+  const timeout = AbortSignal.timeout(path === "users/me" ? 60000 : 12000);
   const response = await workspaceRequest(path, {
     method,
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,

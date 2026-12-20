@@ -70,7 +70,7 @@ export function LastMile({
     const ctrl = new AbortController();
     workspaceRequest("users/station-route", {
       method: "POST",
-      signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(30000)]),
+        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(90000)]),
       body: JSON.stringify({ start: fix ?? station.point, end: place.point }),
     })
       .then((r) => {

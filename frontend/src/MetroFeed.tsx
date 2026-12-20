@@ -19,7 +19,7 @@ export function MetroFeed({
       let delay = 3600000;
       try {
         const response = await fetch("/api/v1/city/metro", {
-          signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(12000)]),
+          signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(60000)]),
         });
         if (!response.ok) throw Error();
         const next: Feed = await response.json();

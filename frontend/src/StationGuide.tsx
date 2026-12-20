@@ -210,7 +210,7 @@ function StationGuide({
     async function load() {
       try {
         const response = await fetch("/api/v1/city/tiles/venues", {
-          signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(12000)]),
+          signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(60000)]),
         });
         if (!response.ok) throw Error();
         const guide: Directory = await response.json();

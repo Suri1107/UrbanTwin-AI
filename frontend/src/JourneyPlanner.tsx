@@ -113,7 +113,7 @@ function Planner({ net }: { net: Network }) {
     const c = new AbortController();
     workspaceRequest("users/station-route", {
       method: "POST",
-      signal: AbortSignal.any([c.signal, AbortSignal.timeout(30000)]),
+      signal: AbortSignal.any([c.signal, AbortSignal.timeout(90000)]),
       body: JSON.stringify({ start: a.point, end: b.point }),
     })
       .then((r) => {

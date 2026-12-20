@@ -809,22 +809,38 @@ export default function RoutePlanner() {
   const recalculate = useRef(false);
   const [offerWider, setOfferWider] = useState(false);
   const widerSearch = useRef(false);
+  const [placeAttempt, retryPlaces] = useState(0);
+  const [placeCount, setPlaceCount] = useState<number | null>(null);
   useEffect(() => {
     const ctrl = new AbortController();
-    fetch("/api/v1/city/tiles/places", { signal: ctrl.signal })
-      .then((r) => r.json())
+    setPlaceCount(null);
+    fetch("/api/v1/city/tiles/places", {
+      cache: "no-store",
+      signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(60000)]),
+    })
+      .then((r) => {
+        if (!r.ok) throw Error();
+        return r.json();
+      })
       .then((rows: Place[]) => {
-        if (!ctrl.signal.aborted)
+        if (!Array.isArray(rows) || !rows.length) throw Error();
+        if (!ctrl.signal.aborted) {
           setList([
             ...presets,
             ...rows.filter(
               (p) => neighbourhoods[p.name]?.join() !== p.point.join(),
             ),
           ]);
+          setPlaceCount(rows.length);
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (!ctrl.signal.aborted) setPlaceCount(0);
+      });
+    return () => ctrl.abort();
+  }, [placeAttempt]);
+  useEffect(() => {
     return () => {
-      ctrl.abort();
       request.current?.abort();
     };
   }, []);
@@ -887,7 +903,7 @@ export default function RoutePlanner() {
           wider_search: wider,
           hour: departure === "" ? null : Number(departure),
         }),
-        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(30000)]),
+        signal: AbortSignal.any([ctrl.signal, AbortSignal.timeout(90000)]),
       });
       const data = await response.json();
       if (
@@ -1001,6 +1017,20 @@ export default function RoutePlanner() {
         longitude.{" "}
         {hour === "" &&
           "Now uses recent bus speeds. If TomTom is enabled, it receives the two endpoints for car traffic."}
+      </p>
+      <p role="status">
+        {placeCount === null ? (
+          "Loading Bengaluru places…"
+        ) : placeCount ? (
+          `${placeCount.toLocaleString("en-IN")} mapped places available`
+        ) : (
+          <>
+            Only saved shortcuts are available.{" "}
+            <button type="button" onClick={() => retryPlaces((n) => n + 1)}>
+              Retry loading places
+            </button>
+          </>
+        )}
       </p>
       <div className="trip-fields">
         {labels.map((label, i) => {
