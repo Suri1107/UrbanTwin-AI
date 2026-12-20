@@ -21,6 +21,7 @@ def meter(provider):
 
 def start_reports(engine):
     stop = threading.Event()
+    worker = None
 
     def run():
         while not stop.is_set():
@@ -32,5 +33,12 @@ def start_reports(engine):
             stop.wait(3600)
 
     if engine is not None:
-        threading.Thread(target=run, daemon=True, name="urban-reports").start()
-    return stop
+        worker = threading.Thread(target=run, daemon=True, name="urban-reports")
+        worker.start()
+
+    def shutdown():
+        stop.set()
+        if worker is not None and worker is not threading.current_thread():
+            worker.join(timeout=5)
+
+    return shutdown

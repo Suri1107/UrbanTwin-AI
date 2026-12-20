@@ -91,7 +91,7 @@ def create_app() -> FastAPI:
         try:
             yield
         finally:
-            stop_reports.set()
+            stop_reports()
             stop_sync.set()
             if engine is not None:
                 engine.dispose()
