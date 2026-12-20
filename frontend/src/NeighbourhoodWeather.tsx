@@ -32,6 +32,90 @@ type Conditions = {
   archive_id?: number;
 };
 type Reading = { mode: "current" | "cached" | "archive"; data: Conditions };
+const METEO_CURRENT = "https://api.open-meteo.com/v1/forecast";
+
+async function directOpenMeteo(
+  latitude: number,
+  longitude: number,
+  signal: AbortSignal,
+): Promise<Conditions> {
+  const params = new URLSearchParams({
+    latitude: String(latitude),
+    longitude: String(longitude),
+    current:
+      "temperature_2m,relative_humidity_2m,wind_speed_10m,wind_direction_10m,precipitation,precipitation_probability",
+    hourly: "relative_humidity_2m,precipitation_probability,precipitation",
+    past_hours: "2",
+    forecast_hours: "2",
+    timezone: "GMT",
+    timeformat: "unixtime",
+    temperature_unit: "celsius",
+    wind_speed_unit: "kmh",
+    precipitation_unit: "mm",
+  });
+  const response = await fetch(`${METEO_CURRENT}?${params}`, {
+    signal,
+    cache: "no-store",
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) throw Error("Open-Meteo current request failed");
+  const doc = await response.json();
+  const now = Date.now();
+  const stamp = Number(doc?.current?.time) * 1000;
+  const age = now - stamp;
+  if (
+    !Number.isFinite(stamp) ||
+    age < -5 * 60_000 ||
+    age > 30 * 60_000 ||
+    Math.abs(Number(doc?.latitude) - latitude) > 0.3 ||
+    Math.abs(Number(doc?.longitude) - longitude) > 0.3 ||
+    doc?.current_units?.temperature_2m !== "°C" ||
+    doc?.current_units?.wind_speed_10m !== "km/h"
+  ) {
+    throw Error("Open-Meteo returned stale or mismatched conditions");
+  }
+  const current = doc.current;
+  const hourly = doc.hourly ?? {};
+  const times: number[] = hourly.time ?? [];
+  const hour = Math.floor(Number(current.time) / 3600) * 3600;
+  const index = times.indexOf(hour);
+  const hourlyValue = (key: string, expectedUnit: string) =>
+    index >= 0 && doc?.hourly_units?.[key] === expectedUnit
+      ? hourly[key]?.[index] ?? null
+      : null;
+  const humidity =
+    current.relative_humidity_2m ?? hourlyValue("relative_humidity_2m", "%");
+  const chance =
+    current.precipitation_probability ?? hourlyValue("precipitation_probability", "%");
+  const numberOrNull = (value: unknown, low: number, high: number) =>
+    typeof value === "number" && Number.isFinite(value) && value >= low && value <= high
+      ? value
+      : null;
+  const grid: [number, number] = [Number(doc.longitude), Number(doc.latitude)];
+  const gridKm = Math.round(
+    Math.hypot((longitude - grid[0]) * 108.45, (latitude - grid[1]) * 110.64) * 10,
+  ) / 10;
+  if (gridKm > 25) throw Error("Open-Meteo grid is too far from the selected area");
+  return {
+    provider: "Open-Meteo",
+    time: new Date(stamp).toISOString(),
+    checked_at: new Date(now).toISOString(),
+    temperature: numberOrNull(current.temperature_2m, -90, 65),
+    humidity: numberOrNull(humidity, 0, 100),
+    speed: numberOrNull(current.wind_speed_10m, 0, 500),
+    direction: numberOrNull(current.wind_direction_10m, 0, 360),
+    chance: numberOrNull(chance, 0, 100),
+    grid,
+    grid_km: gridKm,
+    humidity_at: current.relative_humidity_2m == null && index >= 0
+      ? new Date(hour * 1000).toISOString()
+      : undefined,
+    chance_end: current.precipitation_probability == null && index >= 0
+      ? new Date((hour + 3600) * 1000).toISOString()
+      : undefined,
+  };
+}
+
 const fields = [
   ["temperature", "Temperature", "°C", Thermometer],
   ["humidity", "Humidity", "%", Droplets],
@@ -118,7 +202,11 @@ export function NeighbourhoodWeather({
     // Align with the model clock instead of waiting 15 minutes from page load.
     const model =
       result?.mode === "current" && result.data.provider === "Open-Meteo";
-    const next = model ? Math.max(60000, 15 * 60000 + 30000 - age) : 15 * 60000;
+    const next = model
+      ? Math.max(60000, 15 * 60000 + 30000 - age)
+      : result?.mode === "current"
+        ? 15 * 60000
+        : 60000;
     const delay = Math.max(1000, Math.min(next, 30 * 60000 - age));
     const refresh = () => {
       if (document.visibilityState === "visible") setRequest((n) => n + 1);
@@ -158,6 +246,23 @@ export function NeighbourhoodWeather({
         }
       } catch {
         if (signal.aborted) return;
+        try {
+          const data = await directOpenMeteo(
+            latitude,
+            longitude,
+            AbortSignal.any([signal, AbortSignal.timeout(9000)]),
+          );
+          if (signal.aborted) return;
+          setResult({ mode: "current", data });
+          try {
+            localStorage.setItem(key, JSON.stringify(data));
+          } catch {
+            /* Optional offline storage. */
+          }
+          return;
+        } catch {
+          if (signal.aborted) return;
+        }
         try {
           const data = JSON.parse(
             localStorage.getItem(key) ?? "null",
