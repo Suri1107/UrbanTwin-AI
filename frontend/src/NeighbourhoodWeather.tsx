@@ -81,21 +81,30 @@ async function directOpenMeteo(
   const index = times.indexOf(hour);
   const hourlyValue = (key: string, expectedUnit: string) =>
     index >= 0 && doc?.hourly_units?.[key] === expectedUnit
-      ? hourly[key]?.[index] ?? null
+      ? (hourly[key]?.[index] ?? null)
       : null;
   const humidity =
     current.relative_humidity_2m ?? hourlyValue("relative_humidity_2m", "%");
   const chance =
-    current.precipitation_probability ?? hourlyValue("precipitation_probability", "%");
+    current.precipitation_probability ??
+    hourlyValue("precipitation_probability", "%");
   const numberOrNull = (value: unknown, low: number, high: number) =>
-    typeof value === "number" && Number.isFinite(value) && value >= low && value <= high
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= low &&
+    value <= high
       ? value
       : null;
   const grid: [number, number] = [Number(doc.longitude), Number(doc.latitude)];
-  const gridKm = Math.round(
-    Math.hypot((longitude - grid[0]) * 108.45, (latitude - grid[1]) * 110.64) * 10,
-  ) / 10;
-  if (gridKm > 25) throw Error("Open-Meteo grid is too far from the selected area");
+  const gridKm =
+    Math.round(
+      Math.hypot(
+        (longitude - grid[0]) * 108.45,
+        (latitude - grid[1]) * 110.64,
+      ) * 10,
+    ) / 10;
+  if (gridKm > 25)
+    throw Error("Open-Meteo grid is too far from the selected area");
   return {
     provider: "Open-Meteo",
     time: new Date(stamp).toISOString(),
@@ -107,12 +116,14 @@ async function directOpenMeteo(
     chance: numberOrNull(chance, 0, 100),
     grid,
     grid_km: gridKm,
-    humidity_at: current.relative_humidity_2m == null && index >= 0
-      ? new Date(hour * 1000).toISOString()
-      : undefined,
-    chance_end: current.precipitation_probability == null && index >= 0
-      ? new Date((hour + 3600) * 1000).toISOString()
-      : undefined,
+    humidity_at:
+      current.relative_humidity_2m == null && index >= 0
+        ? new Date(hour * 1000).toISOString()
+        : undefined,
+    chance_end:
+      current.precipitation_probability == null && index >= 0
+        ? new Date((hour + 3600) * 1000).toISOString()
+        : undefined,
   };
 }
 
