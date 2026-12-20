@@ -16,6 +16,10 @@ WeatherAPI.com now supplies current conditions when configured, with Open-Meteo 
 
 Corrected precipitation selection, partial Google responses and refresh timing. Added airport wind comparisons. All five current fields and timestamps matched Open-Meteo across ten presets at 09:30 IST. All 1,974 indexed coordinates passed validation. Google Search and Open-Meteo differed for Kengeri at 09:00 IST. No Google Weather key was configured. See [weather sources](docs/ENVIRONMENT.md).
 
+## Current weather fallback · 20 December 2026
+
+If the signed-in API weather lookup fails, the weather card now requests the same no-key Open-Meteo current endpoint directly from the browser. It rejects provider samples over 30 minutes old or outside the selected locality, then falls back to cached or archived data only if the direct request also fails. Cached or archived results retry after one minute. Frontend production build passed; the fix is pushed as `b465ee6` and Vercel deployment is pending platform confirmation.
+
 ## Next work · 18 December 2026
 
 ### Welcome page
