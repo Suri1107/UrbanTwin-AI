@@ -16,25 +16,73 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+function waitForRetry(delay: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      signal.removeEventListener("abort", abort);
+      resolve();
+    }, delay);
+    const abort = () => {
+      window.clearTimeout(timer);
+      reject(signal.reason);
+    };
+    signal.addEventListener("abort", abort, { once: true });
+  });
+}
+
 export async function request(
   path: string,
   method = "GET",
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const timeout = AbortSignal.timeout(path === "users/me" ? 60000 : 12000);
-  const response = await workspaceRequest(path, {
-    method,
-    signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
+  const controller = new AbortController();
+  const timeout = AbortSignal.timeout(path === "users/me" ? 70000 : 12000);
+  const requestSignal = signal
+    ? AbortSignal.any([signal, timeout, controller.signal])
+    : AbortSignal.any([timeout, controller.signal]);
+  const canRetry = path === "users/me" && method === "GET";
+  const delays = [0, 1000, 3000, 7000, 12000, 15000, 15000];
+  let response: Response | undefined;
+  try {
+    for (const delay of delays) {
+      if (delay) await waitForRetry(delay, requestSignal);
+      try {
+        response = await workspaceRequest(path, {
+          method,
+          signal: requestSignal,
+          body: body === undefined ? undefined : JSON.stringify(body),
+        });
+      } catch (error) {
+        if (!canRetry || requestSignal.aborted || delay === delays.at(-1))
+          throw error;
+        continue;
+      }
+      if (
+        !canRetry ||
+        ![502, 503, 504].includes(response.status) ||
+        delay === delays.at(-1)
+      )
+        break;
+    }
+  } finally {
+    controller.abort();
+  }
+  if (!response) throw new Error("The workspace could not be reached.");
   if (!response.ok) {
     const error = await response.json().catch(() => ({}));
     throw new ApiError(
       response.status,
       typeof error.detail === "string"
         ? error.detail
-        : "The workspace could not complete this request.",
+        : [502, 503, 504].includes(response.status) && path === "users/me"
+          ? "The hosted workspace is still waking up. Try again in about a minute."
+          : "The workspace could not complete this request.",
     );
   }
   return response;
