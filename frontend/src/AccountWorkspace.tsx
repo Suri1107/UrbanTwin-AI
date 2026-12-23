@@ -239,6 +239,11 @@ export function AccountWorkspace() {
     return () => controller.abort();
   }, [revision]);
   useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => retry((n) => n + 1), 8000);
+    return () => window.clearTimeout(timer);
+  }, [error, retry]);
+  useEffect(() => {
     const restore = (e: PageTransitionEvent) => {
       if (e.persisted) {
         setLoading(true);
@@ -284,7 +289,10 @@ export function AccountWorkspace() {
         {loading ? (
           <LoadingPanel label="Opening workspace…" />
         ) : error ? (
-          <LoadError error={error} retry={() => retry((n) => n + 1)} />
+          <LoadError
+            error={`${error} Retrying automatically in a few seconds.`}
+            retry={() => retry((n) => n + 1)}
+          />
         ) : user ? (
           <Suspense fallback={<LoadingPanel label="Opening workspace…" />}>
             <PrivateView
