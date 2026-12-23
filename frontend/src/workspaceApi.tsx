@@ -41,40 +41,32 @@ export async function request(
   body?: unknown,
   signal?: AbortSignal,
 ): Promise<Response> {
-  const controller = new AbortController();
   const wakingRequest =
     (path === "users/me" && method === "GET") ||
     (path.startsWith("auth/signin") && method === "POST");
   const timeout = AbortSignal.timeout(wakingRequest ? 70000 : 12000);
   const requestSignal = signal
-    ? AbortSignal.any([signal, timeout, controller.signal])
-    : AbortSignal.any([timeout, controller.signal]);
+    ? AbortSignal.any([signal, timeout])
+    : timeout;
   const canRetry = wakingRequest;
   const delays = [0, 1000, 3000, 7000, 12000, 15000, 15000];
   let response: Response | undefined;
-  try {
-    for (const delay of delays) {
-      if (delay) await waitForRetry(delay, requestSignal);
-      try {
-        response = await workspaceRequest(path, {
-          method,
-          signal: requestSignal,
-          body: body === undefined ? undefined : JSON.stringify(body),
-        });
-      } catch (error) {
-        if (!canRetry || requestSignal.aborted || delay === delays.at(-1))
-          throw error;
-        continue;
-      }
-      if (
-        !canRetry ||
-        ![502, 503, 504].includes(response.status) ||
-        delay === delays.at(-1)
-      )
-        break;
+  for (const delay of delays) {
+    if (delay) await waitForRetry(delay, requestSignal);
+    try {
+      response = await workspaceRequest(path, {
+        method,
+        signal: requestSignal,
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+    } catch (error) {
+      if (!canRetry || requestSignal.aborted || delay === delays.at(-1))
+        throw error;
+      continue;
     }
-  } finally {
-    controller.abort();
+    if (!canRetry || ![502, 503, 504].includes(response.status)) break;
+    if (delay === delays.at(-1)) break;
+    await response.body?.cancel().catch(() => undefined);
   }
   if (!response) throw new Error("The workspace could not be reached.");
   if (!response.ok) {
