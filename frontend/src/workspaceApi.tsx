@@ -45,9 +45,7 @@ export async function request(
     (path === "users/me" && method === "GET") ||
     (path.startsWith("auth/signin") && method === "POST");
   const timeout = AbortSignal.timeout(wakingRequest ? 70000 : 12000);
-  const requestSignal = signal
-    ? AbortSignal.any([signal, timeout])
-    : timeout;
+  const requestSignal = signal ? AbortSignal.any([signal, timeout]) : timeout;
   const canRetry = wakingRequest;
   const delays = [0, 1000, 3000, 7000, 12000, 15000, 15000];
   let response: Response | undefined;
