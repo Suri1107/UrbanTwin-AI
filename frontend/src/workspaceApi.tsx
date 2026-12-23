@@ -42,11 +42,14 @@ export async function request(
   signal?: AbortSignal,
 ): Promise<Response> {
   const controller = new AbortController();
-  const timeout = AbortSignal.timeout(path === "users/me" ? 70000 : 12000);
+  const wakingRequest =
+    (path === "users/me" && method === "GET") ||
+    (path.startsWith("auth/signin") && method === "POST");
+  const timeout = AbortSignal.timeout(wakingRequest ? 70000 : 12000);
   const requestSignal = signal
     ? AbortSignal.any([signal, timeout, controller.signal])
     : AbortSignal.any([timeout, controller.signal]);
-  const canRetry = path === "users/me" && method === "GET";
+  const canRetry = wakingRequest;
   const delays = [0, 1000, 3000, 7000, 12000, 15000, 15000];
   let response: Response | undefined;
   try {
@@ -80,7 +83,7 @@ export async function request(
       response.status,
       typeof error.detail === "string"
         ? error.detail
-        : [502, 503, 504].includes(response.status) && path === "users/me"
+        : [502, 503, 504].includes(response.status) && wakingRequest
           ? "The hosted workspace is still waking up. Try again in about a minute."
           : "The workspace could not complete this request.",
     );
